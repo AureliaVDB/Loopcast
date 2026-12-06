@@ -1,0 +1,52 @@
+# n8n: workflow orchestration (schedules, webhooks, integrations, AI steps).
+# Laravel stays the source of truth; n8n calls the Laravel API and receives
+# webhooks from it (order.paid, ticket.created, ...).
+#
+#   Editor:   http://loopcast.ddev.site:5678   (https on :5679 once mkcert is trusted)
+#   From the web container:  http://n8n:5678  (Laravel -> n8n webhooks)
+#   From n8n:  Laravel = http://web,  Mailpit SMTP = web:1025
+#
+# No secrets in this file. n8n generates its own encryption key on first start
+# and keeps it, with all credentials, in the n8n-data volume.
+services:
+  n8n:
+    image: n8nio/n8n:3.4.4
+    restart: "no"
+    expose:
+      - "5678"
+    labels:
+      com.ddev.site-name: ${DDEV_SITENAME}
+      com.ddev.approot: ${DDEV_APPROOT}
+    environment:
+      - VIRTUAL_HOST=$DDEV_HOSTNAME
+      - HTTP_EXPOSE=5678:5678
+      - HTTPS_EXPOSE=5679:5678
+      - N8N_HOST=${DDEV_HOSTNAME}
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - N8N_EDITOR_BASE_URL=http://${DDEV_HOSTNAME}:5678/
+      - WEBHOOK_URL=http://${DDEV_HOSTNAME}:5678/
+      - N8N_PROXY_HOPS=1
+      # Plain http locally until the mkcert CA is trusted on Windows.
+      - N8N_SECURE_COOKIE=false
+      - GENERIC_TIMEZONE=Europe/Brussels
+      - TZ=Europe/Brussels
+      - N8N_DIAGNOSTICS_ENABLED=false
+      - N8N_PERSONALIZATION_ENABLED=false
+      - N8N_VERSION_NOTIFICATIONS_ENABLED=false
+      # Workflows must use the credential store, not $env, for anything secret.
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=true
+    volumes:
+      - n8n-data:/home/node/.n8n
+      # Exported workflow JSON, versioned in git (see `ddev n8n-export`).
+      - ../n8n/workflows:/home/node/workflows
+      - ".:/mnt/ddev_config"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5678/healthz >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+volumes:
+  n8n-data:

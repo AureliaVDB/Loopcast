@@ -1,0 +1,45 @@
+# MinIO: S3-compatible object storage for video files, thumbnails and invoice PDFs.
+#
+#   S3 API from the web container:  http://minio:9000
+#   S3 API from the browser:        http://loopcast.ddev.site:9100
+#   Console:                        http://loopcast.ddev.site:9090
+#
+# MinIO Inc. stopped publishing community images (minio/minio is gone from
+# Docker Hub and quay.io). Chainguard builds the same AGPL server from source.
+# Pinned by digest so `ddev start` is reproducible; bump it deliberately.
+#
+# The root user/password below are local-only defaults (like DDEV's db/db).
+# Override them in .ddev/.env (git-ignored) if you want different ones.
+# The bucket is created by the post-start hook in config.services.yaml.
+services:
+  minio:
+    image: cgr.dev/chainguard/minio@sha256:7cba7a29c46ea160cf4680fec4071732fb46837c2ef403bd322cd8ed8a7c2589
+    command: ["server", "/data", "--console-address", ":9001"]
+    restart: "no"
+    expose:
+      - "9000"
+      - "9001"
+    labels:
+      com.ddev.site-name: ${DDEV_SITENAME}
+      com.ddev.approot: ${DDEV_APPROOT}
+    environment:
+      - VIRTUAL_HOST=$DDEV_HOSTNAME
+      - HTTP_EXPOSE=9100:9000,9090:9001
+      - HTTPS_EXPOSE=9101:9000,9091:9001
+      - MINIO_ROOT_USER=${MINIO_ROOT_USER:-loopcast}
+      - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD:-loopcast-local-only}
+      - MINIO_BROWSER_REDIRECT_URL=http://${DDEV_HOSTNAME}:9090
+      # Lets `mc ... local/...` work inside the container without writing a config file.
+      - MC_HOST_local=http://${MINIO_ROOT_USER:-loopcast}:${MINIO_ROOT_PASSWORD:-loopcast-local-only}@localhost:9000
+      - MC_CONFIG_DIR=/tmp/.mc
+    volumes:
+      - minio-data:/data
+      - ".:/mnt/ddev_config"
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  minio-data:

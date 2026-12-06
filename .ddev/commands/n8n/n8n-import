@@ -1,0 +1,14 @@
+#!/bin/sh
+
+## Description: Import every workflow in n8n/workflows/*.json into the local n8n
+## Usage: n8n-import
+## Example: "ddev n8n-import"
+
+# Credentials are not in the JSON: after import, create them in the n8n UI
+# (Credentials > New) with the names the workflows reference.
+set -e
+if ! ls /home/node/workflows/*.json >/dev/null 2>&1; then
+  echo "No workflow JSON in n8n/workflows/ yet."
+  exit 0
+fi
+n8n import:workflow --separate --input=/home/node/workflows/

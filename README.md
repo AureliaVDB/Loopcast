@@ -1,0 +1,140 @@
+# LoopCasts platform
+
+One web platform for LoopCasts BV, replacing the static site, the members PHP script and the Excel/Word admin. It has:
+- a customer side (catalogue, checkout, video player, account)
+- a staff back office at `/admin`
+- automation with n8n
+- an AI component behind a fake/real switch
+
+Stack: Laravel 13, Filament 5, Livewire and Tailwind, Postgres 16, n8n, MinIO and Mailpit, all run by DDEV.
+
+Everything runs locally and offline by default:
+- all mail lands in Mailpit, none is sent out
+- payments and AI use **fake** drivers
+- no API keys are needed
+
+## Prerequisites
+
+- **Windows 11 with WSL2 (Ubuntu)**, or Linux/macOS
+- **Docker** running inside WSL2 (docker-ce), or Docker Desktop
+- **DDEV v1.25 or newer**: see the [DDEV install guide](https://ddev.readthedocs.io/en/stable/users/install/)
+- **git**
+
+You do **not** need PHP, Composer or Node on your machine. DDEV runs them in containers.
+
+On Windows, clone into the WSL filesystem (`~/projects/...`), **not** under `/mnt/c/...`. Projects under `/mnt/c` are very slow in DDEV.
+
+## Setup from a clean clone
+
+Run these inside WSL (Ubuntu), from the folder you want the project in:
+
+```bash
+git clone https://github.com/AureliaVDB/Loopcast.git loopcast
+cd loopcast
+
+cp .env.example .env              # local defaults, placeholders only
+ddev start                        # web, Postgres, Mailpit, n8n, MinIO
+ddev composer install
+ddev artisan key:generate
+ddev artisan migrate
+ddev npm ci                       # exact versions from package-lock.json
+ddev npm run build
+
+# a staff account for the back office
+ddev artisan make:filament-user --name="Your Name" --email=you@loopcasts.test --password=choose-a-password
+```
+
+`ddev start` also creates two things, and is safe to run again:
+- the private `loopcast` bucket in MinIO
+- the `testing` database the test suite uses
+
+Check that everything works:
+
+```bash
+ddev composer ci                  # code style (Pint) + static analysis (Larastan) + tests (Pest)
+```
+
+All three must pass. Then open the URLs below.
+
+## URLs
+
+| What | URL | Login |
+|---|---|---|
+| Website | http://loopcast.ddev.site | |
+| Staff back office | http://loopcast.ddev.site/admin | the user you created above |
+| Mailpit (all outgoing mail) | http://loopcast.ddev.site:8025 | none |
+| n8n editor | http://loopcast.ddev.site:5678 | set up on first visit (see below) |
+| MinIO console | http://loopcast.ddev.site:9090 | `loopcast` / `loopcast-local-only` |
+
+The MinIO login is a local-only default, like DDEV's `db`/`db`. To use different values, set `MINIO_ROOT_USER` and `MINIO_ROOT_PASSWORD` in `.ddev/.env` (git-ignored) and change `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in `.env` to match.
+
+Use `http://` for now. `https://` works only after you trust DDEV's local certificate authority. On Windows: run `mkcert -install` in Windows, then `wsl --shutdown`, then `ddev start` again.
+
+## First-time n8n setup
+
+1. Open http://loopcast.ddev.site:5678 and create the owner account. It is stored in the `n8n-data` Docker volume, not in git.
+2. Load the versioned workflows: `ddev n8n-import`.
+3. Recreate the credentials the workflows refer to (n8n → *Credentials* → *New*), with the same names. The workflow JSON holds only credential names, never the secrets.
+   - **SMTP (Mailpit)**: host `web`, port `1025`, no user, no password, no SSL.
+   - **Laravel API**: base URL `http://web`, plus a Sanctum token you create in the app.
+
+After you change a workflow in the editor, run `ddev n8n-export`, review the diff in `n8n/workflows/`, and commit it.
+
+How the containers reach each other:
+
+| From | To | Address |
+|---|---|---|
+| Laravel | n8n | `http://n8n:5678` |
+| n8n | Laravel | `http://web` |
+| n8n | Mailpit SMTP | `web:1025` |
+| Laravel | MinIO | `http://minio:9000` |
+
+## Drivers (offline by default)
+
+| Setting | Default | Other value |
+|---|---|---|
+| `AI_DRIVER` | `fake`: deterministic canned output | `claude`: needs `ANTHROPIC_API_KEY` |
+| `PAYMENT_DRIVER` | `fake`: "Pay now" marks the order paid | `mollie`: needs a Mollie `test_` key and a public URL (`ddev share`) |
+
+Tests and CI always use the fake drivers, with no keys (`phpunit.xml` forces this).
+
+## Everyday commands
+
+```bash
+ddev start | ddev stop | ddev describe     # run, stop, show status and URLs
+ddev artisan <command>                     # Laravel's artisan
+ddev composer <command>
+ddev npm run dev                           # Vite with hot reload
+ddev psql                                  # Postgres shell (dev database "db")
+ddev mailpit                               # open Mailpit
+ddev n8n-export | ddev n8n-import          # workflows <-> n8n/workflows/*.json
+
+ddev composer lint                         # Pint, check only (fix: ddev exec vendor/bin/pint)
+ddev composer analyse                      # Larastan
+ddev composer test                         # Pest
+ddev composer ci                           # all three, same as GitHub Actions
+```
+
+## Secrets
+
+- `.env` and `.ddev/.env` are git-ignored. `.env.example` holds only placeholders and local defaults.
+- n8n credentials live in n8n's encrypted credential store, inside the `n8n-data` volume. Exported workflows contain only credential names.
+- Never commit API keys. Never put customer data in workflow JSON.
+- `.gitignore` blocks the company's data files (`*.xlsx`, `*.docx`, `*.sql`, `*.csv`, `*.eml`, `paswoorden*`). The import commands read them from outside the repo. CSV and `.eml` files are allowed only as **anonymised** test fixtures in `tests/fixtures/`.
+
+## Troubleshooting
+
+- **A port is already in use** (5678, 9090, 9100 or 8025): stop whatever uses it, or change `HTTP_EXPOSE` in `.ddev/docker-compose.*.yaml`, then `ddev restart`.
+- **Containers are unhealthy or the router is down**: `ddev poweroff && ddev start`.
+- **Start from zero** (this deletes all local data: database, n8n workflows and credentials, MinIO files): `ddev delete -Oy`, then follow the setup steps again.
+
+## Project layout
+
+```
+app/, config/, database/, routes/, resources/   Laravel application
+.ddev/                     DDEV config + extra services (docker-compose.n8n.yaml, docker-compose.minio.yaml)
+n8n/workflows/             exported n8n workflows (no credentials)
+docs/                      analysis, evaluation, runbook
+tests/                     Pest tests (Postgres "testing" database)
+.github/workflows/ci.yml   CI: Pint, Larastan, Pest on Postgres 16
+```

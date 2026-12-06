@@ -1,0 +1,17 @@
+#!/bin/sh
+
+## Description: Export all n8n workflows to n8n/workflows/*.json (no credential secrets)
+## Usage: n8n-export
+## Example: "ddev n8n-export"
+
+# export:workflow writes credential *references* (id + name) only; the secrets
+# stay encrypted in the n8n-data volume. Never use `export:credentials --decrypted`.
+if out=$(n8n export:workflow --all --separate --pretty --output=/home/node/workflows/ 2>&1); then
+  echo "$out"
+  echo "Exported to n8n/workflows/. Review the diff before committing."
+elif echo "$out" | grep -q "No workflows found"; then
+  echo "No workflows in n8n yet, nothing to export."
+else
+  echo "$out" >&2
+  exit 1
+fi

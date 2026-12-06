@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# CI never has real keys: AI and payments always run on the fake drivers.
+env:
+  AI_DRIVER: fake
+  PAYMENT_DRIVER: fake
+
+jobs:
+  lint:
+    name: Pint (code style)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: composer:v2
+      - uses: ramsey/composer-install@v3
+      - run: vendor/bin/pint --test
+
+  analyse:
+    name: Larastan (static analysis)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql, intl
+          coverage: none
+          tools: composer:v2
+      - uses: ramsey/composer-install@v3
+      - run: cp .env.example .env && php artisan key:generate
+      - run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress --error-format=github
+
+  test:
+    name: Pest (tests on Postgres 16)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: db
+          POSTGRES_PASSWORD: db
+          POSTGRES_DB: testing
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U db -d testing"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # phpunit.xml defaults DB_HOST to DDEV's "db"; in CI Postgres is on localhost.
+      DB_HOST: 127.0.0.1
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql, intl
+          coverage: none
+          tools: composer:v2
+      - uses: ramsey/composer-install@v3
+      - run: cp .env.example .env && php artisan key:generate
+      - run: php artisan test
