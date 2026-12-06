@@ -35,4 +35,27 @@ enum Role: string implements HasLabel
     {
         return [self::Admin, self::Finance, self::Support, self::Content, self::Marketing, self::Developer];
     }
+
+    /** Parts of the staff panel. Each has a "{area}.view" and a "{area}.manage" permission. */
+    public const AREAS = ['customers', 'orders', 'subscriptions', 'invoices', 'payments', 'courses', 'products', 'users', 'audit'];
+
+    /**
+     * The access matrix: what each role may do in the staff panel. "manage" includes "view".
+     * Least privilege: a role only sees customer data when its daily work needs it
+     * (content, marketing and the developer never do).
+     *
+     * @return list<string>
+     */
+    public function permissions(): array
+    {
+        return match ($this) {
+            self::Admin => array_map(fn (string $area) => "{$area}.manage", self::AREAS),
+            self::Finance => ['customers.manage', 'orders.manage', 'subscriptions.view', 'invoices.view', 'payments.manage', 'products.view', 'courses.view'],
+            self::Support => ['customers.manage', 'orders.view', 'subscriptions.manage', 'invoices.view', 'courses.view'],
+            self::Content => ['courses.manage'],
+            self::Marketing => ['courses.view'],
+            self::Developer => ['courses.view', 'products.view'],
+            self::Customer, self::TeamOwner => [],
+        };
+    }
 }

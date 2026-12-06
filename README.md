@@ -19,6 +19,7 @@ Everything runs locally and offline by default:
 
 - [Analysis](docs/analysis/README.md): the as-is process model (BPMN), the opportunity log, the scope and the expected gain for the chosen process chain (order-to-cash)
 - [Data migration](docs/data-migration.md): how the old sheets, users table and bank export are imported, cleaned and checked
+- [Staff panel access](docs/access.md): which role may see and change what in `/admin`, and the rules every role follows
 
 ## Prerequisites
 
@@ -58,7 +59,7 @@ The seeder creates one demo staff account per role, **only in the `local` and `t
 | `yasmine@loopcasts.test` | marketing |
 | `tom@loopcasts.test` | developer |
 
-Only users with a staff role can open `/admin`. Customers never can.
+Only users with a staff role can open `/admin`. Customers never can. What each role may see and change is in [docs/access.md](docs/access.md). "Forgot password" on the login page sends the reset mail to Mailpit.
 
 `ddev start` also creates two things, and is safe to run again:
 - the private `loopcast` bucket in MinIO

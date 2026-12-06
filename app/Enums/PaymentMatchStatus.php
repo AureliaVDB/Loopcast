@@ -2,10 +2,11 @@
 
 namespace App\Enums;
 
+use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
 /** Whether a payment is linked to an invoice, and who decided. */
-enum PaymentMatchStatus: string implements HasLabel
+enum PaymentMatchStatus: string implements HasColor, HasLabel
 {
     case Unmatched = 'unmatched';
     case Suggested = 'suggested';
@@ -21,6 +22,18 @@ enum PaymentMatchStatus: string implements HasLabel
             self::Matched => 'Matched automatically',
             self::Confirmed => 'Confirmed by staff',
             self::Ignored => 'Not a customer payment',
+        };
+    }
+
+    /** Badge colour in the staff panel. */
+    public function getColor(): string
+    {
+        return match ($this) {
+            self::Unmatched => 'danger',
+            self::Suggested => 'warning',
+            self::Matched => 'success',
+            self::Confirmed => 'success',
+            self::Ignored => 'gray',
         };
     }
 }

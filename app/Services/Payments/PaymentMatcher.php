@@ -88,6 +88,21 @@ final class PaymentMatcher
         return $payment;
     }
 
+    /** A person decides a bank line is not a customer payment (a refund, a transfer between own accounts, ...). */
+    public function ignore(Payment $payment, int $userId): Payment
+    {
+        $payment->fill([
+            'invoice_id' => null,
+            'match_status' => PaymentMatchStatus::Ignored,
+            'match_method' => 'manual',
+            'match_confidence' => null,
+            'matched_by' => $userId,
+            'matched_at' => now(),
+        ])->save();
+
+        return $payment;
+    }
+
     /** Marks the invoice paid once the linked payments cover its total. */
     private function settle(Invoice $invoice, Payment $payment): void
     {
