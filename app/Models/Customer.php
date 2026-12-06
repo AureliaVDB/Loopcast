@@ -36,6 +36,17 @@ class Customer extends Model
     /** @use HasFactory<CustomerFactory> */
     use Audited, HasFactory;
 
+    /** A changed VAT number has not been checked yet: forget the old VIES answer (so 21% applies until it is). */
+    protected static function booted(): void
+    {
+        static::saving(function (Customer $customer) {
+            if ($customer->exists && $customer->isDirty('vat_number') && ! $customer->isDirty('vat_valid')) {
+                $customer->vat_valid = null;
+                $customer->vat_checked_at = null;
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [

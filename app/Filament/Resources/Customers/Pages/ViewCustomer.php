@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Customers\Pages;
 
+use App\Filament\Actions\MoneyActions;
 use App\Filament\Resources\Customers\CustomerResource;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
@@ -12,6 +13,6 @@ class ViewCustomer extends ViewRecord
 
     protected function getHeaderActions(): array
     {
-        return [EditAction::make()];
+        return [MoneyActions::checkVat(), EditAction::make()];
     }
 }

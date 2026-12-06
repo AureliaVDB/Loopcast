@@ -19,6 +19,7 @@ Everything runs locally and offline by default:
 
 - [Analysis](docs/analysis/README.md): the as-is process model (BPMN), the opportunity log, the scope and the expected gain for the chosen process chain (order-to-cash)
 - [Data migration](docs/data-migration.md): how the old sheets, users table and bank export are imported, cleaned and checked
+- [Invoicing and VAT](docs/invoicing.md): VAT rules, VIES, gapless numbering, credit notes, invoice PDFs and old MD5 passwords
 - [Staff panel access](docs/access.md): which role may see and change what in `/admin`, and the rules every role follows
 
 ## Prerequisites
@@ -112,6 +113,7 @@ How the containers reach each other:
 |---|---|---|
 | `AI_DRIVER` | `fake`: deterministic canned output | `claude`: needs `ANTHROPIC_API_KEY` |
 | `PAYMENT_DRIVER` | `fake`: "Pay now" marks the order paid | `mollie`: needs a Mollie `test_` key and a public URL (`ddev share`) |
+| `VIES_DRIVER` | `fake`: VAT numbers ending in `000` are invalid, in `999` "VIES down", the rest valid | `vies`: the real EU VAT number check (no key) |
 
 Tests and CI always use the fake drivers, with no keys (`phpunit.xml` forces this).
 
@@ -149,6 +151,7 @@ ddev npm run dev                           # Vite with hot reload
 ddev psql                                  # Postgres shell (dev database "db")
 ddev mailpit                               # open Mailpit
 ddev n8n-export | ddev n8n-import          # workflows <-> n8n/workflows/*.json
+ddev artisan invoices:render-pdfs          # make invoice PDFs that are missing
 
 ddev composer lint                         # Pint, check only (fix: ddev exec vendor/bin/pint)
 ddev composer analyse                      # Larastan

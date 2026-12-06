@@ -14,6 +14,10 @@ it('uses the fake payment driver without a Mollie key', function () {
         ->and(config('services.mollie.key'))->toBeEmpty();
 });
 
+it('checks VAT numbers with the offline fake, never the real VIES', function () {
+    expect(config('loopcast.vies_driver'))->toBe('fake');
+});
+
 it('runs against the dedicated Postgres testing database', function () {
     expect(DB::connection()->getDriverName())->toBe('pgsql')
         ->and(DB::connection()->getDatabaseName())->toBe('testing');

@@ -20,6 +20,29 @@ return [
     // mollie: Mollie test mode, needs MOLLIE_KEY and a public URL (`ddev share`)
     'payment_driver' => env('PAYMENT_DRIVER', 'fake'),
 
+    // VAT number check against the EU VIES service (reverse charge for EU companies)
+    // fake: offline and deterministic (default, tests, CI). A number ending in 000 is invalid,
+    //       one ending in 999 behaves as "VIES unavailable"; every other well-formed number is valid.
+    // vies: the real EU service (REST API, no key needed)
+    'vies_driver' => env('VIES_DRIVER', 'fake'),
+    'vies' => [
+        'url' => env('VIES_URL', 'https://ec.europa.eu/taxation_customs/vies/rest-api'),
+        'timeout_seconds' => 10,
+        'recheck_after_days' => 30,   // a valid number is re-checked when the last check is older than this
+    ],
+
+    // The seller, as printed on every invoice (handbook, "Invoicing rules")
+    'company' => [
+        'name' => 'LoopCasts BV',
+        'street' => 'Fietsstraat 12 bus 2',
+        'city' => '9000 Gent',
+        'country' => 'Belgium',
+        'vat_number' => 'BE 0712.345.678',
+        'iban' => 'BE68 0000 0000 0000',
+        'bank' => 'KBC',
+        'payment_term_days' => 30,
+    ],
+
     // Legacy import (import:* commands)
     // path: where the old Dropbox is mounted read-only (see .ddev/docker-compose.legacy-data.yaml.dist)
     // snapshot_date: the day the old exports were taken. Dates later than this are typos

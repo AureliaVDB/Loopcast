@@ -38,6 +38,9 @@ use Illuminate\Support\Carbon;
  * @property ?string $legacy_invoice_number
  * @property ?string $remark
  * @property-read Customer $customer
+ * @property-read Product $product
+ * @property-read ?Course $course
+ * @property-read ?Subscription $subscription
  */
 #[Fillable(['customer_id', 'product_id', 'course_id', 'status', 'source', 'ordered_at', 'price_excl_cents', 'discount_code', 'discount_cents', 'vat_scheme', 'vat_rate', 'vat_cents', 'total_cents', 'paid_at', 'cancelled_at', 'legacy_ref', 'legacy_invoice_number', 'remark'])]
 class Order extends Model

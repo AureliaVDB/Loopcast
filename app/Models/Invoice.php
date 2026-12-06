@@ -46,6 +46,8 @@ use Illuminate\Support\Carbon;
  * @property ?string $legacy_ref
  * @property ?Carbon $paid_at
  * @property-read Customer $customer
+ * @property-read ?Order $order
+ * @property-read ?Invoice $creditedInvoice
  */
 #[Fillable(['type', 'series', 'sequence', 'number', 'customer_id', 'order_id', 'subscription_id', 'credits_invoice_id', 'issued_on', 'due_on', 'status', 'vat_scheme', 'vat_rate', 'amount_excl_cents', 'vat_cents', 'total_cents', 'payment_reference', 'billing_name', 'billing_company', 'billing_vat_number', 'billing_address', 'billing_country', 'po_number', 'pdf_path', 'is_legacy', 'legacy_ref', 'paid_at'])]
 class Invoice extends Model

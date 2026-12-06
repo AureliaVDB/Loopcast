@@ -62,8 +62,9 @@ return [
     */
 
     'providers' => [
+        // legacy-eloquent = eloquent + moving old MD5 hashes to bcrypt (App\Auth\LegacyPasswordUserProvider)
         'users' => [
-            'driver' => 'eloquent',
+            'driver' => 'legacy-eloquent',
             'model' => env('AUTH_MODEL', User::class),
         ],
 
