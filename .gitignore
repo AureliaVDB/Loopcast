@@ -32,6 +32,8 @@ paswoorden*
 # our own analysis tables (no customer data) may be CSV
 !docs/**/*.csv
 /storage/imports/
+# local mount of the company Dropbox (personal path; template: .ddev/docker-compose.legacy-data.yaml.dist)
+/.ddev/docker-compose.legacy-data.yaml
 
 # --- Local tool settings and private working notes ---
 .claude/settings.local.json

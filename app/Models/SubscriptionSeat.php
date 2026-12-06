@@ -9,8 +9,19 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
-/** A named seat of a team licence (was an Excel cell comment). */
+/**
+ * A named seat of a team licence (was an Excel cell comment).
+ *
+ * @property int $id
+ * @property int $subscription_id
+ * @property ?int $user_id
+ * @property string $email
+ * @property ?string $name
+ * @property Carbon $added_on
+ * @property ?Carbon $removed_on
+ */
 #[Fillable(['subscription_id', 'user_id', 'email', 'name', 'added_on', 'removed_on'])]
 class SubscriptionSeat extends Model
 {

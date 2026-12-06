@@ -11,7 +11,18 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Something LoopCasts sells (subscription, licence, single course, workshop). */
+/**
+ * Something LoopCasts sells (subscription, licence, single course, workshop).
+ *
+ * @property int $id
+ * @property string $code
+ * @property string $name
+ * @property ProductType $type
+ * @property BillingPeriod $billing_period
+ * @property ?int $price_excl_cents
+ * @property int $seats
+ * @property bool $active
+ */
 #[Fillable(['code', 'name', 'type', 'billing_period', 'price_excl_cents', 'seats', 'active'])]
 class Product extends Model
 {

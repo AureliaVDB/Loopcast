@@ -7,7 +7,15 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A single course bought for life. */
+/**
+ * A single course bought for life.
+ *
+ * @property int $id
+ * @property int $customer_id
+ * @property int $course_id
+ * @property ?int $order_id
+ * @property-read Course $course
+ */
 #[Fillable(['customer_id', 'course_id', 'order_id'])]
 class CoursePurchase extends Model
 {
