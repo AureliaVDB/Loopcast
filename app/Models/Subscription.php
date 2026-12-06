@@ -10,8 +10,22 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
-/** Access over time (monthly, yearly, team). ends_on drives reminders and automatic expiry. */
+/**
+ * Access over time (monthly, yearly, team). ends_on drives reminders and automatic expiry.
+ *
+ * @property int $id
+ * @property int $customer_id
+ * @property int $product_id
+ * @property ?int $order_id
+ * @property SubscriptionStatus $status
+ * @property Carbon $starts_on
+ * @property ?Carbon $ends_on
+ * @property int $seats
+ * @property ?Carbon $cancelled_at
+ * @property-read Customer $customer
+ */
 #[Fillable(['customer_id', 'product_id', 'order_id', 'status', 'starts_on', 'ends_on', 'seats', 'cancelled_at'])]
 class Subscription extends Model
 {

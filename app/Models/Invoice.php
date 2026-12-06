@@ -12,8 +12,41 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
-/** An issued invoice or credit note. Never edited after issue: corrections go through a credit note. */
+/**
+ * An issued invoice or credit note. Never edited after issue: corrections go through a credit note.
+ *
+ * @property int $id
+ * @property InvoiceType $type
+ * @property string $series
+ * @property int $sequence
+ * @property string $number
+ * @property int $customer_id
+ * @property ?int $order_id
+ * @property ?int $subscription_id
+ * @property ?int $credits_invoice_id
+ * @property Carbon $issued_on
+ * @property Carbon $due_on
+ * @property InvoiceStatus $status
+ * @property VatScheme $vat_scheme
+ * @property string $vat_rate
+ * @property int $amount_excl_cents
+ * @property int $vat_cents
+ * @property int $total_cents
+ * @property ?string $payment_reference
+ * @property ?string $billing_name
+ * @property ?string $billing_company
+ * @property ?string $billing_vat_number
+ * @property ?string $billing_address
+ * @property ?string $billing_country
+ * @property ?string $po_number
+ * @property ?string $pdf_path
+ * @property bool $is_legacy
+ * @property ?string $legacy_ref
+ * @property ?Carbon $paid_at
+ * @property-read Customer $customer
+ */
 #[Fillable(['type', 'series', 'sequence', 'number', 'customer_id', 'order_id', 'subscription_id', 'credits_invoice_id', 'issued_on', 'due_on', 'status', 'vat_scheme', 'vat_rate', 'amount_excl_cents', 'vat_cents', 'total_cents', 'payment_reference', 'billing_name', 'billing_company', 'billing_vat_number', 'billing_address', 'billing_country', 'po_number', 'pdf_path', 'is_legacy', 'legacy_ref', 'paid_at'])]
 class Invoice extends Model
 {

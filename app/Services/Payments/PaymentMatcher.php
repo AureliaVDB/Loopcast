@@ -1,0 +1,213 @@
+<?php
+
+namespace App\Services\Payments;
+
+use App\Enums\InvoiceStatus;
+use App\Enums\PaymentMatchStatus;
+use App\Imports\Support\Normalise;
+use App\Models\Invoice;
+use App\Models\Payment;
+use Illuminate\Support\Collection;
+
+/**
+ * Links an incoming payment to the invoice it pays. Rules, strongest first:
+ *
+ *  1. Belgian structured reference (+++123/4567/89012+++) -> matched when the amount is right
+ *  2. an invoice number in the free message ("factuur 2026-0149", "Inv. 0190", "M26-03-017")
+ *     -> matched when the amount is right, otherwise suggested
+ *  3. same amount + same name as an open invoice -> suggested only
+ *
+ * "matched" is automatic and marks the invoice paid. "suggested" waits for a person to confirm
+ * (human-in-the-loop): a name and an amount are not proof. Nothing here changes a payment
+ * that a person already confirmed or ignored.
+ */
+final class PaymentMatcher
+{
+    public const METHOD_REFERENCE = 'structured_reference';
+
+    public const METHOD_INVOICE_NUMBER = 'invoice_number';
+
+    public const METHOD_AMOUNT_NAME = 'amount_name';
+
+    public function match(Payment $payment): Payment
+    {
+        if (in_array($payment->match_status, [PaymentMatchStatus::Confirmed, PaymentMatchStatus::Ignored, PaymentMatchStatus::Matched], true)) {
+            return $payment;
+        }
+
+        if ($payment->amount_cents <= 0) {
+            return $payment;
+        }
+
+        [$invoice, $method, $exact] = $this->byStructuredReference($payment)
+            ?? $this->byInvoiceNumber($payment)
+            ?? $this->byAmountAndName($payment)
+            ?? [null, null, false];
+
+        if ($invoice === null) {
+            $payment->fill(['invoice_id' => null, 'match_status' => PaymentMatchStatus::Unmatched, 'match_method' => null, 'match_confidence' => null])->save();
+
+            return $payment;
+        }
+
+        $auto = $exact && $method !== self::METHOD_AMOUNT_NAME;
+
+        $payment->fill([
+            'invoice_id' => $invoice->id,
+            'match_status' => $auto ? PaymentMatchStatus::Matched : PaymentMatchStatus::Suggested,
+            'match_method' => $method,
+            'match_confidence' => match (true) {
+                $method === self::METHOD_REFERENCE && $exact => 100,
+                $method === self::METHOD_INVOICE_NUMBER && $exact => 95,
+                $method === self::METHOD_AMOUNT_NAME => 70,
+                default => 50,
+            },
+            'matched_at' => $auto ? now() : null,
+        ])->save();
+
+        if ($auto) {
+            $this->settle($invoice, $payment);
+        }
+
+        return $payment;
+    }
+
+    /** A person confirms a suggestion (or picks another invoice). */
+    public function confirm(Payment $payment, Invoice $invoice, int $userId): Payment
+    {
+        $payment->fill([
+            'invoice_id' => $invoice->id,
+            'match_status' => PaymentMatchStatus::Confirmed,
+            'match_method' => $payment->invoice_id === $invoice->id ? $payment->match_method : 'manual',
+            'matched_by' => $userId,
+            'matched_at' => now(),
+        ])->save();
+
+        $this->settle($invoice, $payment);
+
+        return $payment;
+    }
+
+    /** A person decides a bank line is not a customer payment (a refund, a transfer between own accounts, ...). */
+    public function ignore(Payment $payment, int $userId): Payment
+    {
+        $payment->fill([
+            'invoice_id' => null,
+            'match_status' => PaymentMatchStatus::Ignored,
+            'match_method' => 'manual',
+            'match_confidence' => null,
+            'matched_by' => $userId,
+            'matched_at' => now(),
+        ])->save();
+
+        return $payment;
+    }
+
+    /** Marks the invoice paid once the linked payments cover its total. */
+    private function settle(Invoice $invoice, Payment $payment): void
+    {
+        $received = $invoice->payments()->whereIn('match_status', [PaymentMatchStatus::Matched, PaymentMatchStatus::Confirmed])->sum('amount_cents');
+
+        if ($invoice->status === InvoiceStatus::Credited) {
+            return;
+        }
+
+        $invoice->status = $received >= $invoice->total_cents ? InvoiceStatus::Paid : InvoiceStatus::PartiallyPaid;
+        $invoice->paid_at ??= $payment->booked_on;
+        $invoice->save();
+    }
+
+    /** @return array{0: Invoice, 1: string, 2: bool}|null */
+    private function byStructuredReference(Payment $payment): ?array
+    {
+        if (! preg_match('#\+{3}\s*(\d{3})\s*/\s*(\d{4})\s*/\s*(\d{5})\s*\+{3}#', (string) $payment->message, $m)) {
+            return null;
+        }
+
+        $invoice = Invoice::where('payment_reference', "+++{$m[1]}/{$m[2]}/{$m[3]}+++")->first();
+
+        return $invoice === null ? null : [$invoice, self::METHOD_REFERENCE, $invoice->total_cents === $payment->amount_cents];
+    }
+
+    /** @return array{0: Invoice, 1: string, 2: bool}|null */
+    private function byInvoiceNumber(Payment $payment): ?array
+    {
+        $numbers = self::invoiceNumbersIn((string) $payment->message, $payment->booked_on->year);
+
+        if ($numbers === []) {
+            return null;
+        }
+
+        /** @var Collection<int, Invoice> $candidates */
+        $candidates = Invoice::whereIn('number', $numbers)->orderBy('id')->get();
+
+        if ($candidates->isEmpty()) {
+            return null;
+        }
+
+        $exact = $candidates->first(fn (Invoice $i) => $i->total_cents === $payment->amount_cents);
+
+        return $exact !== null
+            ? [$exact, self::METHOD_INVOICE_NUMBER, true]
+            : [$candidates->first(), self::METHOD_INVOICE_NUMBER, false];
+    }
+
+    /** @return array{0: Invoice, 1: string, 2: bool}|null */
+    private function byAmountAndName(Payment $payment): ?array
+    {
+        $name = Normalise::name($payment->counterparty_name);
+
+        if ($name === '') {
+            return null;
+        }
+
+        // The database narrows down on the longest word of the name; PHP then compares the whole
+        // name without accents and case ("ZOË DOE" = "Zoë Doe", "JOHN MÜLLER" = "John Müller").
+        $words = preg_split('/\s+/', mb_strtolower(trim((string) $payment->counterparty_name))) ?: [];
+        usort($words, fn ($a, $b) => mb_strlen($b) <=> mb_strlen($a));
+        $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $words[0]).'%';
+
+        $invoice = Invoice::query()
+            ->where('total_cents', $payment->amount_cents)
+            ->where('issued_on', '<=', $payment->booked_on)
+            ->whereIn('status', [InvoiceStatus::Open, InvoiceStatus::Paid, InvoiceStatus::PartiallyPaid])
+            ->where(fn ($q) => $q->where('billing_name', 'ilike', $like)->orWhere('billing_company', 'ilike', $like))
+            ->whereDoesntHave('payments', fn ($q) => $q->whereIn('match_status', [PaymentMatchStatus::Matched, PaymentMatchStatus::Confirmed, PaymentMatchStatus::Suggested]))
+            ->orderBy('issued_on')->orderBy('id')
+            ->get()
+            ->first(fn (Invoice $i) => in_array($name, [Normalise::name($i->billing_name), Normalise::name($i->billing_company)], true));
+
+        return $invoice === null ? null : [$invoice, self::METHOD_AMOUNT_NAME, true];
+    }
+
+    /**
+     * Invoice numbers as customers type them in a transfer:
+     * "2026-0149", "2026 0032", "20260262", "factuur 2026-0175", "Inv. 0190" (year of the payment), "M26-03-017".
+     *
+     * @return list<string>
+     */
+    public static function invoiceNumbersIn(string $message, int $year): array
+    {
+        $found = [];
+
+        preg_match_all('/\bM(\d{2})-(\d{2})-(\d{3})\b/i', $message, $monthly, PREG_SET_ORDER);
+
+        foreach ($monthly as $m) {
+            $found[] = "M{$m[1]}-{$m[2]}-{$m[3]}";
+        }
+
+        preg_match_all('/(?<!\d)(20\d{2})[\s\-\/]?(\d{4})(?!\d)/', $message, $full, PREG_SET_ORDER);
+
+        foreach ($full as $m) {
+            $found[] = "{$m[1]}-{$m[2]}";
+        }
+
+        if ($found === [] && preg_match_all('/\b(?:inv|invoice|factuur|fact|fac)\.?\s*(?:nr\.?\s*|no\.?\s*)?(\d{1,4})\b/i', $message, $short, PREG_SET_ORDER)) {
+            foreach ($short as $m) {
+                $found[] = sprintf('%d-%04d', $year, (int) $m[1]);
+            }
+        }
+
+        return array_values(array_unique($found));
+    }
+}

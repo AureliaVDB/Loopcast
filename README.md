@@ -18,6 +18,8 @@ Everything runs locally and offline by default:
 ## Documentation
 
 - [Analysis](docs/analysis/README.md): the as-is process model (BPMN), the opportunity log, the scope and the expected gain for the chosen process chain (order-to-cash)
+- [Data migration](docs/data-migration.md): how the old sheets, users table and bank export are imported, cleaned and checked
+- [Staff panel access](docs/access.md): which role may see and change what in `/admin`, and the rules every role follows
 
 ## Prerequisites
 
@@ -57,7 +59,7 @@ The seeder creates one demo staff account per role, **only in the `local` and `t
 | `yasmine@loopcasts.test` | marketing |
 | `tom@loopcasts.test` | developer |
 
-Only users with a staff role can open `/admin`. Customers never can.
+Only users with a staff role can open `/admin`. Customers never can. What each role may see and change is in [docs/access.md](docs/access.md). "Forgot password" on the login page sends the reset mail to Mailpit.
 
 `ddev start` also creates two things, and is safe to run again:
 - the private `loopcast` bucket in MinIO
@@ -112,6 +114,30 @@ How the containers reach each other:
 | `PAYMENT_DRIVER` | `fake`: "Pay now" marks the order paid | `mollie`: needs a Mollie `test_` key and a public URL (`ddev share`) |
 
 Tests and CI always use the fake drivers, with no keys (`phpunit.xml` forces this).
+
+## Importing the old data
+
+The `import:*` commands move the company's old Excel sheets, users table, Vimeo export and bank export into the database. They need the old Dropbox folder, which is **not** in git (it holds customer data). Mount it read-only, once:
+
+```bash
+cp .ddev/docker-compose.legacy-data.yaml.dist .ddev/docker-compose.legacy-data.yaml
+echo 'LOOPCAST_DROPBOX_DIR=/path/to/loopcast_files/dropbox' >> .ddev/.env   # your own path
+ddev restart
+```
+
+Only the folders the imports need are mounted, and the `ADMIN` folder with the password sheet is not. Both files above are git-ignored.
+
+```bash
+ddev artisan import:all --dry-run   # everything, then roll back: shows what would happen
+ddev artisan import:all             # catalogue, customers, invoices, bank (about 4 minutes)
+```
+
+Or one at a time, in this order: `import:catalogue`, `import:customers`, `import:invoices`, `import:bank`. Every command:
+- is **idempotent**: a second run changes nothing
+- runs in one transaction: an error leaves the database as it was
+- prints a report (counts, plus examples of what it fixed, skipped or wants a person to review) and writes the full list to `storage/app/private/import-reports/*.csv` (git-ignored)
+
+What each import does, and the rules it follows, is in [docs/data-migration.md](docs/data-migration.md).
 
 ## Everyday commands
 

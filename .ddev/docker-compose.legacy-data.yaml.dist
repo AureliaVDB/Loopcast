@@ -1,0 +1,39 @@
+# Read-only mount of the old company Dropbox for the import:* commands.
+#
+# Setup (once):
+#   cp .ddev/docker-compose.legacy-data.yaml.dist .ddev/docker-compose.legacy-data.yaml
+#   echo 'LOOPCAST_DROPBOX_DIR=/path/to/loopcast_files/dropbox' >> .ddev/.env
+#   ddev restart
+#
+# Both the copy and .ddev/.env are git-ignored: the files hold real customer
+# data and the path is personal. Only the folders the imports need are mounted.
+# The ADMIN folder is NOT mounted (it holds the plaintext password sheet);
+# only its "orders 2025.xlsx" is. Everything is read-only: imports never change
+# the source files.
+services:
+  web:
+    volumes:
+      - type: bind
+        source: "${LOOPCAST_DROPBOX_DIR:?set LOOPCAST_DROPBOX_DIR in .ddev/.env}/ADMIN (new)"
+        target: "/var/www/legacy-data/ADMIN (new)"
+        read_only: true
+      - type: bind
+        source: "${LOOPCAST_DROPBOX_DIR}/ADMIN/orders 2025.xlsx"
+        target: "/var/www/legacy-data/ADMIN/orders 2025.xlsx"
+        read_only: true
+      - type: bind
+        source: "${LOOPCAST_DROPBOX_DIR}/Courses"
+        target: "/var/www/legacy-data/Courses"
+        read_only: true
+      - type: bind
+        source: "${LOOPCAST_DROPBOX_DIR}/Website"
+        target: "/var/www/legacy-data/Website"
+        read_only: true
+      - type: bind
+        source: "${LOOPCAST_DROPBOX_DIR}/Marketing"
+        target: "/var/www/legacy-data/Marketing"
+        read_only: true
+      - type: bind
+        source: "${LOOPCAST_DROPBOX_DIR}/Mail exports"
+        target: "/var/www/legacy-data/Mail exports"
+        read_only: true

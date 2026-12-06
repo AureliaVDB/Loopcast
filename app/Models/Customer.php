@@ -10,8 +10,26 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
-/** The billing party: a person or a company. Its owner logs in as a User. */
+/**
+ * The billing party: a person or a company. Its owner logs in as a User.
+ *
+ * @property int $id
+ * @property ?int $user_id
+ * @property string $email
+ * @property ?string $name
+ * @property ?string $company
+ * @property ?string $vat_number
+ * @property ?bool $vat_valid
+ * @property ?Carbon $vat_checked_at
+ * @property ?string $country_code
+ * @property ?string $street
+ * @property ?string $postal_code
+ * @property ?string $city
+ * @property ?string $po_number
+ * @property-read ?User $user
+ */
 #[Fillable(['user_id', 'email', 'name', 'company', 'vat_number', 'vat_valid', 'vat_checked_at', 'country_code', 'street', 'postal_code', 'city', 'po_number'])]
 class Customer extends Model
 {

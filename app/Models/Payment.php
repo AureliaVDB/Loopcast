@@ -10,13 +10,39 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
-/** A received payment (bank line, Mollie, fake driver) and how it was matched to an invoice. */
+/**
+ * A received payment (bank line, Mollie, fake driver) and how it was matched to an invoice.
+ *
+ * @property int $id
+ * @property PaymentSource $source
+ * @property string $external_id
+ * @property Carbon $booked_on
+ * @property int $amount_cents
+ * @property string $currency
+ * @property ?string $counterparty_name
+ * @property ?string $counterparty_iban
+ * @property ?string $message
+ * @property ?int $invoice_id
+ * @property PaymentMatchStatus $match_status
+ * @property ?string $match_method
+ * @property ?int $match_confidence
+ * @property ?int $matched_by
+ * @property ?Carbon $matched_at
+ * @property-read ?Invoice $invoice
+ */
 #[Fillable(['source', 'external_id', 'booked_on', 'amount_cents', 'currency', 'counterparty_name', 'counterparty_iban', 'message', 'invoice_id', 'match_status', 'match_method', 'match_confidence', 'matched_by', 'matched_at'])]
 class Payment extends Model
 {
     /** @use HasFactory<PaymentFactory> */
     use Audited, HasFactory;
+
+    /** Same defaults as the database, so a new model is correct before it is reloaded. */
+    protected $attributes = [
+        'currency' => 'EUR',
+        'match_status' => 'unmatched',
+    ];
 
     protected function casts(): array
     {

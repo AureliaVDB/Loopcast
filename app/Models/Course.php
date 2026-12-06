@@ -10,8 +10,20 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
-/** A course in the single catalogue. */
+/**
+ * A course in the single catalogue.
+ *
+ * @property int $id
+ * @property string $slug
+ * @property string $title
+ * @property ?CourseLevel $level
+ * @property CourseStatus $status
+ * @property ?Carbon $published_on
+ * @property int $single_price_cents
+ * @property ?string $description
+ */
 #[Fillable(['slug', 'title', 'level', 'status', 'published_on', 'single_price_cents', 'description'])]
 class Course extends Model
 {

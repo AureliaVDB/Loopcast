@@ -13,9 +13,33 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
-/** One order; status replaces the Excel cell colours. */
-#[Fillable(['customer_id', 'product_id', 'course_id', 'status', 'source', 'ordered_at', 'price_excl_cents', 'discount_code', 'discount_cents', 'vat_scheme', 'vat_rate', 'vat_cents', 'total_cents', 'paid_at', 'cancelled_at', 'legacy_ref', 'remark'])]
+/**
+ * One order; status replaces the Excel cell colours.
+ *
+ * @property int $id
+ * @property int $customer_id
+ * @property int $product_id
+ * @property ?int $course_id
+ * @property OrderStatus $status
+ * @property OrderSource $source
+ * @property Carbon $ordered_at
+ * @property int $price_excl_cents
+ * @property ?string $discount_code
+ * @property int $discount_cents
+ * @property ?VatScheme $vat_scheme
+ * @property ?string $vat_rate
+ * @property ?int $vat_cents
+ * @property ?int $total_cents
+ * @property ?Carbon $paid_at
+ * @property ?Carbon $cancelled_at
+ * @property ?string $legacy_ref
+ * @property ?string $legacy_invoice_number
+ * @property ?string $remark
+ * @property-read Customer $customer
+ */
+#[Fillable(['customer_id', 'product_id', 'course_id', 'status', 'source', 'ordered_at', 'price_excl_cents', 'discount_code', 'discount_cents', 'vat_scheme', 'vat_rate', 'vat_cents', 'total_cents', 'paid_at', 'cancelled_at', 'legacy_ref', 'legacy_invoice_number', 'remark'])]
 class Order extends Model
 {
     /** @use HasFactory<OrderFactory> */
