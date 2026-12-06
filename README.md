@@ -1,5 +1,7 @@
 # LoopCasts platform
 
+[![CI](https://github.com/AureliaVDB/Loopcast/actions/workflows/ci.yml/badge.svg)](https://github.com/AureliaVDB/Loopcast/actions/workflows/ci.yml)
+
 One web platform for LoopCasts BV, replacing the static site, the members PHP script and the Excel/Word admin. It has:
 - a customer side (catalogue, checkout, video player, account)
 - a staff back office at `/admin`
