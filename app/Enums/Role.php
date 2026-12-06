@@ -50,7 +50,7 @@ enum Role: string implements HasLabel
     {
         return match ($this) {
             self::Admin => array_map(fn (string $area) => "{$area}.manage", self::AREAS),
-            self::Finance => ['customers.manage', 'orders.manage', 'subscriptions.view', 'invoices.view', 'payments.manage', 'products.view', 'courses.view'],
+            self::Finance => ['customers.manage', 'orders.manage', 'subscriptions.view', 'invoices.manage', 'payments.manage', 'products.view', 'courses.view'],
             self::Support => ['customers.manage', 'orders.view', 'subscriptions.manage', 'invoices.view', 'courses.view'],
             self::Content => ['courses.manage'],
             self::Marketing => ['courses.view'],

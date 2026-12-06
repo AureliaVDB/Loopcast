@@ -2,12 +2,22 @@
 
 namespace App\Providers;
 
+use App\Auth\LegacyPasswordUserProvider;
 use App\Models\User;
 use App\Policies\ActivityPolicy;
+use App\Services\Vat\CustomerVatCheck;
+use App\Services\Vat\FakeVatNumberChecker;
+use App\Services\Vat\VatNumberChecker;
+use App\Services\Vat\ViesVatNumberChecker;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Http\Client\Factory as Http;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use InvalidArgumentException;
 use Spatie\Activitylog\Models\Activity;
 
 class AppServiceProvider extends ServiceProvider
@@ -17,7 +27,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // VIES_DRIVER=fake (default, offline) or vies (the real EU service)
+        $this->app->singleton(VatNumberChecker::class, fn (Application $app) => match (config('loopcast.vies_driver')) {
+            'fake' => new FakeVatNumberChecker,
+            'vies' => new ViesVatNumberChecker($app->make(Http::class), (string) config('loopcast.vies.url'), (int) config('loopcast.vies.timeout_seconds')),
+            default => throw new InvalidArgumentException('VIES_DRIVER must be fake or vies.'),
+        });
+
+        $this->app->bind(CustomerVatCheck::class, fn (Application $app) => new CustomerVatCheck(
+            $app->make(VatNumberChecker::class),
+            (int) config('loopcast.vies.recheck_after_days'),
+        ));
     }
 
     /**
@@ -28,6 +48,17 @@ class AppServiceProvider extends ServiceProvider
         // Models of our own find their policy by name (App\Models\X -> App\Policies\XPolicy);
         // the audit log model lives in the activitylog package, so it is registered here.
         Gate::policy(Activity::class, ActivityPolicy::class);
+
+        // Logins with an old MD5 hash are moved to bcrypt on their first successful login.
+        // Selected in config/auth.php (providers.users.driver = legacy-eloquent).
+        Auth::provider('legacy-eloquent', fn (Application $app, array $config) => new LegacyPasswordUserProvider($app['hash'], $config['model']));
+
+        // A new password through "Forgot password" replaces the old MD5 hash too.
+        Event::listen(PasswordReset::class, function (PasswordReset $event) {
+            if ($event->user instanceof User && $event->user->legacy_password_md5 !== null) {
+                $event->user->forceFill(['legacy_password_md5' => null])->save();
+            }
+        });
 
         // Remember the last login (staff panel and, later, the customer side). Saved quietly:
         // a login is not a change worth an audit-log entry.

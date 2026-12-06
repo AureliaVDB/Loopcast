@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Invoices;
 use App\Enums\InvoiceStatus;
 use App\Enums\InvoiceType;
 use App\Enums\VatScheme;
+use App\Filament\Actions\MoneyActions;
 use App\Filament\Resources\Customers\CustomerResource;
 use App\Filament\Resources\Invoices\Pages\ListInvoices;
 use App\Filament\Resources\Invoices\Pages\ViewInvoice;
@@ -106,7 +107,7 @@ class InvoiceResource extends Resource
                     }),
                 TernaryFilter::make('is_legacy')->label('From the old register'),
             ])
-            ->recordActions([ViewAction::make()]);
+            ->recordActions([ViewAction::make(), MoneyActions::downloadPdf()]);
     }
 
     public static function getRelations(): array
