@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Enums;
+
+use Filament\Support\Contracts\HasLabel;
+
+/** Where an order came from. */
+enum OrderSource: string implements HasLabel
+{
+    case LegacyImport = 'legacy_import';
+    case Webshop = 'webshop';
+    case Mail = 'mail';
+    case Phone = 'phone';
+
+    public function getLabel(): string
+    {
+        return match ($this) {
+            self::LegacyImport => 'Imported from Excel',
+            self::Webshop => 'Webshop checkout',
+            self::Mail => 'E-mail (confirmed by staff)',
+            self::Phone => 'Phone (entered by staff)',
+        };
+    }
+}

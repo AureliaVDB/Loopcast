@@ -42,13 +42,22 @@ cp .env.example .env              # local defaults, placeholders only
 ddev start                        # web, Postgres, Mailpit, n8n, MinIO
 ddev composer install
 ddev artisan key:generate
-ddev artisan migrate
+ddev artisan migrate --seed       # tables + roles, products and demo staff accounts
 ddev npm ci                       # exact versions from package-lock.json
 ddev npm run build
-
-# a staff account for the back office
-ddev artisan make:filament-user --name="Your Name" --email=you@loopcasts.test --password=choose-a-password
 ```
+
+The seeder creates one demo staff account per role, **only in the `local` and `testing` environments**. They all use the password `password`:
+
+| Login | Roles |
+|---|---|
+| `marieke@loopcasts.test` | admin, finance |
+| `lotte@loopcasts.test` | support |
+| `pieter@loopcasts.test` | content |
+| `yasmine@loopcasts.test` | marketing |
+| `tom@loopcasts.test` | developer |
+
+Only users with a staff role can open `/admin`. Customers never can.
 
 `ddev start` also creates two things, and is safe to run again:
 - the private `loopcast` bucket in MinIO
@@ -67,7 +76,7 @@ All three must pass. Then open the URLs below.
 | What | URL | Login |
 |---|---|---|
 | Website | http://loopcast.ddev.site | |
-| Staff back office | http://loopcast.ddev.site/admin | the user you created above |
+| Staff back office | http://loopcast.ddev.site/admin | a demo staff account (see above) |
 | Mailpit (all outgoing mail) | http://loopcast.ddev.site:8025 | none |
 | n8n editor | http://loopcast.ddev.site:5678 | set up on first visit (see below) |
 | MinIO console | http://loopcast.ddev.site:9090 | `loopcast` / `loopcast-local-only` |

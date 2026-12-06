@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\Audited;
+use Database\Factories\CustomerFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/** The billing party: a person or a company. Its owner logs in as a User. */
+#[Fillable(['user_id', 'email', 'name', 'company', 'vat_number', 'vat_valid', 'vat_checked_at', 'country_code', 'street', 'postal_code', 'city', 'po_number'])]
+class Customer extends Model
+{
+    /** @use HasFactory<CustomerFactory> */
+    use Audited, HasFactory;
+
+    protected function casts(): array
+    {
+        return [
+            'vat_valid' => 'boolean',
+            'vat_checked_at' => 'datetime',
+        ];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return HasMany<Order, $this> */
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
+    /** @return HasMany<Invoice, $this> */
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class);
+    }
+
+    /** @return HasMany<Subscription, $this> */
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(Subscription::class);
+    }
+
+    /** @return HasMany<CoursePurchase, $this> */
+    public function coursePurchases(): HasMany
+    {
+        return $this->hasMany(CoursePurchase::class);
+    }
+
+    /** E-mail is the identity: always trimmed and lower-case (the sheets had "Name@X.com "). */
+    protected function email(): Attribute
+    {
+        return Attribute::make(set: fn (?string $value) => $value === null ? null : mb_strtolower(trim($value)));
+    }
+
+    /** VAT numbers without spaces or dots, upper-case: "be 0712.345.678" -> "BE0712345678". */
+    protected function vatNumber(): Attribute
+    {
+        return Attribute::make(set: fn (?string $value) => blank($value) ? null : strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', $value)));
+    }
+
+    protected function countryCode(): Attribute
+    {
+        return Attribute::make(set: fn (?string $value) => blank($value) ? null : strtoupper(trim($value)));
+    }
+}
