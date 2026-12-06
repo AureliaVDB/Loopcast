@@ -29,6 +29,8 @@ paswoorden*
 *.eml
 !tests/fixtures/**/*.csv
 !tests/fixtures/**/*.eml
+# our own analysis tables (no customer data) may be CSV
+!docs/**/*.csv
 /storage/imports/
 
 # --- Local tool settings and private working notes ---

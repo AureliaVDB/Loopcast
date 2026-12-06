@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Defs_AsIs_Renewals" targetNamespace="https://github.com/AureliaVDB/Loopcast" exporter="loopcast-docs" exporterVersion="1.0">
+  <bpmn:collaboration id="Collab_AsIs_Renewals">
+    <bpmn:documentation>As-is renewal of yearly subscriptions and team licences (handbook ch. 6). No automatic renewal, because there is no automatic payment.</bpmn:documentation>
+    <bpmn:participant id="P_customer" name="Customer" />
+    <bpmn:participant id="P_loopcasts" name="LoopCasts BV: renewals and expiry (as-is)" processRef="AsIs_Renewals" />
+    <bpmn:messageFlow id="rm1" name="renewal mail" sourceRef="R_mail1" targetRef="P_customer" />
+    <bpmn:messageFlow id="rm2" name="yes" sourceRef="P_customer" targetRef="R_yes1" />
+    <bpmn:messageFlow id="rm3" name="second mail" sourceRef="R_mail2" targetRef="P_customer" />
+    <bpmn:messageFlow id="rm4" name="yes" sourceRef="P_customer" targetRef="R_yes2" />
+    <bpmn:textAnnotation id="rn1"><bpmn:text>80-100 mails a month, most of a day.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="rn1_assoc" sourceRef="R_mail1" targetRef="rn1" />
+    <bpmn:textAnnotation id="rn2"><bpmn:text>The step that slips: 123 accounts were still active after their end date (users export).</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="rn2_assoc" sourceRef="R_inactive" targetRef="rn2" />
+    <bpmn:textAnnotation id="rn3"><bpmn:text>Monthly subscribers have no end date: nobody notices when payments stop.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="rn3_assoc" sourceRef="R_filter" targetRef="rn3" />
+  </bpmn:collaboration>
+  <bpmn:process id="AsIs_Renewals" isExecutable="false">
+    <bpmn:laneSet id="LS_AsIs_Renewals">
+      <bpmn:lane id="Lane_LotteR" name="Lotte: renewals and accounts">
+        <bpmn:flowNodeRef>R_start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_filter</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_mail1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_wait1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_yes1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_t1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_mail2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_wait2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_yes2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_t2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_inactive</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_expired</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_order</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>R_renewed</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="R_start" name="Around the 1st of the month"><bpmn:outgoing>r1</bpmn:outgoing><bpmn:timerEventDefinition id="R_start_def" /></bpmn:startEvent>
+    <bpmn:manualTask id="R_filter" name="Filter last year's orders 2025.xlsx on this month"><bpmn:incoming>r1</bpmn:incoming><bpmn:outgoing>r2</bpmn:outgoing></bpmn:manualTask>
+    <bpmn:manualTask id="R_mail1" name="Write renewal mail per customer (name + date by hand)"><bpmn:incoming>r2</bpmn:incoming><bpmn:outgoing>r3</bpmn:outgoing></bpmn:manualTask>
+    <bpmn:eventBasedGateway id="R_wait1" name=""><bpmn:incoming>r3</bpmn:incoming><bpmn:outgoing>r4</bpmn:outgoing><bpmn:outgoing>r5</bpmn:outgoing></bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="R_yes1" name="Customer says yes"><bpmn:incoming>r4</bpmn:incoming><bpmn:outgoing>r12</bpmn:outgoing><bpmn:messageEventDefinition id="R_yes1_def" /></bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="R_t1" name="2 weeks, no answer"><bpmn:incoming>r5</bpmn:incoming><bpmn:outgoing>r6</bpmn:outgoing><bpmn:timerEventDefinition id="R_t1_def" /></bpmn:intermediateCatchEvent>
+    <bpmn:manualTask id="R_mail2" name="Send second mail (done about half the time)"><bpmn:incoming>r6</bpmn:incoming><bpmn:outgoing>r7</bpmn:outgoing></bpmn:manualTask>
+    <bpmn:eventBasedGateway id="R_wait2" name=""><bpmn:incoming>r7</bpmn:incoming><bpmn:outgoing>r8</bpmn:outgoing><bpmn:outgoing>r9</bpmn:outgoing></bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="R_yes2" name="Customer says yes"><bpmn:incoming>r8</bpmn:incoming><bpmn:outgoing>r13</bpmn:outgoing><bpmn:messageEventDefinition id="R_yes2_def" /></bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="R_t2" name="No answer"><bpmn:incoming>r9</bpmn:incoming><bpmn:outgoing>r10</bpmn:outgoing><bpmn:timerEventDefinition id="R_t2_def" /></bpmn:intermediateCatchEvent>
+    <bpmn:manualTask id="R_inactive" name="Set account inactive in phpMyAdmin (when there is time)"><bpmn:incoming>r10</bpmn:incoming><bpmn:outgoing>r11</bpmn:outgoing></bpmn:manualTask>
+    <bpmn:endEvent id="R_expired" name="Subscription ended"><bpmn:incoming>r11</bpmn:incoming></bpmn:endEvent>
+    <bpmn:manualTask id="R_order" name="Add row to orders 2026.xlsx: continues as a normal order"><bpmn:incoming>r12</bpmn:incoming><bpmn:incoming>r13</bpmn:incoming><bpmn:outgoing>r14</bpmn:outgoing></bpmn:manualTask>
+    <bpmn:endEvent id="R_renewed" name="Renewal order placed"><bpmn:incoming>r14</bpmn:incoming></bpmn:endEvent>
+    <bpmn:sequenceFlow id="r1" name="" sourceRef="R_start" targetRef="R_filter" />
+    <bpmn:sequenceFlow id="r2" name="" sourceRef="R_filter" targetRef="R_mail1" />
+    <bpmn:sequenceFlow id="r3" name="" sourceRef="R_mail1" targetRef="R_wait1" />
+    <bpmn:sequenceFlow id="r4" name="" sourceRef="R_wait1" targetRef="R_yes1" />
+    <bpmn:sequenceFlow id="r5" name="" sourceRef="R_wait1" targetRef="R_t1" />
+    <bpmn:sequenceFlow id="r6" name="" sourceRef="R_t1" targetRef="R_mail2" />
+    <bpmn:sequenceFlow id="r7" name="" sourceRef="R_mail2" targetRef="R_wait2" />
+    <bpmn:sequenceFlow id="r8" name="" sourceRef="R_wait2" targetRef="R_yes2" />
+    <bpmn:sequenceFlow id="r9" name="" sourceRef="R_wait2" targetRef="R_t2" />
+    <bpmn:sequenceFlow id="r10" name="" sourceRef="R_t2" targetRef="R_inactive" />
+    <bpmn:sequenceFlow id="r11" name="" sourceRef="R_inactive" targetRef="R_expired" />
+    <bpmn:sequenceFlow id="r12" name="" sourceRef="R_yes1" targetRef="R_order" />
+    <bpmn:sequenceFlow id="r13" name="" sourceRef="R_yes2" targetRef="R_order" />
+    <bpmn:sequenceFlow id="r14" name="" sourceRef="R_order" targetRef="R_renewed" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_AsIs_Renewals">
+    <bpmndi:BPMNPlane id="Plane_AsIs_Renewals" bpmnElement="Collab_AsIs_Renewals">
+      <bpmndi:BPMNShape id="P_customer_di" bpmnElement="P_customer" isHorizontal="true"><dc:Bounds x="160" y="40" width="1690" height="70" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_loopcasts_di" bpmnElement="P_loopcasts" isHorizontal="true"><dc:Bounds x="160" y="170" width="1690" height="500" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_LotteR_di" bpmnElement="Lane_LotteR" isHorizontal="true"><dc:Bounds x="190" y="170" width="1660" height="500" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_start_di" bpmnElement="R_start"><dc:Bounds x="402" y="317" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="370" y="357" width="100" height="40" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_filter_di" bpmnElement="R_filter"><dc:Bounds x="515" y="295" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_mail1_di" bpmnElement="R_mail1"><dc:Bounds x="665" y="295" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_wait1_di" bpmnElement="R_wait1"><dc:Bounds x="845" y="310" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="820" y="364" width="100" height="40" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_yes1_di" bpmnElement="R_yes1"><dc:Bounds x="1002" y="317" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="970" y="357" width="100" height="40" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_t1_di" bpmnElement="R_t1"><dc:Bounds x="852" y="427" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="820" y="467" width="100" height="40" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_mail2_di" bpmnElement="R_mail2"><dc:Bounds x="1115" y="405" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_wait2_di" bpmnElement="R_wait2"><dc:Bounds x="1295" y="420" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="1270" y="474" width="100" height="40" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_yes2_di" bpmnElement="R_yes2"><dc:Bounds x="1452" y="427" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1420" y="467" width="100" height="40" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_t2_di" bpmnElement="R_t2"><dc:Bounds x="1302" y="537" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1270" y="577" width="100" height="40" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_inactive_di" bpmnElement="R_inactive"><dc:Bounds x="1415" y="515" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_expired_di" bpmnElement="R_expired"><dc:Bounds x="1602" y="537" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1570" y="577" width="100" height="40" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_order_di" bpmnElement="R_order"><dc:Bounds x="1565" y="295" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="R_renewed_di" bpmnElement="R_renewed"><dc:Bounds x="1752" y="317" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1720" y="357" width="100" height="40" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rn1_di" bpmnElement="rn1"><dc:Bounds x="802" y="187" width="136" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rn2_di" bpmnElement="rn2"><dc:Bounds x="1552" y="407" width="136" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rn3_di" bpmnElement="rn3"><dc:Bounds x="502" y="517" width="136" height="76" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="r1_di" bpmnElement="r1"><di:waypoint x="438" y="335" /><di:waypoint x="515" y="335" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="r2_di" bpmnElement="r2"><di:waypoint x="625" y="335" /><di:waypoint x="665" y="335" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="r3_di" bpmnElement="r3"><di:waypoint x="775" y="335" /><di:waypoint x="845" y="335" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="r4_di" bpmnElement="r4"><di:waypoint x="895" y="335" /><di:waypoint x="1002" y="335" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="r5_di" bpmnElement="r5"><di:waypoint x="870" y="360" /><di:waypoint x="870" y="427" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="r6_di" bpmnElement="r6"><di:waypoint x="888" y="445" /><di:waypoint x="1115" y="445" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="r7_di" bpmnElement="r7"><di:waypoint x="1225" y="445" /><di:waypoint x="1295" y="445" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="r8_di" bpmnElement="r8"><di:waypoint x="1345" y="445" /><di:waypoint x="1452" y="445" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="r9_di" bpmnElement="r9"><di:waypoint x="1320" y="470" /><di:waypoint x="1320" y="537" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="r10_di" bpmnElement="r10"><di:waypoint x="1338" y="555" /><di:waypoint x="1415" y="555" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="r11_di" bpmnElement="r11"><di:waypoint x="1525" y="555" /><di:waypoint x="1602" y="555" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="r12_di" bpmnElement="r12"><di:waypoint x="1038" y="335" /><di:waypoint x="1565" y="335" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="r13_di" bpmnElement="r13"><di:waypoint x="1488" y="445" /><di:waypoint x="1526" y="445" /><di:waypoint x="1526" y="335" /><di:waypoint x="1565" y="335" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="r14_di" bpmnElement="r14"><di:waypoint x="1675" y="335" /><di:waypoint x="1752" y="335" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="rm1_di" bpmnElement="rm1"><di:waypoint x="720" y="295" /><di:waypoint x="720" y="110" /><bpmndi:BPMNLabel><dc:Bounds x="725" y="116" width="72" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="rm2_di" bpmnElement="rm2"><di:waypoint x="1020" y="110" /><di:waypoint x="1020" y="317" /><bpmndi:BPMNLabel><dc:Bounds x="1025" y="116" width="24" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="rm3_di" bpmnElement="rm3"><di:waypoint x="1170" y="405" /><di:waypoint x="1170" y="110" /><bpmndi:BPMNLabel><dc:Bounds x="1175" y="116" width="66" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="rm4_di" bpmnElement="rm4"><di:waypoint x="1470" y="110" /><di:waypoint x="1470" y="427" /><bpmndi:BPMNLabel><dc:Bounds x="1475" y="116" width="24" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="rn1_assoc_di" bpmnElement="rn1_assoc"><di:waypoint x="720" y="295" /><di:waypoint x="812" y="263" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="rn2_assoc_di" bpmnElement="rn2_assoc"><di:waypoint x="1470" y="515" /><di:waypoint x="1562" y="483" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="rn3_assoc_di" bpmnElement="rn3_assoc"><di:waypoint x="570" y="375" /><di:waypoint x="570" y="517" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

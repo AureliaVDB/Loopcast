@@ -15,6 +15,10 @@ Everything runs locally and offline by default:
 - payments and AI use **fake** drivers
 - no API keys are needed
 
+## Documentation
+
+- [Analysis](docs/analysis/README.md): the as-is process model (BPMN), the opportunity log, the scope and the expected gain for the chosen process chain (order-to-cash)
+
 ## Prerequisites
 
 - **Windows 11 with WSL2 (Ubuntu)**, or Linux/macOS
