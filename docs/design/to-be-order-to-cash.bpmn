@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Defs_ToBe_OrderToCash" targetNamespace="https://github.com/AureliaVDB/Loopcast" exporter="loopcast-docs" exporterVersion="1.0">
   <bpmn:collaboration id="Collab_ToBe_OrderToCash">
-    <bpmn:documentation>To-be order-to-cash: checkout, invoice with a structured reference, online payment or bank import with matching, access and onboarding. People only confirm uncertain payment matches. Any failed n8n step goes to workflow 8.</bpmn:documentation>
+    <bpmn:documentation>To-be order-to-cash: a new order is paid online in the checkout; renewal and monthly invoices carry a structured reference and can be paid by bank transfer, matched from the uploaded bank export. Then access and onboarding. People only confirm uncertain payment matches. Any failed n8n step goes to workflow 8.</bpmn:documentation>
     <bpmn:participant id="P_customer" name="Customer" />
     <bpmn:participant id="P_loopcasts" name="LoopCasts BV: order-to-cash (to-be)" processRef="ToBe_OrderToCash" />
     <bpmn:messageFlow id="m1" name="order (checkout form)" sourceRef="P_customer" targetRef="S_order" />
@@ -22,14 +22,16 @@
     <bpmn:association id="n5_assoc" sourceRef="T_paid" targetRef="n5" />
     <bpmn:textAnnotation id="n6"><bpmn:text>Workflow 8: alert mail + logged in the panel.</bpmn:text></bpmn:textAnnotation>
     <bpmn:association id="n6_assoc" sourceRef="S_err" targetRef="n6" />
+    <bpmn:textAnnotation id="n7"><bpmn:text>Bank transfer only for invoices the platform makes (renewal, monthly). A new order is paid online.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="n7_assoc" sourceRef="S_inv" targetRef="n7" />
   </bpmn:collaboration>
   <bpmn:process id="ToBe_OrderToCash" isExecutable="false">
     <bpmn:laneSet id="LS_ToBe_OrderToCash">
       <bpmn:lane id="Lane_Platform" name="Platform (Laravel)">
         <bpmn:flowNodeRef>S_order</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>T_check</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>G_pay</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>T_online</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_inv</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>T_invoice</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>T_import</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>G_sure</bpmn:flowNodeRef>
@@ -52,40 +54,39 @@
     </bpmn:laneSet>
     <bpmn:startEvent id="S_order" name="Order placed in the checkout"><bpmn:outgoing>f1</bpmn:outgoing><bpmn:messageEventDefinition id="S_order_def" /></bpmn:startEvent>
     <bpmn:serviceTask id="T_check" name="Check details: required fields, VIES, VAT"><bpmn:incoming>f1</bpmn:incoming><bpmn:outgoing>f2</bpmn:outgoing></bpmn:serviceTask>
-    <bpmn:exclusiveGateway id="G_pay" name="Pay how?"><bpmn:incoming>f2</bpmn:incoming><bpmn:outgoing>f3</bpmn:outgoing><bpmn:outgoing>f4</bpmn:outgoing></bpmn:exclusiveGateway>
-    <bpmn:serviceTask id="T_online" name="Online payment (payment provider)"><bpmn:incoming>f3</bpmn:incoming><bpmn:outgoing>f5</bpmn:outgoing></bpmn:serviceTask>
-    <bpmn:serviceTask id="T_invoice" name="Invoice with structured reference (gapless number)"><bpmn:incoming>f4</bpmn:incoming><bpmn:outgoing>f6</bpmn:outgoing></bpmn:serviceTask>
-    <bpmn:userTask id="T_upload" name="Upload the KBC export"><bpmn:incoming>f6</bpmn:incoming><bpmn:outgoing>f7</bpmn:outgoing></bpmn:userTask>
-    <bpmn:intermediateCatchEvent id="E_bank" name="bank.uploaded (workflow 5)"><bpmn:incoming>f7</bpmn:incoming><bpmn:outgoing>f8</bpmn:outgoing><bpmn:messageEventDefinition id="E_bank_def" /></bpmn:intermediateCatchEvent>
-    <bpmn:serviceTask id="T_import" name="Import and match payments"><bpmn:incoming>f8</bpmn:incoming><bpmn:outgoing>f9</bpmn:outgoing></bpmn:serviceTask>
-    <bpmn:exclusiveGateway id="G_sure" name="Sure match?"><bpmn:incoming>f9</bpmn:incoming><bpmn:outgoing>f10</bpmn:outgoing><bpmn:outgoing>f11</bpmn:outgoing></bpmn:exclusiveGateway>
-    <bpmn:userTask id="T_confirm" name="Confirm or link the suggestion"><bpmn:incoming>f11</bpmn:incoming><bpmn:outgoing>f12</bpmn:outgoing></bpmn:userTask>
-    <bpmn:exclusiveGateway id="G_join" name=""><bpmn:incoming>f5</bpmn:incoming><bpmn:incoming>f10</bpmn:incoming><bpmn:incoming>f12</bpmn:incoming><bpmn:outgoing>f13</bpmn:outgoing></bpmn:exclusiveGateway>
-    <bpmn:serviceTask id="T_paid" name="Order paid: access, invoice, set-password link, event order.paid"><bpmn:incoming>f13</bpmn:incoming><bpmn:outgoing>f14</bpmn:outgoing></bpmn:serviceTask>
-    <bpmn:intermediateCatchEvent id="E_paid" name="order.paid (workflow 1)"><bpmn:incoming>f14</bpmn:incoming><bpmn:outgoing>f15</bpmn:outgoing><bpmn:messageEventDefinition id="E_paid_def" /></bpmn:intermediateCatchEvent>
-    <bpmn:serviceTask id="T_onboard" name="Tell the team, send getting-started mail"><bpmn:incoming>f15</bpmn:incoming><bpmn:outgoing>f16</bpmn:outgoing></bpmn:serviceTask>
-    <bpmn:endEvent id="E_end" name="Customer has access"><bpmn:incoming>f16</bpmn:incoming></bpmn:endEvent>
-    <bpmn:startEvent id="S_err" name="Any workflow step fails"><bpmn:outgoing>f17</bpmn:outgoing><bpmn:errorEventDefinition id="S_err_def" /></bpmn:startEvent>
-    <bpmn:serviceTask id="T_alert" name="Alert the admin, log the run (workflow 8)"><bpmn:incoming>f17</bpmn:incoming><bpmn:outgoing>f18</bpmn:outgoing></bpmn:serviceTask>
-    <bpmn:endEvent id="E_err" name="Nothing fails silently"><bpmn:incoming>f18</bpmn:incoming></bpmn:endEvent>
+    <bpmn:serviceTask id="T_online" name="Online payment (payment provider)"><bpmn:incoming>f2</bpmn:incoming><bpmn:outgoing>f4</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:startEvent id="S_inv" name="Daily round: renewal or monthly invoice due"><bpmn:outgoing>f3</bpmn:outgoing><bpmn:timerEventDefinition id="S_inv_def" /></bpmn:startEvent>
+    <bpmn:serviceTask id="T_invoice" name="Invoice with structured reference (gapless number)"><bpmn:incoming>f3</bpmn:incoming><bpmn:outgoing>f5</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:userTask id="T_upload" name="Upload the KBC export"><bpmn:incoming>f5</bpmn:incoming><bpmn:outgoing>f6</bpmn:outgoing></bpmn:userTask>
+    <bpmn:intermediateCatchEvent id="E_bank" name="bank.uploaded (workflow 5)"><bpmn:incoming>f6</bpmn:incoming><bpmn:outgoing>f7</bpmn:outgoing><bpmn:messageEventDefinition id="E_bank_def" /></bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="T_import" name="Import and match payments"><bpmn:incoming>f7</bpmn:incoming><bpmn:outgoing>f8</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="G_sure" name="Sure match?"><bpmn:incoming>f8</bpmn:incoming><bpmn:outgoing>f9</bpmn:outgoing><bpmn:outgoing>f10</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:userTask id="T_confirm" name="Confirm or link the suggestion"><bpmn:incoming>f10</bpmn:incoming><bpmn:outgoing>f11</bpmn:outgoing></bpmn:userTask>
+    <bpmn:exclusiveGateway id="G_join" name=""><bpmn:incoming>f4</bpmn:incoming><bpmn:incoming>f9</bpmn:incoming><bpmn:incoming>f11</bpmn:incoming><bpmn:outgoing>f12</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="T_paid" name="Order paid: access, invoice, set-password link, event order.paid"><bpmn:incoming>f12</bpmn:incoming><bpmn:outgoing>f13</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:intermediateCatchEvent id="E_paid" name="order.paid (workflow 1)"><bpmn:incoming>f13</bpmn:incoming><bpmn:outgoing>f14</bpmn:outgoing><bpmn:messageEventDefinition id="E_paid_def" /></bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="T_onboard" name="Tell the team, send getting-started mail"><bpmn:incoming>f14</bpmn:incoming><bpmn:outgoing>f15</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:endEvent id="E_end" name="Customer has access"><bpmn:incoming>f15</bpmn:incoming></bpmn:endEvent>
+    <bpmn:startEvent id="S_err" name="Any workflow step fails"><bpmn:outgoing>f16</bpmn:outgoing><bpmn:errorEventDefinition id="S_err_def" /></bpmn:startEvent>
+    <bpmn:serviceTask id="T_alert" name="Alert the admin, log the run (workflow 8)"><bpmn:incoming>f16</bpmn:incoming><bpmn:outgoing>f17</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:endEvent id="E_err" name="Nothing fails silently"><bpmn:incoming>f17</bpmn:incoming></bpmn:endEvent>
     <bpmn:sequenceFlow id="f1" sourceRef="S_order" targetRef="T_check" />
-    <bpmn:sequenceFlow id="f2" sourceRef="T_check" targetRef="G_pay" />
-    <bpmn:sequenceFlow id="f3" name="online" sourceRef="G_pay" targetRef="T_online" />
-    <bpmn:sequenceFlow id="f4" name="bank transfer" sourceRef="G_pay" targetRef="T_invoice" />
-    <bpmn:sequenceFlow id="f5" sourceRef="T_online" targetRef="G_join" />
-    <bpmn:sequenceFlow id="f6" sourceRef="T_invoice" targetRef="T_upload" />
-    <bpmn:sequenceFlow id="f7" sourceRef="T_upload" targetRef="E_bank" />
-    <bpmn:sequenceFlow id="f8" sourceRef="E_bank" targetRef="T_import" />
-    <bpmn:sequenceFlow id="f9" sourceRef="T_import" targetRef="G_sure" />
-    <bpmn:sequenceFlow id="f10" name="yes" sourceRef="G_sure" targetRef="G_join" />
-    <bpmn:sequenceFlow id="f11" name="no: amount + name only" sourceRef="G_sure" targetRef="T_confirm" />
-    <bpmn:sequenceFlow id="f12" sourceRef="T_confirm" targetRef="G_join" />
-    <bpmn:sequenceFlow id="f13" sourceRef="G_join" targetRef="T_paid" />
-    <bpmn:sequenceFlow id="f14" sourceRef="T_paid" targetRef="E_paid" />
-    <bpmn:sequenceFlow id="f15" sourceRef="E_paid" targetRef="T_onboard" />
-    <bpmn:sequenceFlow id="f16" sourceRef="T_onboard" targetRef="E_end" />
-    <bpmn:sequenceFlow id="f17" sourceRef="S_err" targetRef="T_alert" />
-    <bpmn:sequenceFlow id="f18" sourceRef="T_alert" targetRef="E_err" />
+    <bpmn:sequenceFlow id="f2" sourceRef="T_check" targetRef="T_online" />
+    <bpmn:sequenceFlow id="f3" sourceRef="S_inv" targetRef="T_invoice" />
+    <bpmn:sequenceFlow id="f4" sourceRef="T_online" targetRef="G_join" />
+    <bpmn:sequenceFlow id="f5" sourceRef="T_invoice" targetRef="T_upload" />
+    <bpmn:sequenceFlow id="f6" sourceRef="T_upload" targetRef="E_bank" />
+    <bpmn:sequenceFlow id="f7" sourceRef="E_bank" targetRef="T_import" />
+    <bpmn:sequenceFlow id="f8" sourceRef="T_import" targetRef="G_sure" />
+    <bpmn:sequenceFlow id="f9" name="yes" sourceRef="G_sure" targetRef="G_join" />
+    <bpmn:sequenceFlow id="f10" name="no: amount + name only" sourceRef="G_sure" targetRef="T_confirm" />
+    <bpmn:sequenceFlow id="f11" sourceRef="T_confirm" targetRef="G_join" />
+    <bpmn:sequenceFlow id="f12" sourceRef="G_join" targetRef="T_paid" />
+    <bpmn:sequenceFlow id="f13" sourceRef="T_paid" targetRef="E_paid" />
+    <bpmn:sequenceFlow id="f14" sourceRef="E_paid" targetRef="T_onboard" />
+    <bpmn:sequenceFlow id="f15" sourceRef="T_onboard" targetRef="E_end" />
+    <bpmn:sequenceFlow id="f16" sourceRef="S_err" targetRef="T_alert" />
+    <bpmn:sequenceFlow id="f17" sourceRef="T_alert" targetRef="E_err" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="Diagram_ToBe_OrderToCash">
     <bpmndi:BPMNPlane id="Plane_ToBe_OrderToCash" bpmnElement="Collab_ToBe_OrderToCash">
@@ -96,8 +97,8 @@
       <bpmndi:BPMNShape id="Lane_Finance_di" bpmnElement="Lane_Finance" isHorizontal="true"><dc:Bounds x="190" y="580" width="2630" height="150" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="S_order_di" bpmnElement="S_order"><dc:Bounds x="282" y="222" width="36" height="36" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="T_check_di" bpmnElement="T_check"><dc:Bounds x="405" y="200" width="130" height="80" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="G_pay_di" bpmnElement="G_pay"><dc:Bounds x="615" y="215" width="50" height="50" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="T_online_di" bpmnElement="T_online"><dc:Bounds x="745" y="200" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_online_di" bpmnElement="T_online"><dc:Bounds x="575" y="200" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_inv_di" bpmnElement="S_inv"><dc:Bounds x="792" y="342" width="36" height="36" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="T_invoice_di" bpmnElement="T_invoice"><dc:Bounds x="915" y="320" width="130" height="80" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="T_upload_di" bpmnElement="T_upload"><dc:Bounds x="1085" y="615" width="130" height="80" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="E_bank_di" bpmnElement="E_bank"><dc:Bounds x="1302" y="487" width="36" height="36" /></bpmndi:BPMNShape>
@@ -113,25 +114,24 @@
       <bpmndi:BPMNShape id="T_alert_di" bpmnElement="T_alert"><dc:Bounds x="677" y="465" width="130" height="80" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="E_err_di" bpmnElement="E_err"><dc:Bounds x="877" y="487" width="36" height="36" /></bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="f1_di" bpmnElement="f1"><di:waypoint x="318" y="240" /><di:waypoint x="405" y="240" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="f2_di" bpmnElement="f2"><di:waypoint x="535" y="240" /><di:waypoint x="615" y="240" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="f3_di" bpmnElement="f3"><di:waypoint x="665" y="240" /><di:waypoint x="745" y="240" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="f4_di" bpmnElement="f4"><di:waypoint x="640" y="265" /><di:waypoint x="640" y="360" /><di:waypoint x="915" y="360" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="f5_di" bpmnElement="f5"><di:waypoint x="875" y="240" /><di:waypoint x="1975" y="240" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="f6_di" bpmnElement="f6"><di:waypoint x="1045" y="360" /><di:waypoint x="1065" y="360" /><di:waypoint x="1065" y="655" /><di:waypoint x="1085" y="655" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="f7_di" bpmnElement="f7"><di:waypoint x="1215" y="655" /><di:waypoint x="1258" y="655" /><di:waypoint x="1258" y="505" /><di:waypoint x="1302" y="505" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="f8_di" bpmnElement="f8"><di:waypoint x="1338" y="505" /><di:waypoint x="1382" y="505" /><di:waypoint x="1382" y="360" /><di:waypoint x="1425" y="360" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="f9_di" bpmnElement="f9"><di:waypoint x="1555" y="360" /><di:waypoint x="1635" y="360" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="f10_di" bpmnElement="f10"><di:waypoint x="1660" y="335" /><di:waypoint x="1660" y="240" /><di:waypoint x="1975" y="240" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="f11_di" bpmnElement="f11"><di:waypoint x="1660" y="385" /><di:waypoint x="1660" y="655" /><di:waypoint x="1765" y="655" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="f12_di" bpmnElement="f12"><di:waypoint x="1895" y="655" /><di:waypoint x="2000" y="655" /><di:waypoint x="2000" y="265" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="f13_di" bpmnElement="f13"><di:waypoint x="2025" y="240" /><di:waypoint x="2105" y="240" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="f14_di" bpmnElement="f14"><di:waypoint x="2235" y="240" /><di:waypoint x="2278" y="240" /><di:waypoint x="2278" y="505" /><di:waypoint x="2322" y="505" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="f15_di" bpmnElement="f15"><di:waypoint x="2358" y="505" /><di:waypoint x="2445" y="505" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="f16_di" bpmnElement="f16"><di:waypoint x="2575" y="505" /><di:waypoint x="2662" y="505" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="f17_di" bpmnElement="f17"><di:waypoint x="590" y="505" /><di:waypoint x="677" y="505" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="f18_di" bpmnElement="f18"><di:waypoint x="807" y="505" /><di:waypoint x="877" y="505" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f2_di" bpmnElement="f2"><di:waypoint x="535" y="240" /><di:waypoint x="575" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f3_di" bpmnElement="f3"><di:waypoint x="828" y="360" /><di:waypoint x="915" y="360" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f4_di" bpmnElement="f4"><di:waypoint x="705" y="240" /><di:waypoint x="1975" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f5_di" bpmnElement="f5"><di:waypoint x="1045" y="360" /><di:waypoint x="1065" y="360" /><di:waypoint x="1065" y="655" /><di:waypoint x="1085" y="655" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f6_di" bpmnElement="f6"><di:waypoint x="1215" y="655" /><di:waypoint x="1258" y="655" /><di:waypoint x="1258" y="505" /><di:waypoint x="1302" y="505" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f7_di" bpmnElement="f7"><di:waypoint x="1338" y="505" /><di:waypoint x="1382" y="505" /><di:waypoint x="1382" y="360" /><di:waypoint x="1425" y="360" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f8_di" bpmnElement="f8"><di:waypoint x="1555" y="360" /><di:waypoint x="1635" y="360" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f9_di" bpmnElement="f9"><di:waypoint x="1660" y="335" /><di:waypoint x="1660" y="240" /><di:waypoint x="1975" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f10_di" bpmnElement="f10"><di:waypoint x="1660" y="385" /><di:waypoint x="1660" y="655" /><di:waypoint x="1765" y="655" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f11_di" bpmnElement="f11"><di:waypoint x="1895" y="655" /><di:waypoint x="2000" y="655" /><di:waypoint x="2000" y="265" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f12_di" bpmnElement="f12"><di:waypoint x="2025" y="240" /><di:waypoint x="2105" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f13_di" bpmnElement="f13"><di:waypoint x="2235" y="240" /><di:waypoint x="2278" y="240" /><di:waypoint x="2278" y="505" /><di:waypoint x="2322" y="505" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f14_di" bpmnElement="f14"><di:waypoint x="2358" y="505" /><di:waypoint x="2445" y="505" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f15_di" bpmnElement="f15"><di:waypoint x="2575" y="505" /><di:waypoint x="2662" y="505" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f16_di" bpmnElement="f16"><di:waypoint x="590" y="505" /><di:waypoint x="677" y="505" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f17_di" bpmnElement="f17"><di:waypoint x="807" y="505" /><di:waypoint x="877" y="505" /></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="m1_di" bpmnElement="m1"><di:waypoint x="300" y="120" /><di:waypoint x="300" y="222" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="m2_di" bpmnElement="m2"><di:waypoint x="810" y="120" /><di:waypoint x="810" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="m2_di" bpmnElement="m2"><di:waypoint x="640" y="120" /><di:waypoint x="640" y="200" /></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="m3_di" bpmnElement="m3"><di:waypoint x="980" y="320" /><di:waypoint x="980" y="120" /></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="m4_di" bpmnElement="m4"><di:waypoint x="1150" y="120" /><di:waypoint x="1150" y="615" /></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="m5_di" bpmnElement="m5"><di:waypoint x="2170" y="200" /><di:waypoint x="2170" y="120" /></bpmndi:BPMNEdge>
@@ -148,6 +148,8 @@
       <bpmndi:BPMNEdge id="n5_assoc_di" bpmnElement="n5_assoc"><di:waypoint x="2170" y="280" /><di:waypoint x="2170" y="760" /></bpmndi:BPMNEdge>
       <bpmndi:BPMNShape id="n6_di" bpmnElement="n6"><dc:Bounds x="477" y="840" width="190" height="62" /></bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="n6_assoc_di" bpmnElement="n6_assoc"><di:waypoint x="572" y="523" /><di:waypoint x="572" y="840" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="n7_di" bpmnElement="n7"><dc:Bounds x="735" y="760" width="190" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="n7_assoc_di" bpmnElement="n7_assoc"><di:waypoint x="830" y="378" /><di:waypoint x="830" y="760" /></bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>

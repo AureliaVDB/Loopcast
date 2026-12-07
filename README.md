@@ -133,8 +133,8 @@ How the containers reach each other:
 
 | Setting | Default | Other value |
 |---|---|---|
-| `AI_DRIVER` | `fake`: deterministic canned output | `claude`: needs `ANTHROPIC_API_KEY` |
-| `PAYMENT_DRIVER` | `fake`: "Pay now" marks the order paid | `mollie`: needs a Mollie `test_` key and a public URL (`ddev share`) |
+| `AI_DRIVER` | `fake`: deterministic canned output | `claude`: added when the API key is available (needs `ANTHROPIC_API_KEY`) |
+| `PAYMENT_DRIVER` | `fake`: "Pay now" marks the order paid | `mollie`: not built yet; it would need a Mollie `test_` key and a public URL (`ddev share`) |
 | `VIES_DRIVER` | `fake`: VAT numbers ending in `000` are invalid, in `999` "VIES down", the rest valid (Dutch numbers: before the `B01`) | `vies`: the real EU VAT number check (no key) |
 
 Tests and CI always use the fake drivers, with no keys (`phpunit.xml` forces this).
