@@ -2,6 +2,7 @@
 
 use App\Enums\Role;
 use App\Filament\Resources\AuditLog\ActivityResource;
+use App\Filament\Resources\AutomationRuns\AutomationRunResource;
 use App\Filament\Resources\Courses\CourseResource;
 use App\Filament\Resources\Customers\CustomerResource;
 use App\Filament\Resources\Invoices\InvoiceResource;
@@ -29,6 +30,7 @@ const PANEL_AREAS = [
     'products' => ProductResource::class,
     'users' => UserResource::class,
     'audit' => ActivityResource::class,
+    'automation' => AutomationRunResource::class,
 ];
 
 beforeEach(function () {

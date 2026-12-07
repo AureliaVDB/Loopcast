@@ -16,3 +16,5 @@ Schedule::command('backup:run')->dailyAt('02:00')->withoutOverlapping();
 Schedule::command('backup:verify')->weeklyOn(0, '04:00')->withoutOverlapping();   // Sunday
 Schedule::command('privacy:prune')->dailyAt('03:00')->withoutOverlapping();
 Schedule::command('auth:clear-resets')->daily();   // expired password-reset links
+Schedule::command('automation:deliver')->everyMinute()->withoutOverlapping();   // events n8n has not received yet
+Schedule::command('sanctum:prune-expired --hours=24')->daily();   // expired API tokens

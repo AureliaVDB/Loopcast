@@ -12,6 +12,8 @@ Laravel's scheduler runs them (`routes/console.php`). In DDEV it runs as a daemo
 | Sunday 04:00 | `backup:verify` | restores the newest backup into a scratch database and compares it |
 | daily 03:00 | `privacy:prune` | deletes or anonymises data past its retention period |
 | daily 00:00 | `auth:clear-resets` | removes expired password-reset links |
+| every minute | `automation:deliver` | sends events n8n has not received yet (retries, see [automation.md](automation.md)) |
+| daily 00:00 | `sanctum:prune-expired --hours=24` | removes expired API tokens |
 
 See the list and the next run times: `ddev artisan schedule:list`. A failed job writes an error to the log (`storage/logs/`). The n8n error workflow (8) will turn that into an alert.
 
@@ -72,6 +74,7 @@ See what it would do without changing anything: `ddev artisan privacy:prune --dr
 | Application logs | 1 year (`LOG_STACK=daily`, `LOG_DAILY_DAYS=365`) | deleted by Laravel |
 | n8n execution data | 14 days (`EXECUTIONS_DATA_MAX_AGE`) | deleted by n8n |
 | Password-reset links | 60 minutes | `auth:clear-resets` |
+| Automation events and n8n run reports | 1 year (they hold no personal data) | deleted |
 | Support tickets | 2 years after closing | rule added with the ticket module |
 
 Notes:

@@ -52,6 +52,20 @@ return [
     // Locally every mail lands in Mailpit, whatever the address.
     'support_email' => env('LOOPCAST_SUPPORT_EMAIL', 'support@loopcasts.test'),
 
+    // n8n (docs/automation.md). Laravel -> n8n: webhooks with a shared secret in the
+    // X-Loopcast-Token header (only an event id is sent). n8n -> Laravel: Sanctum tokens per workflow.
+    'n8n' => [
+        'webhook_base_url' => env('N8N_WEBHOOK_BASE_URL', 'http://n8n:5678/webhook'),
+        'editor_url' => env('N8N_EDITOR_URL', 'http://loopcast.ddev.site:5678'),
+        'webhook_secret' => env('N8N_WEBHOOK_SECRET'),
+        'webhooks' => [
+            'order.paid' => 'order-paid',   // workflow 1
+        ],
+        // what n8n uses to send mail (Mailpit in DDEV, reached from the n8n container)
+        'smtp_host' => env('N8N_SMTP_HOST', 'web'),
+        'smtp_port' => env('N8N_SMTP_PORT', 1025),
+    ],
+
     // Backups (backup:run, backup:verify). The password encrypts every backup (AES-256):
     // keep it in the password manager, not only on this server, or the backups cannot be opened.
     'backup' => [

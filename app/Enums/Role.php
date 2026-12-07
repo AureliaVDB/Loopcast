@@ -37,7 +37,7 @@ enum Role: string implements HasLabel
     }
 
     /** Parts of the staff panel. Each has a "{area}.view" and a "{area}.manage" permission. */
-    public const AREAS = ['customers', 'orders', 'subscriptions', 'invoices', 'payments', 'courses', 'products', 'users', 'audit'];
+    public const AREAS = ['customers', 'orders', 'subscriptions', 'invoices', 'payments', 'courses', 'products', 'users', 'audit', 'automation'];
 
     /**
      * The access matrix: what each role may do in the staff panel. "manage" includes "view".
@@ -54,7 +54,7 @@ enum Role: string implements HasLabel
             self::Support => ['customers.manage', 'orders.view', 'subscriptions.manage', 'invoices.view', 'courses.view'],
             self::Content => ['courses.manage'],
             self::Marketing => ['courses.view'],
-            self::Developer => ['courses.view', 'products.view'],
+            self::Developer => ['courses.view', 'products.view', 'automation.view'],
             self::Customer, self::TeamOwner => [],
         };
     }

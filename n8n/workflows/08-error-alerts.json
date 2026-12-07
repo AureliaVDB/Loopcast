@@ -1,0 +1,81 @@
+{
+  "id": "lcWfErrorAlert01",
+  "name": "8 · Error alerts",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "0b7f4a8e-1c01-4a31-9a10-000000000801",
+      "name": "A workflow failed",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [0, 300],
+      "parameters": {},
+      "notes": "Runs when any workflow that names this one as its error workflow fails (after its own retries)."
+    },
+    {
+      "id": "0b7f4a8e-1c01-4a31-9a10-000000000802",
+      "name": "Log in the platform",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [260, 200],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "http://web/api/automation-runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "Accept", "value": "application/json" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflow: $json.workflow.name, execution_id: String($json.execution.id ?? ''), status: 'error', node: $json.execution.lastNodeExecuted ?? null, message: String($json.execution.error?.message ?? 'unknown error').slice(0, 2000) }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": { "id": "lcApiErrors00001", "name": "LoopCasts API (errors)" }
+      },
+      "notes": "Shows the failure in /admin > Settings > Automation runs. If Laravel itself is down, this fails quietly and the mail below still goes out."
+    },
+    {
+      "id": "0b7f4a8e-1c01-4a31-9a10-000000000803",
+      "name": "Alert by mail",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [260, 400],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "fromEmail": "automation@loopcasts.test",
+        "toEmail": "admin@loopcasts.test",
+        "subject": "=n8n: \"{{ $json.workflow.name }}\" failed",
+        "emailFormat": "text",
+        "text": "=The workflow \"{{ $json.workflow.name }}\" failed.\n\nStep: {{ $json.execution.lastNodeExecuted ?? 'unknown' }}\nError: {{ $json.execution.error?.message ?? 'unknown error' }}\nWhen: {{ $now.toFormat('dd/MM/yyyy HH:mm') }}\n\nOpen the run in n8n: {{ $json.execution.url ?? 'n/a' }}\nAll failures: http://loopcast.ddev.site/admin/automation-runs\n\nAn event that never reached n8n is retried by the platform itself (Settings > Automation events).",
+        "options": { "appendAttribution": false }
+      },
+      "credentials": {
+        "smtp": { "id": "lcMailpitSmtp001", "name": "Mailpit SMTP" }
+      }
+    }
+  ],
+  "connections": {
+    "A workflow failed": {
+      "main": [[
+        { "node": "Log in the platform", "type": "main", "index": 0 },
+        { "node": "Alert by mail", "type": "main", "index": 0 }
+      ]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "Europe/Brussels"
+  },
+  "pinData": {},
+  "tags": []
+}
