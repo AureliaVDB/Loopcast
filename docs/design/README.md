@@ -9,6 +9,7 @@ The to-be process for the chain chosen in the [analysis](../analysis/README.md):
 | [to-be-order-to-cash.bpmn](to-be-order-to-cash.bpmn) / [img](img/to-be-order-to-cash.svg) | Order → invoice → payment (online or bank import) → access and onboarding |
 | [to-be-renewals.bpmn](to-be-renewals.bpmn) / [img](img/to-be-renewals.svg) | The daily renewal round, reminders, expiry, and finance's Friday list |
 | [to-be-support.bpmn](to-be-support.bpmn) / [img](img/to-be-support.svg) | Support mail → ticket, with the risk check, the AI classification and human approval |
+| [../evaluation.md](../evaluation.md) | How the to-be scores on time, cost, reliability, security and privacy |
 | [requirements.md](requirements.md) | Functional and non-functional requirements, their priority, where they come from and how each one is checked |
 
 The models use the same layout as the as-is models, so the two can be put side by side. To edit one, open the `.bpmn` file at [demo.bpmn.io](https://demo.bpmn.io), change it, and download both the `.bpmn` and an SVG back into this folder.

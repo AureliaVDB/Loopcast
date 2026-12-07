@@ -147,7 +147,7 @@ Lesson suggestions are only as good as the lesson titles, which are thin today (
 |---|---|---|
 | no answer at all | 65 of 497 (13%) | 0: every mail has an owner, a deadline and an "overdue" filter |
 | answered twice | 46 of 497 (9%) | assignment shows who took it; a reply joins its ticket |
-| time to first answer | median 8 h, max 72 h; 97 over 1 working day | deadline on every ticket, overdue tickets in red |
+| time to first answer | median 8 h, max 72 h; 129 of the 432 answers came later than 1 working day | deadline on every ticket, overdue tickets in red |
 | sorting | by hand, in one shared box | automatic, per team |
 | typing the answer | from `support answers.docx`, which mails plain-text passwords | a filled-in draft; passwords are never mailed |
 | phishing and manipulation | read by whoever opens it, and pasted into ChatGPT | flagged before anyone reads it, never to an AI |
