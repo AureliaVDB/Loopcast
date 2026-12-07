@@ -10,6 +10,7 @@ use App\Models\Customer;
 use App\Models\DataRequest;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Models\Ticket;
 use App\Services\Invoicing\InvoicePdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -24,8 +25,7 @@ use Spatie\Activitylog\Models\Activity;
  *
  * Not here (handled elsewhere): sessions (expire on their own), password-reset links
  * (auth:clear-resets), application logs (daily log files, LOG_DAILY_DAYS), n8n execution
- * data (EXECUTIONS_DATA_MAX_AGE in .ddev/docker-compose.n8n.yaml). Support tickets get
- * their rule when the ticket module exists.
+ * data (EXECUTIONS_DATA_MAX_AGE in .ddev/docker-compose.n8n.yaml).
  */
 final class RetentionPruner
 {
@@ -38,6 +38,8 @@ final class RetentionPruner
     public const AUDIT_YEARS = 2;
 
     public const REQUEST_YEARS = 5;
+
+    public const TICKET_YEARS = 2;
 
     public function __construct(private Anonymiser $anonymiser) {}
 
@@ -54,6 +56,7 @@ final class RetentionPruner
             'audit_entries_deleted' => $this->deleteOldAuditEntries($now, $dryRun),
             'data_requests_deleted' => $this->deleteOldRequests($now, $dryRun),
             'automation_records_deleted' => $this->deleteOldAutomationRecords($now, $dryRun),
+            'tickets_deleted' => $this->deleteOldTickets($now, $dryRun),
         ];
     }
 
@@ -158,6 +161,14 @@ final class RetentionPruner
         }
 
         return (int) $runs->delete() + (int) $events->delete();
+    }
+
+    /** Support tickets: 2 years after they were closed (long enough for "you told me last year..."). */
+    private function deleteOldTickets(Carbon $now, bool $dryRun): int
+    {
+        $query = Ticket::where('status', 'closed')->where('closed_at', '<', $now->copy()->subYears(self::TICKET_YEARS));
+
+        return $dryRun ? $query->count() : (int) $query->delete();
     }
 
     /** Handled GDPR requests are proof that requests were answered: 5 years. */

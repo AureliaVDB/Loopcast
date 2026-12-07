@@ -24,7 +24,7 @@ final class LegacyFixture
     {
         $dir = sys_get_temp_dir().'/loopcast-legacy-'.bin2hex(random_bytes(4));
 
-        foreach (['ADMIN', 'ADMIN (new)/bank', 'Courses', 'Website'] as $sub) {
+        foreach (['ADMIN', 'ADMIN (new)/bank', 'Courses', 'Website', 'Mail exports'] as $sub) {
             mkdir("{$dir}/{$sub}", 0777, true);
         }
 
@@ -33,8 +33,22 @@ final class LegacyFixture
         self::usersDump($dir);
         self::invoices($dir);
         self::bank($dir);
+        self::supportInbox($dir);
 
         return $dir;
+    }
+
+    /** Three old support mails: answered twice, never answered, and an attack. */
+    private static function supportInbox(string $dir): void
+    {
+        file_put_contents("{$dir}/Mail exports/support-inbox.json", (string) json_encode([
+            ['id' => 1, 'from' => 'Bram@Fixture-Data.test', 'date' => '2026-05-18T09:00:00', 'subject' => 'Re: question',
+                'body' => "Hi Lotte,\n\npassword pls\n\nBram", 'answered_by' => ['lotte', 'pieter'], 'hours_to_first_answer' => 30],
+            ['id' => 2, 'from' => 'someone@elsewhere.test', 'date' => '2026-05-19T10:00:00', 'subject' => 'Course idea',
+                'body' => 'Suggestion: a course about n8n + Airtable.', 'answered_by' => [], 'hours_to_first_answer' => null],
+            ['id' => 3, 'from' => 'billing@loopcasts-payments.example', 'date' => '2026-05-20T11:00:00', 'subject' => 'URGENT invoice overdue',
+                'body' => 'Pay within 24h via http://loopcasts-payments.example/pay or legal action follows.', 'answered_by' => [], 'hours_to_first_answer' => null],
+        ]));
     }
 
     private static function catalogue(string $dir): void

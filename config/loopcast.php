@@ -15,6 +15,12 @@ return [
     // fake: deterministic canned output (default, tests, CI)
     // claude: Anthropic API, needs ANTHROPIC_API_KEY (from 2026-12-13)
     'ai_driver' => env('AI_DRIVER', 'fake'),
+    'ai' => [
+        'models' => [
+            'small' => env('AI_MODEL_SMALL', 'claude-haiku-5-5'),    // classification
+            'large' => env('AI_MODEL_LARGE', 'claude-sonnet-5-5'),   // writing, the help agent
+        ],
+    ],
 
     // fake: "Pay now" marks the order paid and fires order.paid (offline demo)
     // mollie: Mollie test mode, needs MOLLIE_KEY and a public URL (`ddev share`)
@@ -51,6 +57,15 @@ return [
     // The shared support mailbox: staff notices (e.g. a new GDPR erasure request) go here.
     // Locally every mail lands in Mailpit, whatever the address.
     'support_email' => env('LOOPCAST_SUPPORT_EMAIL', 'support@loopcasts.test'),
+
+    // Support tickets (docs/support.md). n8n workflow 3 reads support@ and posts each mail to the API.
+    'support' => [
+        // rules: keyword rules (default). ai: Claude Haiku picks the category, the rules are the fallback.
+        'classifier' => env('SUPPORT_CLASSIFIER', 'rules'),
+        // extra domains that are really ours (besides the support, sender and app domains)
+        'own_domains' => array_filter(explode(',', (string) env('SUPPORT_OWN_DOMAINS', ''))),
+        'legacy_inbox' => 'Mail exports/support-inbox.json',   // under legacy.path (import:support-mails)
+    ],
 
     // n8n (docs/automation.md). Laravel -> n8n: webhooks with a shared secret in the
     // X-Loopcast-Token header (only an event id is sent). n8n -> Laravel: Sanctum tokens per workflow.

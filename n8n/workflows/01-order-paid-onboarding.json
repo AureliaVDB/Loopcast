@@ -128,7 +128,7 @@
         "subject": "Three courses to start with",
         "emailFormat": "text",
         "text": "=Hello {{ $('Fetch event details').item.json.data.customer.first_name ?? '' }},\n\nThanks for joining LoopCasts. Not sure where to begin? These three courses are a good start:\n\n{{ $json.data.map(c => '- ' + c.title + ' (' + c.videos + ' videos): ' + c.url).join('\\n') }}\n\nYour plan, invoices and team seats are on your account page:\n{{ $('Fetch event details').item.json.data.links.account }}\n\nHappy automating,\nThe LoopCasts team",
-        "options": { "appendAttribution": false }
+        "options": { "appendAttribution": false, "replyTo": "support@loopcasts.test" }
       },
       "credentials": {
         "smtp": { "id": "lcMailpitSmtp001", "name": "Mailpit SMTP" }

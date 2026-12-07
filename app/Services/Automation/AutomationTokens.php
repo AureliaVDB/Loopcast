@@ -21,6 +21,7 @@ final class AutomationTokens
     /** Workflow => abilities. A new workflow gets a new line here, with the least it needs. */
     public const WORKFLOWS = [
         'onboarding' => ['events:read', 'courses:read', 'runs:write'],   // workflow 1
+        'support' => ['tickets:ingest'],                                  // workflow 3
         'errors' => ['runs:write'],                                       // workflow 8
     ];
 

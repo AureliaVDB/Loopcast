@@ -37,7 +37,7 @@ enum Role: string implements HasLabel
     }
 
     /** Parts of the staff panel. Each has a "{area}.view" and a "{area}.manage" permission. */
-    public const AREAS = ['customers', 'orders', 'subscriptions', 'invoices', 'payments', 'courses', 'products', 'users', 'audit', 'automation'];
+    public const AREAS = ['customers', 'orders', 'subscriptions', 'invoices', 'payments', 'courses', 'products', 'users', 'audit', 'automation', 'support'];
 
     /**
      * The access matrix: what each role may do in the staff panel. "manage" includes "view".
@@ -50,8 +50,8 @@ enum Role: string implements HasLabel
     {
         return match ($this) {
             self::Admin => array_map(fn (string $area) => "{$area}.manage", self::AREAS),
-            self::Finance => ['customers.manage', 'orders.manage', 'subscriptions.view', 'invoices.manage', 'payments.manage', 'products.view', 'courses.view'],
-            self::Support => ['customers.manage', 'orders.view', 'subscriptions.manage', 'invoices.view', 'courses.view'],
+            self::Finance => ['customers.manage', 'orders.manage', 'subscriptions.view', 'invoices.manage', 'payments.manage', 'products.view', 'courses.view', 'support.manage'],
+            self::Support => ['customers.manage', 'orders.view', 'subscriptions.manage', 'invoices.view', 'courses.view', 'support.manage'],
             self::Content => ['courses.manage'],
             self::Marketing => ['courses.view'],
             self::Developer => ['courses.view', 'products.view', 'automation.view'],
