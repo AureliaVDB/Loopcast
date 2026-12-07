@@ -72,7 +72,7 @@ Source: `ADMIN (new)/Facturen 2026.xlsx` (sheets `2026` and `monthly`)
 
 ### 4. `import:bank`: KBC export and payment matching
 
-Source: `ADMIN (new)/bank/KBC export 2026-01-01 to 2026-06-30.csv` (or `--file=` for a new export)
+Source: `ADMIN (new)/bank/KBC export 2026-01-01 to 2026-06-30.csv` (`--file=` for another export). New statements are uploaded in the panel instead, see [payments.md](payments.md). Both read the file the same way (`App\Services\Payments\KbcStatement`)
 
 - **Costs** (outgoing amounts) are not customer payments. They are skipped and totalled.
 - **Matching rules**, strongest first:

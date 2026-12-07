@@ -75,6 +75,7 @@ The outbox is a table of events that still have to reach n8n. Laravel writes to 
 | `GET /api/billing/notices` | `notices:read` | workflow 2 |
 | `POST /api/billing/notices/{id}/sent` | `notices:write` | workflow 2 |
 | `GET /api/billing/overdue` | `billing:read` | workflow 2 (finance's Friday list) |
+| `POST /api/bank/imports` | `bank:import` | workflow 5, see [payments.md](payments.md) |
 
 - **One token per workflow**, with only its own abilities (`AutomationTokens::WORKFLOWS`). The error workflow can only write run reports. The onboarding token cannot touch invoices.
 - **The tokens belong to the technical login `n8n@automation.loopcasts.internal`.** It has no role and no password, so it can never open the panel or the website. Disable that login and every n8n token stops working.
@@ -108,12 +109,16 @@ Idempotent means that handling the same event twice has the same result as handl
 
 Every morning at 07:00, n8n starts the billing round in Laravel: renewal and monthly invoices, reminders and expiry. It then sends the mails Laravel returns and marks each one as sent. Every Friday at 08:00, finance gets the list of invoices unpaid for 30 days or more. The rules, decisions and failure table are in [billing.md](billing.md). Workflow 1 skips paid renewals (`is_renewal` in the `order.paid` event), so an existing customer gets no welcome mail.
 
+## Workflow 5: bank statement import
+
+Finance uploads a KBC export in the panel. Laravel checks and stores it, and sends `bank.uploaded` to n8n through the outbox. Workflow 5 asks Laravel to import and match it, mails finance the counts and reports success. The flow, the decisions and the failure table are in [payments.md](payments.md).
+
 ## Workflow 3: support mail → ticket
 
 Every minute, n8n hands unread mail to support@ to the Laravel API, which makes or updates a ticket. The flow, the risk check and the failure table are in [support.md](support.md). Successful runs are not saved in n8n, because they would hold customer mail. Failed runs are kept for 14 days.
 
-## Next workflows
+## Adding a workflow
 
-- 5 bank import: the matcher already completes a paid order (access, renewal) when a bank payment settles its invoice. The import of the old export does not. It can be a dry run, and must send nothing.
+The core workflows (1, 2, 3, 5 and 8) are built. A new workflow gets its own token line in `AutomationTokens::WORKFLOWS`, with only the abilities it needs, and names "8 · Error alerts" as its error workflow.
 
-Each new workflow gets its own token line in `AutomationTokens::WORKFLOWS`, with only the abilities it needs. It names "8 · Error alerts" as its error workflow.
+**After `ddev n8n-setup`** the scheduler and PHP-FPM are restarted. **Why:** long-running PHP processes keep the environment they started with, and Laravel never overwrites a variable that is already set. Without the restart they would keep sending the old webhook secret, and n8n would refuse every event.

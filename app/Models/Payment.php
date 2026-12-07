@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property PaymentSource $source
+ * @property ?int $bank_statement_id
  * @property string $external_id
  * @property Carbon $booked_on
  * @property int $amount_cents
@@ -31,8 +32,9 @@ use Illuminate\Support\Carbon;
  * @property ?int $matched_by
  * @property ?Carbon $matched_at
  * @property-read ?Invoice $invoice
+ * @property-read ?BankStatement $bankStatement
  */
-#[Fillable(['source', 'external_id', 'booked_on', 'amount_cents', 'currency', 'counterparty_name', 'counterparty_iban', 'message', 'invoice_id', 'match_status', 'match_method', 'match_confidence', 'matched_by', 'matched_at'])]
+#[Fillable(['source', 'bank_statement_id', 'external_id', 'booked_on', 'amount_cents', 'currency', 'counterparty_name', 'counterparty_iban', 'message', 'invoice_id', 'match_status', 'match_method', 'match_confidence', 'matched_by', 'matched_at'])]
 class Payment extends Model
 {
     /** @use HasFactory<PaymentFactory> */
@@ -60,6 +62,12 @@ class Payment extends Model
     public function invoice(): BelongsTo
     {
         return $this->belongsTo(Invoice::class);
+    }
+
+    /** @return BelongsTo<BankStatement, $this> */
+    public function bankStatement(): BelongsTo
+    {
+        return $this->belongsTo(BankStatement::class);
     }
 
     /** @return BelongsTo<User, $this> */

@@ -5,20 +5,19 @@ namespace App\Imports;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMatchStatus;
 use App\Enums\PaymentSource;
-use App\Imports\Support\CsvReader;
 use App\Imports\Support\ImportReport;
-use App\Imports\Support\Normalise;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Services\Payments\KbcStatement;
 use App\Services\Payments\PaymentMatcher;
 use Carbon\CarbonImmutable;
 
 /**
- * KBC CSV export -> payments, then the matcher links them to invoices.
+ * The one-time import of the old KBC export -> payments, then the matcher links them to invoices.
+ * New statements are uploaded in the panel instead (App\Services\Payments\BankStatementImport).
  *
- * KBC gives no transaction id, so a line is identified by a hash of the whole line
- * (the running balance makes every line unique): importing the same file twice adds nothing.
- * Outgoing amounts (hosting, Vimeo, Canva, ...) are costs, not customer payments: skipped and totalled.
+ * Lines are read by KbcStatement and identified by a hash of the whole line, so importing the
+ * same file twice adds nothing. Outgoing amounts (hosting, Vimeo, Canva, ...) are costs, not customer payments: skipped and totalled.
  */
 final class BankImporter
 {
@@ -31,38 +30,35 @@ final class BankImporter
         $path = $file ?? $dir.'/'.self::DEFAULT_FILE;
         $costs = 0;
 
-        foreach (CsvReader::rows($path, ';') as $row) {
-            $v = $row['values'];
-            $ref = "bank line {$row['line']}";
-            $cents = Normalise::cents($v['bedrag'] ?? null);
-            [$date, $note] = Normalise::date($v['datum'] ?? null, $this->snapshot->year, $this->snapshot->addYear());
+        foreach (KbcStatement::lines($path, $this->snapshot) as $line) {
+            $ref = "bank line {$line['line']}";
 
-            if ($cents === null || $date === null) {
-                $this->report->note(ImportReport::SKIPPED, 'bank line without a readable date or amount', $ref, $row['raw']);
+            if ($line['skip'] !== null || $line['cents'] === null) {
+                $this->report->note(ImportReport::SKIPPED, 'bank line without a readable date or amount', $ref, $line['raw']);
 
                 continue;
             }
 
-            if ($note !== null) {
-                $this->report->note(ImportReport::FIXED, 'bank date format', $ref, $note);
+            if ($line['date_note'] !== null) {
+                $this->report->note(ImportReport::FIXED, 'bank date format', $ref, $line['date_note']);
             }
 
-            if ($cents < 0) {
-                $costs += $cents;
+            if ($line['cents'] < 0) {
+                $costs += $line['cents'];
                 $this->report->count('outgoing payments (costs, not imported)');
 
                 continue;
             }
 
             $payment = Payment::firstOrCreate(
-                ['source' => PaymentSource::KbcCsv, 'external_id' => sha1($row['raw'])],
+                ['source' => PaymentSource::KbcCsv, 'external_id' => $line['hash']],
                 [
-                    'booked_on' => $date,
-                    'amount_cents' => $cents,
-                    'currency' => strtoupper((string) Normalise::text($v['munt'] ?? null) ?: 'EUR'),
-                    'counterparty_name' => Normalise::text($v['naam tegenpartij'] ?? null),
-                    'counterparty_iban' => Normalise::text($v['rekening tegenpartij'] ?? null),
-                    'message' => Normalise::text($v['vrije mededeling'] ?? null),
+                    'booked_on' => $line['date'],
+                    'amount_cents' => $line['cents'],
+                    'currency' => $line['currency'],
+                    'counterparty_name' => $line['name'],
+                    'counterparty_iban' => $line['iban'],
+                    'message' => $line['message'],
                 ],
             );
 

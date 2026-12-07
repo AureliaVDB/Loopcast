@@ -75,6 +75,7 @@ return [
         'webhook_secret' => env('N8N_WEBHOOK_SECRET'),
         'webhooks' => [
             'order.paid' => 'order-paid',   // workflow 1
+            'bank.uploaded' => 'bank-uploaded',   // workflow 5
         ],
         // what n8n uses to send mail (Mailpit in DDEV, reached from the n8n container)
         'smtp_host' => env('N8N_SMTP_HOST', 'web'),

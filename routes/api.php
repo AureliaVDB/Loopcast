@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AutomationRunController;
+use App\Http\Controllers\Api\BankImportController;
 use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\EventController;
@@ -23,4 +24,7 @@ Route::middleware(['auth:sanctum', ApiGuard::class, 'throttle:api'])->group(func
     Route::get('/billing/notices', [BillingController::class, 'notices'])->middleware('abilities:notices:read')->name('api.billing.notices');
     Route::post('/billing/notices/{notice}/sent', [BillingController::class, 'sent'])->middleware('abilities:notices:write')->name('api.billing.notices.sent');
     Route::get('/billing/overdue', [BillingController::class, 'overdue'])->middleware('abilities:billing:read')->name('api.billing.overdue');
+
+    // Workflow 5: import an uploaded bank statement
+    Route::post('/bank/imports', [BankImportController::class, 'store'])->middleware('abilities:bank:import')->name('api.bank.imports');
 });

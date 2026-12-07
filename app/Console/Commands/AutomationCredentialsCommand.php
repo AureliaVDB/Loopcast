@@ -26,6 +26,7 @@ class AutomationCredentialsCommand extends Command
     public const CREDENTIAL_IDS = [
         'onboarding' => 'lcApiOnboarding1',
         'billing' => 'lcApiBilling0001',
+        'bank' => 'lcApiBank0000001',
         'support' => 'lcApiSupport0001',
         'errors' => 'lcApiErrors00001',
         'webhook' => 'lcWebhookSecret1',
