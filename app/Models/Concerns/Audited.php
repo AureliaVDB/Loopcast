@@ -17,7 +17,7 @@ trait Audited
     {
         return LogOptions::defaults()
             ->logAll()
-            ->logExcept(['password', 'legacy_password_md5', 'remember_token', 'updated_at', 'created_at'])
+            ->logExcept(['password', 'legacy_password_md5', 'remember_token', 'app_authentication_secret', 'app_authentication_recovery_codes', 'updated_at', 'created_at'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
     }

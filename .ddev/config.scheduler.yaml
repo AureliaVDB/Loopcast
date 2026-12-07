@@ -1,0 +1,7 @@
+# Merged by DDEV on top of config.yaml. Runs Laravel's scheduler inside the web container,
+# so the nightly jobs in routes/console.php (backup:run, backup:verify, privacy:prune) run
+# while DDEV is up. In production this is one cron line: `* * * * * php artisan schedule:run`.
+web_extra_daemons:
+  - name: "scheduler"
+    command: "php artisan schedule:work"
+    directory: /var/www/html

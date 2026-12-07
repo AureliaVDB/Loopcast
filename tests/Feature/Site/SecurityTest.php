@@ -5,6 +5,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Support\Facades\DB;
+use Spatie\Activitylog\Models\Activity;
 
 beforeEach(function () {
     $this->seed(RoleSeeder::class);
@@ -45,4 +46,26 @@ it('ends all other sessions of a login when its password is reset', function () 
     event(new PasswordReset($user));
 
     expect(DB::table('sessions')->pluck('id')->all())->toBe(['other-person']);
+});
+
+it('makes admin and finance set up two-factor login before using the panel; other staff may choose', function () {
+    $admin = User::factory()->create()->assignRole(Role::Admin->value);
+    $finance = User::factory()->create()->assignRole(Role::Finance->value);
+    $support = User::factory()->create()->assignRole(Role::Support->value);
+
+    $this->actingAs($admin)->get('/admin')->assertRedirect('/admin/multi-factor-authentication/set-up');
+    $this->actingAs($finance)->get('/admin/invoices')->assertRedirect('/admin/multi-factor-authentication/set-up');
+    $this->actingAs($support)->get('/admin')->assertOk();
+
+    $this->actingAs(User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value))->get('/admin')->assertOk();
+});
+
+it('keeps the two-factor secret encrypted in the database and out of the audit log', function () {
+    $user = User::factory()->create()->assignRole(Role::Support->value);
+    $user->saveAppAuthenticationSecret('JBSWY3DPEHPK3PXP');
+
+    expect(DB::table('users')->where('id', $user->id)->value('app_authentication_secret'))->not->toContain('JBSWY3DPEHPK3PXP')
+        ->and($user->fresh()->getAppAuthenticationSecret())->toBe('JBSWY3DPEHPK3PXP')
+        ->and(Activity::all()->pluck('properties')->toJson())->not->toContain('JBSWY3DPEHPK3PXP')
+        ->and(Activity::where('description', 'two-factor login turned on')->exists())->toBeTrue();
 });

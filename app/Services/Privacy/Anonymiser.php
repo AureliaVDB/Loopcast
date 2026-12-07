@@ -14,12 +14,15 @@ use App\Models\SubscriptionSeat;
 use App\Models\User;
 use App\Models\VideoProgress;
 use DomainException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Spatie\Activitylog\Models\Activity;
 
 /**
- * GDPR right to erasure (article 17), as far as the law allows.
+ * GDPR right to erasure (article 17), as far as the law allows. Used in two ways:
+ * - erase(): a customer asked for it, a staff member carries it out in the panel
+ * - eraseInactive(): privacy:prune, for customers inactive for 3 years (storage limitation)
  *
  * Removed or replaced by "erased-..." placeholders: the login, name, e-mail, address,
  * company, VAT and PO number, team seats, viewing progress, open sessions, reset tokens,
@@ -34,6 +37,8 @@ use Spatie\Activitylog\Models\Activity;
  */
 final class Anonymiser
 {
+    public const ERASED_DOMAIN = '@erased.invalid';
+
     public function erase(DataRequest $request, User $staff, ?string $note = null): DataRequest
     {
         if ($request->type !== DataRequestType::Erasure || $request->status !== DataRequestStatus::Open) {
@@ -49,16 +54,7 @@ final class Anonymiser
         }
 
         $address = $user->email;   // the only moment we still know where to send the confirmation
-
-        $counts = DB::transaction(function () use ($user) {
-            activity()->disableLogging();   // otherwise the log would keep a copy of every erased value
-
-            try {
-                return $this->anonymise($user);
-            } finally {
-                activity()->enableLogging();
-            }
-        });
+        $counts = $this->inTransaction($user, $user->customer);
 
         $request->update([
             'status' => DataRequestStatus::Done,
@@ -74,18 +70,58 @@ final class Anonymiser
         return $request;
     }
 
-    /** @return array<string, int> */
-    private function anonymise(User $user): array
+    /** Retention: the customer was warned 30 days ago and stayed inactive. Recorded as a handled request. */
+    public function eraseInactive(Customer $customer): DataRequest
     {
-        $oldEmail = $user->email;
-        $customer = $user->customer;
-        $placeholder = fn (string $kind, int $id) => "erased-{$kind}-{$id}@erased.invalid";
+        $user = $customer->user;
+        if ($user?->isStaff()) {
+            throw new DomainException('This is a staff login: it is never erased automatically.');
+        }
 
-        $seats = SubscriptionSeat::where('user_id', $user->id)->orWhere('email', $oldEmail)->get();
+        $counts = $this->inTransaction($user, $customer);
+
+        $request = DataRequest::create([
+            'user_id' => $user?->id,
+            'type' => DataRequestType::Erasure,
+            'status' => DataRequestStatus::Done,
+            'reason' => 'Retention: no plan, purchase, order or login for 3 years',
+            'handled_at' => now(),
+            'outcome' => 'Erased automatically after a warning mail; invoices and payments kept 7 years (legal obligation).',
+        ]);
+
+        activity('privacy')->performedOn($request)->withProperties(['counts' => $counts])->log('personal data erased (retention)');
+
+        return $request;
+    }
+
+    /** @return array<string, int> */
+    private function inTransaction(?User $user, ?Customer $customer): array
+    {
+        return DB::transaction(function () use ($user, $customer) {
+            activity()->disableLogging();   // otherwise the log would keep a copy of every erased value
+
+            try {
+                return $this->anonymise($user, $customer);
+            } finally {
+                activity()->enableLogging();
+            }
+        });
+    }
+
+    /** @return array<string, int> */
+    private function anonymise(?User $user, ?Customer $customer): array
+    {
+        $placeholder = fn (string $kind, int $id) => "erased-{$kind}-{$id}".self::ERASED_DOMAIN;
+        $emails = array_values(array_filter([$user?->email, $customer?->email]));
+
+        $seats = SubscriptionSeat::query()
+            ->where(fn ($query) => $query->whereIn('email', $emails)->when($user, fn ($query) => $query->orWhere('user_id', $user?->id)))
+            ->get();
         foreach ($seats as $seat) {
             $seat->forceFill(['email' => $placeholder('seat', $seat->id), 'name' => null, 'user_id' => null, 'removed_on' => $seat->removed_on ?? today()])->save();
         }
 
+        /** @var Collection<int, int> $orderIds */
         $orderIds = collect();
         if ($customer !== null) {
             $orderIds = Order::where('customer_id', $customer->id)->pluck('id');
@@ -97,26 +133,37 @@ final class Anonymiser
                 'email' => $placeholder('customer', $customer->id), 'name' => null, 'company' => null,
                 'vat_number' => null, 'vat_valid' => null, 'vat_checked_at' => null,
                 'street' => null, 'postal_code' => null, 'city' => null, 'po_number' => null,
+                'retention_warned_at' => null,
             ])->save();
         }
 
-        $progress = VideoProgress::where('user_id', $user->id)->delete();
-        DB::table('sessions')->where('user_id', $user->id)->delete();
-        DB::table('password_reset_tokens')->where('email', $oldEmail)->delete();
+        $progress = 0;
+        DB::table('password_reset_tokens')->whereIn('email', $emails)->delete();
+        if ($user !== null) {
+            $progress = VideoProgress::where('user_id', $user->id)->delete();
+            DB::table('sessions')->where('user_id', $user->id)->delete();
 
-        $user->syncRoles([]);
-        $user->forceFill([
-            'email' => $placeholder('user', $user->id), 'name' => null, 'password' => null,
-            'legacy_password_md5' => null, 'remember_token' => null, 'disabled_at' => now(),
-        ])->save();
+            $user->syncRoles([]);
+            $user->forceFill([
+                'email' => $placeholder('user', $user->id), 'name' => null, 'password' => null,
+                'legacy_password_md5' => null, 'remember_token' => null, 'disabled_at' => now(),
+                'app_authentication_secret' => null, 'app_authentication_recovery_codes' => null,
+            ])->save();
+        }
 
         // Old values in the audit log (e.g. "address changed from ... to ...") are personal data too.
+        $subjects = [
+            User::class => $user ? [$user->id] : [],
+            Customer::class => $customer ? [$customer->id] : [],
+            SubscriptionSeat::class => $seats->pluck('id')->all(),
+            Order::class => $orderIds->all(),
+        ];
         $logged = Activity::query()
-            ->where(fn ($q) => $q
-                ->where(fn ($q) => $q->where('subject_type', User::class)->where('subject_id', $user->id))
-                ->when($customer !== null, fn ($q) => $q->orWhere(fn ($q) => $q->where('subject_type', Customer::class)->where('subject_id', $customer?->id)))
-                ->orWhere(fn ($q) => $q->where('subject_type', SubscriptionSeat::class)->whereIn('subject_id', $seats->pluck('id')))
-                ->orWhere(fn ($q) => $q->where('subject_type', Order::class)->whereIn('subject_id', $orderIds)))
+            ->where(function ($query) use ($subjects) {
+                foreach ($subjects as $type => $ids) {
+                    $query->orWhere(fn ($query) => $query->where('subject_type', $type)->whereIn('subject_id', $ids));
+                }
+            })
             ->update(['properties' => json_encode(['erased' => true])]);
 
         return ['seats' => $seats->count(), 'orders' => $orderIds->count(), 'progress' => $progress, 'audit_entries' => $logged];

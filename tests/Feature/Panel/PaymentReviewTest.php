@@ -12,7 +12,7 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $this->seed(RoleSeeder::class);
-    $this->finance = User::factory()->create()->assignRole(Role::Finance->value);
+    $this->finance = User::factory()->withTwoFactor()->create()->assignRole(Role::Finance->value);
     $this->actingAs($this->finance);
     $this->invoice = Invoice::factory()->create(['status' => InvoiceStatus::Open, 'total_cents' => 18029]);
 });
@@ -80,7 +80,7 @@ it('bulk-confirms only the suggestions', function () {
 
 it('hides the review actions from roles that may not review', function () {
     $payment = suggested($this->invoice);
-    $admin = User::factory()->create()->assignRole(Role::Admin->value);
+    $admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
     $this->actingAs($admin);   // admin may review too
 
     Livewire::test(ListPayments::class)->assertTableActionVisible('confirm', $payment);

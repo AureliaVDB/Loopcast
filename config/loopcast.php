@@ -52,6 +52,13 @@ return [
     // Locally every mail lands in Mailpit, whatever the address.
     'support_email' => env('LOOPCAST_SUPPORT_EMAIL', 'support@loopcasts.test'),
 
+    // Backups (backup:run, backup:verify). The password encrypts every backup (AES-256):
+    // keep it in the password manager, not only on this server, or the backups cannot be opened.
+    'backup' => [
+        'password' => env('BACKUP_PASSWORD'),
+        'verify_database' => env('BACKUP_VERIFY_DATABASE', 'backup_verify'),   // scratch database, dropped after each check
+    ],
+
     // Legacy import (import:* commands)
     // path: where the old Dropbox is mounted read-only (see .ddev/docker-compose.legacy-data.yaml.dist)
     // snapshot_date: the day the old exports were taken. Dates later than this are typos

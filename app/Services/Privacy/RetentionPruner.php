@@ -1,0 +1,154 @@
+<?php
+
+namespace App\Services\Privacy;
+
+use App\Enums\Role;
+use App\Mail\InactiveAccountWarning;
+use App\Models\Customer;
+use App\Models\DataRequest;
+use App\Models\Invoice;
+use App\Models\Payment;
+use App\Services\Invoicing\InvoicePdf;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use Spatie\Activitylog\Models\Activity;
+
+/**
+ * GDPR storage limitation: personal data is kept only as long as there is a reason for it.
+ * The periods are in the GDPR register (docs/security.md). Run nightly by privacy:prune.
+ *
+ * Not here (handled elsewhere): sessions (expire on their own), password-reset links
+ * (auth:clear-resets), application logs (daily log files, LOG_DAILY_DAYS), n8n execution
+ * data (EXECUTIONS_DATA_MAX_AGE in .ddev/docker-compose.n8n.yaml). Support tickets get
+ * their rule when the ticket module exists.
+ */
+final class RetentionPruner
+{
+    public const INACTIVE_YEARS = 3;
+
+    public const WARNING_DAYS = 30;
+
+    public const ACCOUNTING_YEARS = 7;
+
+    public const AUDIT_YEARS = 2;
+
+    public const REQUEST_YEARS = 5;
+
+    public function __construct(private Anonymiser $anonymiser) {}
+
+    /** @return array<string, int> what was (or, in a dry run, would be) done */
+    public function run(bool $dryRun = false, ?Carbon $now = null): array
+    {
+        $now ??= now();
+
+        return [
+            'customers_warned' => $this->warnInactive($now, $dryRun),
+            'customers_erased' => $this->eraseInactive($now, $dryRun),
+            'warnings_withdrawn' => $this->withdrawWarnings($now, $dryRun),
+            'invoices_deleted' => $this->deleteOldInvoices($now, $dryRun),
+            'audit_entries_deleted' => $this->deleteOldAuditEntries($now, $dryRun),
+            'data_requests_deleted' => $this->deleteOldRequests($now, $dryRun),
+        ];
+    }
+
+    /**
+     * Customers with nothing that still needs their data: no plan that ran in the last 3 years
+     * (or with an unknown end), no single-course purchase (lifetime access), no order and no
+     * login in 3 years, not staff, not erased yet.
+     *
+     * @return Builder<Customer>
+     */
+    public function inactiveCustomers(Carbon $now): Builder
+    {
+        $cutoff = $now->copy()->subYears(self::INACTIVE_YEARS);
+
+        return Customer::query()
+            ->where('email', 'not like', '%'.Anonymiser::ERASED_DOMAIN)
+            ->where('created_at', '<', $cutoff)
+            ->whereDoesntHave('subscriptions', fn ($query) => $query->whereNull('ends_on')->orWhere('ends_on', '>=', $cutoff))
+            ->whereDoesntHave('coursePurchases')
+            ->whereDoesntHave('orders', fn ($query) => $query->where('ordered_at', '>=', $cutoff))
+            ->where(fn ($query) => $query->whereNull('user_id')->orWhereHas('user', fn ($query) => $query
+                ->whereDoesntHave('roles', fn ($query) => $query->whereNotIn('name', [Role::Customer->value, Role::TeamOwner->value]))
+                ->where(fn ($query) => $query->whereNull('last_login_at')->orWhere('last_login_at', '<', $cutoff))));
+    }
+
+    private function warnInactive(Carbon $now, bool $dryRun): int
+    {
+        $customers = $this->inactiveCustomers($now)->whereNull('retention_warned_at')->get();
+        if (! $dryRun) {
+            foreach ($customers as $customer) {
+                Mail::to($customer->email)->send(new InactiveAccountWarning($now->copy()->addDays(self::WARNING_DAYS)));
+                Customer::whereKey($customer->id)->update(['retention_warned_at' => $now]);   // quietly: not a staff change
+            }
+        }
+
+        return $customers->count();
+    }
+
+    private function eraseInactive(Carbon $now, bool $dryRun): int
+    {
+        $customers = $this->inactiveCustomers($now)->where('retention_warned_at', '<=', $now->copy()->subDays(self::WARNING_DAYS))->get();
+        if (! $dryRun) {
+            $customers->each(fn (Customer $customer) => $this->anonymiser->eraseInactive($customer));
+        }
+
+        return $customers->count();
+    }
+
+    /** Warned, but they logged in or ordered since: start again from zero. */
+    private function withdrawWarnings(Carbon $now, bool $dryRun): int
+    {
+        $query = Customer::query()->whereNotNull('retention_warned_at')
+            ->whereNotIn('id', $this->inactiveCustomers($now)->select('customers.id'));
+
+        return $dryRun ? $query->count() : $query->update(['retention_warned_at' => null]);
+    }
+
+    /** Invoices (and the payments that settle them) 7 years after the end of their year. */
+    private function deleteOldInvoices(Carbon $now, bool $dryRun): int
+    {
+        $before = $now->copy()->subYears(self::ACCOUNTING_YEARS)->startOfYear();
+        $invoices = Invoice::where('issued_on', '<', $before)
+            // an old invoice corrected by a newer credit note waits until that credit note may go too
+            ->whereNotIn('id', Invoice::whereNotNull('credits_invoice_id')->where('issued_on', '>=', $before)->select('credits_invoice_id'))
+            ->get(['id', 'pdf_path']);
+        if ($dryRun || $invoices->isEmpty()) {
+            return $invoices->count();
+        }
+
+        DB::transaction(function () use ($invoices, $before) {
+            $ids = $invoices->pluck('id');
+            Payment::whereIn('invoice_id', $ids)->delete();
+            Payment::whereNull('invoice_id')->where('booked_on', '<', $before)->delete();   // old unmatched bank lines
+            Invoice::whereIn('id', $ids)->whereNotNull('credits_invoice_id')->delete();     // credit notes first (they point at invoices)
+            Invoice::whereIn('id', $ids)->delete();
+        });
+        Storage::disk(InvoicePdf::DISK)->delete($invoices->pluck('pdf_path')->filter()->all());
+
+        return $invoices->count();
+    }
+
+    /** The audit log: 2 years; entries about invoices and payments 7 years; erasure records 5 years. */
+    private function deleteOldAuditEntries(Carbon $now, bool $dryRun): int
+    {
+        $query = Activity::query()->where(fn ($query) => $query
+            ->where(fn ($query) => $query->where('created_at', '<', $now->copy()->subYears(self::AUDIT_YEARS))
+                ->where(fn ($query) => $query->whereNull('subject_type')->orWhereNotIn('subject_type', [Invoice::class, Payment::class, DataRequest::class])))
+            ->orWhere(fn ($query) => $query->where('created_at', '<', $now->copy()->subYears(self::REQUEST_YEARS))->where('subject_type', DataRequest::class))
+            ->orWhere(fn ($query) => $query->where('created_at', '<', $now->copy()->subYears(self::ACCOUNTING_YEARS))->whereIn('subject_type', [Invoice::class, Payment::class])));
+
+        return $dryRun ? $query->count() : (int) $query->delete();
+    }
+
+    /** Handled GDPR requests are proof that requests were answered: 5 years. */
+    private function deleteOldRequests(Carbon $now, bool $dryRun): int
+    {
+        $query = DataRequest::where('status', '!=', 'open')->where('handled_at', '<', $now->copy()->subYears(self::REQUEST_YEARS));
+
+        return $dryRun ? $query->count() : (int) $query->delete();
+    }
+}
