@@ -14,6 +14,7 @@ use App\Models\Order;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\Access\Access;
+use App\Services\Automation\Outbox;
 use App\Services\Invoicing\InvoiceIssuer;
 use Carbon\CarbonImmutable;
 use DomainException;
@@ -31,7 +32,7 @@ use Throwable;
  */
 final class FulfilOrder
 {
-    public function __construct(private readonly InvoiceIssuer $invoices) {}
+    public function __construct(private readonly InvoiceIssuer $invoices, private readonly Outbox $outbox) {}
 
     public function markPaid(Order $order, string $paymentReference): Order
     {
@@ -52,6 +53,9 @@ final class FulfilOrder
 
             $order->update(['status' => OrderStatus::Paid, 'paid_at' => now(), 'payment_reference' => $paymentReference]);
             $this->grantAccess($order);
+            // In the same transaction (the outbox pattern): if the payment is saved, the event
+            // for n8n is too. It is sent after the response, and retried until n8n has it.
+            $this->outbox->record('order.paid', $order);
 
             return $order;
         });

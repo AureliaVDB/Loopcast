@@ -39,6 +39,9 @@
         <env name="PAYMENT_DRIVER" value="fake" force="true"/>
         <env name="MOLLIE_KEY" value="" force="true"/>
         <env name="VIES_DRIVER" value="fake" force="true"/>
+        <env name="N8N_WEBHOOK_SECRET" value="" force="true"/>
+        <env name="N8N_WEBHOOK_BASE_URL" value="http://n8n.invalid/webhook" force="true"/>
+        <env name="BACKUP_PASSWORD" value="" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

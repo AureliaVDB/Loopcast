@@ -17,6 +17,7 @@ What was unsafe in the old setup, what the platform does about it, and what is s
 | Backups to a USB drive about 2 Fridays in 3, the database export often skipped, a restore never tested | Nightly encrypted backup of the database and files, thinned out to 7 daily, 4 weekly and 12 monthly. Every week a restore into a scratch database is checked automatically. A full restore was tested by hand. |
 | Passwords never rotated, not even after the 2023 laptop theft | A password reset ends every other session of that login. |
 | No record of who changed what | Audit log on every staff change. |
+| Automation would need the passwords sheet or shared logins | n8n gets one API token per workflow with only the abilities it needs, through a technical login without roles or password. Webhooks carry ids only. No secret is in the workflow JSON (a test checks it). See [automation.md](automation.md). |
 | Video links could be shared forever (public Vimeo videos) | Private bucket, signed links valid for 15 minutes. |
 | `paswoorden.xlsx` | Not used, not imported, not in git. Credentials belong in a password manager and in `.env` / the n8n credential store. |
 

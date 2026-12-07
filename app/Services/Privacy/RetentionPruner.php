@@ -4,6 +4,8 @@ namespace App\Services\Privacy;
 
 use App\Enums\Role;
 use App\Mail\InactiveAccountWarning;
+use App\Models\AutomationEvent;
+use App\Models\AutomationRun;
 use App\Models\Customer;
 use App\Models\DataRequest;
 use App\Models\Invoice;
@@ -51,6 +53,7 @@ final class RetentionPruner
             'invoices_deleted' => $this->deleteOldInvoices($now, $dryRun),
             'audit_entries_deleted' => $this->deleteOldAuditEntries($now, $dryRun),
             'data_requests_deleted' => $this->deleteOldRequests($now, $dryRun),
+            'automation_records_deleted' => $this->deleteOldAutomationRecords($now, $dryRun),
         ];
     }
 
@@ -142,6 +145,19 @@ final class RetentionPruner
             ->orWhere(fn ($query) => $query->where('created_at', '<', $now->copy()->subYears(self::ACCOUNTING_YEARS))->whereIn('subject_type', [Invoice::class, Payment::class])));
 
         return $dryRun ? $query->count() : (int) $query->delete();
+    }
+
+    /** Outbox events and n8n run reports, like the other logs: 1 year. */
+    private function deleteOldAutomationRecords(Carbon $now, bool $dryRun): int
+    {
+        $before = $now->copy()->subYear();
+        $runs = AutomationRun::where('created_at', '<', $before);
+        $events = AutomationEvent::where('created_at', '<', $before)->where('status', '!=', 'pending');
+        if ($dryRun) {
+            return $runs->count() + $events->count();
+        }
+
+        return (int) $runs->delete() + (int) $events->delete();
     }
 
     /** Handled GDPR requests are proof that requests were answered: 5 years. */

@@ -3,6 +3,8 @@
 use App\Enums\DataRequestType;
 use App\Enums\Role;
 use App\Filament\Resources\AuditLog\ActivityResource;
+use App\Filament\Resources\AutomationEvents\AutomationEventResource;
+use App\Filament\Resources\AutomationRuns\AutomationRunResource;
 use App\Filament\Resources\Courses\CourseResource;
 use App\Filament\Resources\Customers\CustomerResource;
 use App\Filament\Resources\DataRequests\DataRequestResource;
@@ -58,6 +60,7 @@ it('renders every page of the staff panel', function () {
         DiscountCodeResource::getUrl('edit', ['record' => DiscountCode::factory()->create()]),
         ActivityResource::getUrl('index'), ActivityResource::getUrl('view', ['record' => $activity]),
         DataRequestResource::getUrl('index'),
+        AutomationEventResource::getUrl('index'), AutomationRunResource::getUrl('index'),
         DataRequestResource::getUrl('view', ['record' => DataRequest::create(['user_id' => $admin->id, 'type' => DataRequestType::Erasure])]),
         '/admin',
     ];

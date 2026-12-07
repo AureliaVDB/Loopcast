@@ -3,8 +3,10 @@
 namespace App\Providers;
 
 use App\Auth\LegacyPasswordUserProvider;
+use App\Events\OrderPaid;
 use App\Models\User;
 use App\Policies\ActivityPolicy;
+use App\Services\Automation\Outbox;
 use App\Services\Payments\FakePaymentGateway;
 use App\Services\Payments\PaymentGateway;
 use App\Services\Vat\CustomerVatCheck;
@@ -13,12 +15,15 @@ use App\Services\Vat\VatNumberChecker;
 use App\Services\Vat\ViesVatNumberChecker;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Client\Factory as Http;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 use Spatie\Activitylog\Models\Activity;
@@ -76,6 +81,15 @@ class AppServiceProvider extends ServiceProvider
                 DB::table(config('session.table', 'sessions'))->where('user_id', $event->user->id)->delete();
             }
         });
+
+        // A paid order: its outbox event (written in the payment's transaction) goes to n8n right
+        // after the response, so the customer never waits for n8n. Missed sends: automation:deliver.
+        Event::listen(OrderPaid::class, fn () => dispatch(fn () => app(Outbox::class)->deliverDue())->afterResponse());
+
+        // The API: 120 calls a minute per token (per IP address without one).
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by(
+            $request->user()?->currentAccessToken()?->getKey() ?? $request->ip()
+        ));
 
         // Remember the last login (staff panel and, later, the customer side). Saved quietly:
         // a login is not a change worth an audit-log entry.

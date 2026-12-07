@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+
+## Description: Connect n8n to Laravel: fresh API tokens and webhook secret into n8n's credential store, then import and publish the workflows
+## Usage: n8n-setup
+## Example: "ddev n8n-setup"
+
+# Safe to run again: it replaces the tokens (old ones stop working) and re-imports the
+# workflows from n8n/workflows/. Secrets only pass through a short-lived file (mode 600,
+# git-ignored, deleted at the end); never through git, the terminal or the workflow JSON.
+set -euo pipefail
+cd "$DDEV_APPROOT"
+
+tmp=".ddev/.n8n-credentials.tmp.json"    # .ddev/ is mounted in the n8n container at /mnt/ddev_config
+trap 'rm -f "$tmp"' EXIT
+
+echo "1/4 New API tokens and webhook secret"
+ddev artisan automation:credentials --output="/var/www/html/$tmp" --write-env
+
+echo "2/4 Into n8n's encrypted credential store"
+ddev exec -s n8n "n8n import:credentials --input=/mnt/ddev_config/.n8n-credentials.tmp.json"
+rm -f "$tmp"
+
+echo "3/4 Import the workflows from n8n/workflows/"
+ddev exec -s n8n "n8n import:workflow --separate --input=/home/node/workflows/"
+
+echo "4/4 Publish them and restart n8n"
+for id in lcWfErrorAlert01 lcWfOnboarding01; do
+  ddev exec -s n8n "n8n publish:workflow --id=$id"
+done
+docker restart "ddev-${DDEV_SITENAME}-n8n" >/dev/null
+echo "Done. n8n: http://${DDEV_HOSTNAME}:5678  -  failures: http://${DDEV_HOSTNAME}/admin/automation-runs"

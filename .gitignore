@@ -13,6 +13,7 @@ id_rsa*
 id_ed25519*
 # n8n: never commit credential exports (workflow JSON only holds credential names)
 n8n/credentials/
+/.ddev/.n8n-credentials.tmp.json
 *decrypted*
 
 # --- LoopCasts course/customer data: never in git ---

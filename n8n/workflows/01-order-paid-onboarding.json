@@ -1,0 +1,187 @@
+{
+  "id": "lcWfOnboarding01",
+  "name": "1 · Order paid → onboarding",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "0b7f4a8e-1c01-4a31-9a10-000000000101",
+      "name": "order.paid received",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [0, 300],
+      "webhookId": "5d0c7e2a-4b1e-4f7a-9d1c-0a0de0000001",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "order-paid",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": { "id": "lcWebhookSecret1", "name": "LoopCasts webhook secret" }
+      },
+      "notes": "Event trigger. Laravel sends only {event, type} with the shared secret in X-Loopcast-Token; a call without it gets 403. Answers at once, so the shop never waits."
+    },
+    {
+      "id": "0b7f4a8e-1c01-4a31-9a10-000000000102",
+      "name": "Fetch event details",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [240, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "url": "=http://web/api/events/{{ $json.body.event }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "Accept", "value": "application/json" }] },
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": { "id": "lcApiOnboarding1", "name": "LoopCasts API (onboarding)" }
+      },
+      "notes": "Integration 1: the Laravel API, with the onboarding token (abilities: events:read, courses:read, runs:write)."
+    },
+    {
+      "id": "0b7f4a8e-1c01-4a31-9a10-000000000103",
+      "name": "Tell the team",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [480, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "fromEmail": "automation@loopcasts.test",
+        "toEmail": "team@loopcasts.test",
+        "subject": "=New order: {{ $json.data.product.name }} ({{ $json.data.invoice_number ?? 'invoice pending' }})",
+        "emailFormat": "text",
+        "text": "=A new order was paid and the customer can start watching.\n\nProduct: {{ $json.data.product.name }}{{ $json.data.course ? ' - ' + $json.data.course.title : '' }}\nTotal: € {{ ($json.data.total_cents / 100).toFixed(2) }}\nCountry: {{ $json.data.country_code }}{{ $json.data.is_company ? ' (company)' : '' }}\nInvoice: {{ $json.data.invoice_number ?? 'not issued yet - check the order in /admin' }}\nOrder: #{{ $json.data.order_id }}\n\nNothing to do: access, invoice and welcome mail were handled by the platform.",
+        "options": { "appendAttribution": false }
+      },
+      "credentials": {
+        "smtp": { "id": "lcMailpitSmtp001", "name": "Mailpit SMTP" }
+      },
+      "notes": "Integration 2: SMTP (Mailpit locally). No customer name or e-mail in the team mail."
+    },
+    {
+      "id": "0b7f4a8e-1c01-4a31-9a10-000000000104",
+      "name": "Customer still known?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [720, 300],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2 },
+          "conditions": [
+            {
+              "id": "c0a1b2c3-0000-4000-8000-000000000001",
+              "leftValue": "={{ $('Fetch event details').item.json.data.customer?.email ?? '' }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "notes": "An erased customer (GDPR) comes back as customer: null: then no mail."
+    },
+    {
+      "id": "0b7f4a8e-1c01-4a31-9a10-000000000105",
+      "name": "Fetch beginner courses",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [960, 200],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "url": "http://web/api/courses",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": { "parameters": [{ "name": "level", "value": "beginner" }, { "name": "limit", "value": "3" }] },
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "Accept", "value": "application/json" }] },
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": { "id": "lcApiOnboarding1", "name": "LoopCasts API (onboarding)" }
+      }
+    },
+    {
+      "id": "0b7f4a8e-1c01-4a31-9a10-000000000106",
+      "name": "Getting-started mail",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1200, 200],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "fromEmail": "hello@loopcasts.test",
+        "toEmail": "={{ $('Fetch event details').item.json.data.customer.email }}",
+        "subject": "Three courses to start with",
+        "emailFormat": "text",
+        "text": "=Hello {{ $('Fetch event details').item.json.data.customer.first_name ?? '' }},\n\nThanks for joining LoopCasts. Not sure where to begin? These three courses are a good start:\n\n{{ $json.data.map(c => '- ' + c.title + ' (' + c.videos + ' videos): ' + c.url).join('\\n') }}\n\nYour plan, invoices and team seats are on your account page:\n{{ $('Fetch event details').item.json.data.links.account }}\n\nHappy automating,\nThe LoopCasts team",
+        "options": { "appendAttribution": false }
+      },
+      "credentials": {
+        "smtp": { "id": "lcMailpitSmtp001", "name": "Mailpit SMTP" }
+      }
+    },
+    {
+      "id": "0b7f4a8e-1c01-4a31-9a10-000000000107",
+      "name": "Report success",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [1440, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "http://web/api/automation-runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "Accept", "value": "application/json" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflow: $workflow.name, execution_id: $execution.id, status: 'success', event: $('order.paid received').item.json.body.event }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": { "id": "lcApiOnboarding1", "name": "LoopCasts API (onboarding)" }
+      },
+      "notes": "Marks the event as processed in the platform (Settings > Automation events)."
+    }
+  ],
+  "connections": {
+    "order.paid received": { "main": [[{ "node": "Fetch event details", "type": "main", "index": 0 }]] },
+    "Fetch event details": { "main": [[{ "node": "Tell the team", "type": "main", "index": 0 }]] },
+    "Tell the team": { "main": [[{ "node": "Customer still known?", "type": "main", "index": 0 }]] },
+    "Customer still known?": {
+      "main": [
+        [{ "node": "Fetch beginner courses", "type": "main", "index": 0 }],
+        [{ "node": "Report success", "type": "main", "index": 0 }]
+      ]
+    },
+    "Fetch beginner courses": { "main": [[{ "node": "Getting-started mail", "type": "main", "index": 0 }]] },
+    "Getting-started mail": { "main": [[{ "node": "Report success", "type": "main", "index": 0 }]] }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "lcWfErrorAlert01",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true,
+    "timezone": "Europe/Brussels"
+  },
+  "pinData": {},
+  "tags": []
+}

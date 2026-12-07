@@ -24,6 +24,7 @@ Everything runs locally and offline by default:
 - [Staff panel access](docs/access.md): which role may see and change what in `/admin`, and the rules every role follows
 - [Security and privacy](docs/security.md): the old security problems and what replaced them, GDPR export and erasure, the production checklist and known risks
 - [Operations runbook](docs/operations.md): scheduled jobs, backups and restore, data retention, staff two-factor login
+- [Automation (n8n)](docs/automation.md): the outbox, the API and its tokens, workflows 1 and 8, and what happens when something fails
 
 ## Prerequisites
 
@@ -104,10 +105,10 @@ Use `http://` for now. `https://` works only after you trust DDEV's local certif
 ## First-time n8n setup
 
 1. Open http://loopcast.ddev.site:5678 and create the owner account. It is stored in the `n8n-data` Docker volume, not in git.
-2. Load the versioned workflows: `ddev n8n-import`.
-3. Recreate the credentials the workflows refer to (n8n → *Credentials* → *New*), with the same names. The workflow JSON holds only credential names, never the secrets.
-   - **SMTP (Mailpit)**: host `web`, port `1025`, no user, no password, no SSL.
-   - **Laravel API**: base URL `http://web`, plus a Sanctum token you create in the app.
+2. Run `ddev n8n-setup`. It creates the API tokens and the webhook secret, puts them straight into n8n's encrypted credential store (nothing is printed or written to git), imports the workflows from `n8n/workflows/` and publishes them. Run it again to replace the tokens.
+3. Try it: buy a plan with the demo payment, then look in Mailpit and in `/admin` > Settings > Automation runs.
+
+How it works, and how it fails: [docs/automation.md](docs/automation.md).
 
 After you change a workflow in the editor, run `ddev n8n-export`, review the diff in `n8n/workflows/`, and commit it.
 
