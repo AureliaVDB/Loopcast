@@ -114,10 +114,30 @@ Lesson suggestions are only as good as the lesson titles, which are thin today (
 | minimal personal data | `PiiMasker` replaces e-mail addresses, links, IBANs, VAT and phone numbers before sending |
 | customer text never drives actions | no tools; the mail is sent as data, and the instructions say not to follow it |
 | risky mail never goes there | flagged mail is sorted by the rules only |
-| it can fail | an error or timeout → the rules answer; the ticket is never lost |
+| it can fail | an error, a refusal or a timeout (10 seconds, one retry) → the rules answer; the ticket is never lost |
+| instructions and data stay apart | the instructions go in the system prompt; the masked mail only as the user message |
 | a person approves | the category only routes the ticket; answers are still sent by staff |
 
-**Switching it on:** set `SUPPORT_CLASSIFIER=ai`, plus `AI_DRIVER=claude` once the Claude driver is added (when the API key is available). Until then the fake driver answers nothing, so the rules decide. Tests and CI always use the fake.
+**The driver** (`App\Services\Ai\ClaudeAiClient`) calls the Anthropic API through the official PHP SDK, with the model from `AI_MODEL_SMALL` (Claude Haiku). It asks for one word and turns thinking off, because a label needs no reasoning. Every call is logged with its purpose, model and token counts, so the cost can be followed. The mail text is never logged.
+
+**Switching it on:**
+
+```bash
+# in .env
+AI_DRIVER=claude
+ANTHROPIC_API_KEY=...        # from the Anthropic console; never in git
+SUPPORT_CLASSIFIER=ai
+```
+
+Then restart the workers that read `.env` (`ddev restart`). Tests and CI always use the fake driver, with no key and no network.
+
+**Checking it against the rules:**
+
+```bash
+ddev artisan support:compare-ai --limit=50   # asks first; the whole old mailbox costs a few cents
+```
+
+It sorts the old mails twice, with the rules and with the AI, and prints how often they agree, and which categories the AI found for mails the rules left in "other". The attacks are skipped, nothing is saved, and only counts are printed.
 
 ## What breaks first
 
@@ -139,7 +159,7 @@ Lesson suggestions are only as good as the lesson titles, which are thin today (
 - **The audit log:** records status, category, team and assignee changes, never the mail text.
 - **Retention:** tickets are deleted 2 years after closing (`privacy:prune`).
 - **GDPR:** an erasure deletes all tickets of that customer. "Download my data" includes them.
-- **The AI (later):** gets the masked text only, and no data about the customer.
+- **The AI (Anthropic, only when switched on):** gets the masked text only, and no data about the customer. It never gets a flagged mail.
 
 ## Before and after (for the evaluation)
 

@@ -57,7 +57,7 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 | FR-31 | A mail that looks like an attack is flagged: no receipt, no draft, never sent to the AI. | M | the inboxes hold phishing | `Support/TriageTest` | ✅ |
 | FR-32 | A draft answer is built from the customer's own data (open invoice, lessons); a weak match gives no suggestion. | S | OPP-07, OPP-16 | `Support/TriageTest` | ✅ |
 | FR-33 | Nothing reaches a customer until a staff member presses "Send answer". | M | human-in-the-loop | `Support/TicketPanelTest` | ✅ |
-| FR-34 | Claude Haiku picks the category: one of 9, from masked text, without tools; on any error the rules decide. | M | the AI component | `Support/TriageTest` (fake driver) | ⏳ the Claude driver is added when the API key is available |
+| FR-34 | Claude Haiku picks the category: one of 9, from masked text, without tools; on any error the rules decide. | M | the AI component | `Support/TriageTest`, `Ai/ClaudeAiClientTest` (fake API) | ⏳ built and tested against a fake API; the live run waits for the API key |
 
 ### Other
 

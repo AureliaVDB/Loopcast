@@ -8,6 +8,7 @@ use App\Jobs\DeliverOutboxEvents;
 use App\Models\User;
 use App\Policies\ActivityPolicy;
 use App\Services\Ai\AiClient;
+use App\Services\Ai\ClaudeAiClient;
 use App\Services\Ai\FakeAiClient;
 use App\Services\Payments\FakePaymentGateway;
 use App\Services\Payments\PaymentGateway;
@@ -53,10 +54,11 @@ class AppServiceProvider extends ServiceProvider
             default => throw new InvalidArgumentException('PAYMENT_DRIVER: only "fake" is built so far.'),
         });
 
-        // AI_DRIVER=fake (default, tests, CI). The Claude driver is added when the API key is available.
+        // AI_DRIVER=fake (default, tests, CI) or claude (the Anthropic API, needs ANTHROPIC_API_KEY).
         $this->app->singleton(AiClient::class, fn () => match (config('loopcast.ai_driver')) {
             'fake' => new FakeAiClient,
-            default => throw new InvalidArgumentException('AI_DRIVER: only "fake" is built so far.'),
+            'claude' => ClaudeAiClient::fromConfig(),
+            default => throw new InvalidArgumentException('AI_DRIVER must be fake or claude.'),
         });
 
         // SUPPORT_CLASSIFIER=rules (default) or ai (falls back to the rules on any problem)
