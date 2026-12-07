@@ -6,7 +6,7 @@ The to-be process for the chain chosen in the [analysis](../analysis/README.md):
 
 | Document | What it answers |
 |---|---|
-| [to-be-order-to-cash.bpmn](to-be-order-to-cash.bpmn) / [img](img/to-be-order-to-cash.svg) | Order → invoice → payment (online or bank import) → access and onboarding |
+| [to-be-order-to-cash.bpmn](to-be-order-to-cash.bpmn) / [img](img/to-be-order-to-cash.svg) | Order → online payment → access and onboarding; renewal and monthly invoices paid by bank transfer and matched from the bank export |
 | [to-be-renewals.bpmn](to-be-renewals.bpmn) / [img](img/to-be-renewals.svg) | The daily renewal round, reminders, expiry, and finance's Friday list |
 | [to-be-support.bpmn](to-be-support.bpmn) / [img](img/to-be-support.svg) | Support mail → ticket, with the risk check, the AI classification and human approval |
 | [../evaluation.md](../evaluation.md) | How the to-be scores on time, cost, reliability, security and privacy |
@@ -36,9 +36,9 @@ The people keep the judgement calls. Everything that is a fixed rule moved to th
 | Read a free-text order mail, mail back for missing data (1 in 3) | The checkout asks for every field; a VAT number is checked with VIES while the customer types |
 | Type the order into `orders 2026.xlsx` | The order is a database row; no copy to keep in sync |
 | Word template + calculator, next number by hand | The invoice is made by the platform: the number is taken inside a database lock (no gaps, no duplicates), VAT by rule, a structured payment reference on every open invoice |
-| KBC app next to Excel, colour the paid rows | Online payment, or finance uploads the KBC export: a reference or invoice number with the right amount is matched without a person; amount + name becomes a suggestion that a person confirms |
+| KBC app next to Excel, colour the paid rows | A new order is paid online in the checkout. Renewal and monthly invoices can be paid by bank transfer: finance uploads the KBC export, a reference or invoice number with the right amount is matched without a person, and amount + name becomes a suggestion that a person confirms |
 | phpMyAdmin insert, password = first name + number, MD5 | Access starts when the order is paid; the confirmation mail has a set-password link (60 minutes). No password is ever mailed |
-| The customer waits up to a week | Minutes after an online payment; after a bank transfer, as soon as finance uploads the export |
+| The customer waits up to a week | A new customer: at once, the order is paid online. A renewal paid by transfer: as soon as finance uploads the export |
 
 Any failed n8n step goes to workflow 8: an alert mail to the admin and a line in "Automation runs". Nothing fails silently.
 
@@ -65,7 +65,7 @@ Every mail to support@ becomes a ticket with a team, a deadline (1 working day) 
 
 ## Changed since the analysis
 
-The analysis ([scope.md](../analysis/scope.md)) was written before the build. Four things changed.
+The analysis ([scope.md](../analysis/scope.md)) was written before the build. Five things changed.
 
 **Decision:** the AI component classifies support mail (OPP-16), not order mails (OPP-02). **Why:**
 - With the checkout, orders by mail become rare (about 10% in the estimate). There is little left to extract.
@@ -76,6 +76,12 @@ The analysis ([scope.md](../analysis/scope.md)) was written before the build. Fo
 **Decision:** renewal timings changed from "reminders at 30/14/0 days, invoice reminders at +14/+30" to "renewal invoice at 30 days before, reminders at 14 and 0 days before, then 7 and 21 days after the due date, and the Friday list at 30". **Why:** the renewal invoice itself is the first mail, so it needs no separate reminder. Two reminders after the due date, then a person, is clearer than more automatic mails. Details in [billing.md](../billing.md).
 
 **Decision:** finance uploads the bank export in the panel; no folder is watched and there is no daily import. **Why:** the bank has no API for a small business, so a person downloads the file anyway. An upload leaves no files with bank data lying around. The login wait after a bank transfer now depends on how often finance uploads; the upload takes a minute, so daily is possible. Details in [payments.md](../payments.md).
+
+**Decision:** a new order is paid online; bank transfer is only for the invoices the platform makes itself (renewal and monthly). The analysis had "forcing customers to pay online" under *decided against*. **Why:**
+- With an online payment, access starts at once. A new customer never waits for the next bank upload.
+- A first order by transfer needs an invoice before the money is there. Invoice numbers may have no gaps, so an order that is never paid would still need a credit note.
+- Companies that pay by transfer mostly do so for the yearly renewal and the team licence. Those invoices have a structured reference and are matched from the bank export.
+- The checkout uses a demo payment driver offline. A real payment provider (Mollie, for Bancontact and cards) plugs into the same `PaymentGateway` interface; it is not connected yet.
 
 **Decision:** the platform creates the account, the invoice and the confirmation mail when an order is paid; n8n only sends the team notice and the getting-started mail. **Why:** access and the invoice must happen together or not at all, so they belong in one database transaction. The mails that may come a minute later are n8n's work.
 

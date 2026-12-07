@@ -86,6 +86,6 @@ ddev artisan bank:demo-statement     # writes storage/app/demo/kbc-demo-….csv,
 
 Then upload that file in `/admin` > Finance > Payments > "Upload bank statement". Look in Mailpit for the mail to finance, and in Payments for what is left to confirm.
 
-There need to be open invoices first: buy a plan with bank transfer, or run `ddev artisan billing:run` for renewal invoices.
+There need to be open invoices first: run `ddev artisan billing:run` for renewal and monthly invoices. A new order in the checkout is paid online, so it has no open invoice.
 
 Tests: `tests/Feature/Payments/BankStatementTest.php` (upload checks, matching and completed orders, running twice, overlapping exports, failure and retry, the API token, the panel, retention).

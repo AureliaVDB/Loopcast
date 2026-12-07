@@ -47,7 +47,7 @@ class AppServiceProvider extends ServiceProvider
             default => throw new InvalidArgumentException('VIES_DRIVER must be fake or vies.'),
         });
 
-        // PAYMENT_DRIVER=fake (default, offline demo). Mollie test mode is a later, optional step.
+        // PAYMENT_DRIVER=fake (default, offline demo). A Mollie driver is not built yet.
         $this->app->bind(PaymentGateway::class, fn () => match (config('loopcast.payment_driver')) {
             'fake' => new FakePaymentGateway,
             default => throw new InvalidArgumentException('PAYMENT_DRIVER: only "fake" is built so far.'),

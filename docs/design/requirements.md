@@ -25,7 +25,7 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 
 | ID | Requirement | Prio | Source | Checked by | Status |
 |---|---|---|---|---|---|
-| FR-10 | A customer can pay online. Offline, a fake driver stands in; Mollie in test mode is an option. | M | OPP-01 | `Site/CheckoutTest`, `OfflineDefaultsTest` | ✅ |
+| FR-10 | A new order is paid online. Offline, a demo driver stands in; a real provider (Mollie) plugs into the same interface later. | M | OPP-01 | `Site/CheckoutTest`, `OfflineDefaultsTest` | ✅ |
 | FR-11 | Finance can upload a KBC export in the panel. A file with the wrong columns, another account or one uploaded before is refused, and nothing is stored. | M | OPP-05 | `Payments/BankStatementTest` | ✅ |
 | FR-12 | A payment with the structured reference or the invoice number and the right amount is matched without a person. | M | OPP-05 | `Payments/PaymentMatcherTest`, `Payments/BankStatementTest` | ✅ |
 | FR-13 | A match on amount + name is only a suggestion; a person confirms it, links it to another invoice or ignores it. | M | OPP-05, human-in-the-loop | `Panel/PaymentReviewTest` | ✅ |
@@ -66,6 +66,7 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 | FR-40 | The old orders, invoices, users and bank export can be imported; every import can run twice and prints what it skipped or fixed. | S | data migration | `Imports/LegacyImportTest` | ✅ |
 | FR-41 | A revenue overview and a quarterly export for the accountant. | C | OPP-09 | – | ❌ next on the list |
 | FR-42 | Automatic recurring payments (direct debit). | W | scope | – | ❌ needs a payment provider contract |
+| FR-44 | A real payment provider (Mollie in test mode) behind the same interface as the demo driver. | C | OPP-01 | – | ❌ needs an account and a public URL (`ddev share`) |
 | FR-43 | Workshop quotes and refund decisions stay with a person; a refund request is only routed to the admin. | W (automation) | OPP-25, OPP-26 | `Support/TriageTest` | ✅ |
 
 ## Non-functional requirements

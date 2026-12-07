@@ -13,7 +13,7 @@ How the to-be process ([design](design/README.md)) scores on time, cost, reliabi
 | Manual work in the order-to-cash chain | ≈ 14 h a week (≈ 23 h at the handbook's volume) | ≈ 1.7 h a week **[A]** |
 | Invoice numbers used twice / missing | 2 / 3 in the old register | 0 / 0 (36 platform invoices; also tested with parallel requests) |
 | Bank payments that could be matched without a person | 21% (309 of 1,450 in the old export) | every new invoice carries a structured reference; a payment that uses it is matched by itself |
-| Waiting for a login after paying | up to a week | at once after an online payment; the same day finance uploads the bank export (median 0 days in the test runs) |
+| Waiting for a login after paying | up to a week | a new order: at once (paid online); a renewal paid by transfer: the day finance uploads the bank export (median 0 days in the test runs) |
 | Plans still giving access after their end date | 123 in the old users table | 0: access is checked against the end date; 441 plans were marked expired by the first run |
 | Renewal mails typed by hand | 80–100 a month | 0 (36 renewal invoices made and mailed by the first run) |
 | Support mail never answered | 65 of 497 (13%) | each mail is a ticket with an owner, a deadline and an "overdue" filter |
@@ -21,7 +21,7 @@ How the to-be process ([design](design/README.md)) scores on time, cost, reliabi
 | Failed automation steps nobody notices | – (no automation) | 0 silent failures: every failure is retried, then reported by workflow 8 |
 | Running cost of the AI component | – | well under €1 a month |
 
-Of the 35 functional requirements, 32 are met, 1 waits for the API key (the live Claude driver), and 2 are not built (the accountant export, and direct debit, which was a "won't"). All 23 non-functional requirements are met. See [requirements.md](design/requirements.md).
+Of the 36 functional requirements, 32 are met, 1 waits for the API key (the live Claude driver), and 3 are not built (the accountant export, a real payment provider, and direct debit, which was a "won't"). All 23 non-functional requirements are met. See [requirements.md](design/requirements.md).
 
 ## Time saved
 
@@ -133,7 +133,8 @@ Where the customer's data goes:
 1. Connect the Claude driver once the API key is available. Then check its labels against the corrections staff make in the panel, and compare them with the rules.
 2. Build the accountant export and the revenue overview (OPP-09): the data is there, only the export is missing.
 3. Add uptime monitoring (workflow 7): the main reliability gap.
-4. Re-measure after a month of real use: the share of payments matched by themselves, the hours with Lotte and Marieke, and the time from payment to access.
+4. Connect a real payment provider (Mollie, test mode first): the checkout already talks to a `PaymentGateway` interface.
+5. Re-measure after a month of real use: the share of payments matched by themselves, the hours with Lotte and Marieke, and the time from payment to access.
 
 ## Re-measuring
 
