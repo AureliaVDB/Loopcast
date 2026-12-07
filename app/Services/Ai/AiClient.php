@@ -10,8 +10,8 @@ namespace App\Services\Ai;
  * - callers send as little personal data as possible (App\Services\Ai\PiiMasker);
  * - nothing a model writes reaches a customer without a person approving it.
  *
- * Drivers (config loopcast.ai_driver): fake (default, tests, CI: no key, no network) and,
- * later, claude.
+ * Drivers (config loopcast.ai_driver): fake (default, tests, CI: no key, no network) and
+ * claude (ClaudeAiClient, the Anthropic API).
  */
 interface AiClient
 {

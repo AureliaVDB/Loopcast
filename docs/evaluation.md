@@ -21,7 +21,7 @@ How the to-be process ([design](design/README.md)) scores on time, cost, reliabi
 | Failed automation steps nobody notices | – (no automation) | 0 silent failures: every failure is retried, then reported by workflow 8 |
 | Running cost of the AI component | – | well under €1 a month |
 
-Of the 36 functional requirements, 32 are met, 1 waits for the API key (the live Claude driver), and 3 are not built (the accountant export, a real payment provider, and direct debit, which was a "won't"). All 23 non-functional requirements are met. See [requirements.md](design/requirements.md).
+Of the 36 functional requirements, 32 are met, 1 waits for the API key (the Claude driver is built; its live run is not done yet), and 3 are not built (the accountant export, a real payment provider, and direct debit, which was a "won't"). All 23 non-functional requirements are met. See [requirements.md](design/requirements.md).
 
 ## Time saved
 
@@ -72,7 +72,7 @@ What it saves, apart from hours:
 
 **What makes it reliable:**
 - Everything that must be exact runs in Laravel, inside database transactions: invoice numbers, VAT, payments, access.
-- 385 automated tests run on every change (`ddev composer ci`). They include parallel invoice numbering, running every import and round twice, and the failure paths.
+- 393 automated tests run on every change (`ddev composer ci`). They include parallel invoice numbering, running every import and round twice, and the failure paths.
 - Every step can run twice without harm: an invoice per order, a ticket per mail (Message-ID), a bank line once, a reminder once.
 - Events to n8n are stored first and retried for about 5 hours (the outbox). Each n8n step retries 3 times, then workflow 8 alerts the admin and logs the run in the panel.
 
@@ -130,7 +130,7 @@ Where the customer's data goes:
 
 ## What I would do with two more weeks
 
-1. Connect the Claude driver once the API key is available. Then check its labels against the corrections staff make in the panel, and compare them with the rules.
+1. Run the Claude driver live once the API key is available: `support:compare-ai` on the old mailbox first, then check its labels against the corrections staff make in the panel.
 2. Build the accountant export and the revenue overview (OPP-09): the data is there, only the export is missing.
 3. Add uptime monitoring (workflow 7): the main reliability gap.
 4. Connect a real payment provider (Mollie, test mode first): the checkout already talks to a `PaymentGateway` interface.

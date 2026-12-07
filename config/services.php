@@ -39,7 +39,7 @@ return [
     'n8n' => [
         // Base URL Laravel posts domain-event webhooks to (order.paid, ticket.created, ...).
         'webhook_url' => env('N8N_WEBHOOK_URL', 'http://n8n:5678/webhook'),
-        // Shared secret used to sign those webhooks (HMAC); set the same value in n8n's credential store.
+        // Shared secret sent with those webhooks in the X-Loopcast-Token header; `ddev n8n-setup` puts the same value in n8n's credential store.
         'webhook_secret' => env('N8N_WEBHOOK_SECRET'),
     ],
 

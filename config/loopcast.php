@@ -20,10 +20,13 @@ return [
             'small' => env('AI_MODEL_SMALL', 'claude-haiku-5-5'),    // classification
             'large' => env('AI_MODEL_LARGE', 'claude-sonnet-5-5'),   // writing, the help agent
         ],
+        // A support mail waits for the answer: keep it short. One retry, then the rules decide.
+        'timeout' => (float) env('AI_TIMEOUT', 10),   // seconds per attempt
+        'retries' => (int) env('AI_RETRIES', 1),
     ],
 
     // fake: "Pay now" marks the order paid and fires order.paid (offline demo)
-    // mollie: Mollie test mode, needs MOLLIE_KEY and a public URL (`ddev share`)
+    // mollie: not built yet; a Mollie driver would need MOLLIE_KEY and a public URL (`ddev share`)
     'payment_driver' => env('PAYMENT_DRIVER', 'fake'),
 
     // Where the browser reaches MinIO (through the DDEV router). Video links are signed for this
