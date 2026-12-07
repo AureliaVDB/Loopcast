@@ -18,6 +18,8 @@ LoopCasts (Ghent; 5 people, about 1,400 customers, 60 video courses) wants to gr
 | [opportunity-log.md](opportunity-log.md) / [.csv](opportunity-log.csv) | Every automation candidate, scored, with a decision for each |
 | [scope.md](scope.md) | What is automated and what is not, what I decided against, and the expected gain |
 
+The to-be models and the requirements are in [docs/design](../design/README.md).
+
 To edit a model: open the `.bpmn` file at [demo.bpmn.io](https://demo.bpmn.io) (drag and drop), change it, and download both the `.bpmn` and an SVG back into this folder.
 
 ## Key numbers

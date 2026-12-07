@@ -18,6 +18,7 @@ Everything runs locally and offline by default:
 ## Documentation
 
 - [Analysis](docs/analysis/README.md): the as-is process model (BPMN), the opportunity log, the scope and the expected gain for the chosen process chain (order-to-cash)
+- [Design](docs/design/README.md): the to-be process models (BPMN), what changed since the analysis, and the requirements with how each one is checked
 - [Data migration](docs/data-migration.md): how the old sheets, users table and bank export are imported, cleaned and checked
 - [Invoicing and VAT](docs/invoicing.md): VAT rules, VIES, gapless numbering, credit notes, invoice PDFs and old MD5 passwords
 - [Customer side](docs/customer-side.md): catalogue, search, checkout and payment, who may watch what, the player, viewing progress, the account page
