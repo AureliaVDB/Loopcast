@@ -19,6 +19,7 @@ Everything runs locally and offline by default:
 
 - [Analysis](docs/analysis/README.md): the as-is process model (BPMN), the opportunity log, the scope and the expected gain for the chosen process chain (order-to-cash)
 - [Design](docs/design/README.md): the to-be process models (BPMN), what changed since the analysis, and the requirements with how each one is checked
+- [Evaluation](docs/evaluation.md): time saved, running cost, reliability, security and privacy, measured with `report:evaluation`
 - [Data migration](docs/data-migration.md): how the old sheets, users table and bank export are imported, cleaned and checked
 - [Invoicing and VAT](docs/invoicing.md): VAT rules, VIES, gapless numbering, credit notes, invoice PDFs and old MD5 passwords
 - [Customer side](docs/customer-side.md): catalogue, search, checkout and payment, who may watch what, the player, viewing progress, the account page
@@ -173,6 +174,7 @@ ddev psql                                  # Postgres shell (dev database "db")
 ddev mailpit                               # open Mailpit
 ddev n8n-export | ddev n8n-import          # workflows <-> n8n/workflows/*.json
 ddev artisan invoices:render-pdfs          # make invoice PDFs that are missing
+ddev artisan report:evaluation             # the measured figures for docs/evaluation.md (counts only)
 
 ddev composer lint                         # Pint, check only (fix: ddev exec vendor/bin/pint)
 ddev composer analyse                      # Larastan
