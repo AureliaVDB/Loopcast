@@ -11,6 +11,8 @@ The website customers use: http://loopcast.ddev.site. It replaces the static HTM
 | Video links | `app/Services/Access/VideoUrls.php` |
 | Login and password reset | `app/Http/Controllers/AuthController.php` |
 | Account page | `app/Http/Controllers/AccountController.php`, `app/Livewire/AccountProfile.php`, `app/Livewire/TeamSeats.php` |
+| Viewing progress | `app/Http/Controllers/ProgressController.php`, the script in `resources/views/site/watch.blade.php` |
+| GDPR export and erasure | `app/Http/Controllers/PrivacyController.php`, `app/Services/Privacy/` |
 
 ## Catalogue and search
 
@@ -81,6 +83,14 @@ The end date is checked on every request, not only by a nightly job. A subscript
 - Staff upload an MP4 (at most 100 MB, the PHP limit in DDEV) when they edit a video in `/admin`. Bigger originals go through the video pipeline in Phase 2.
 - Under the player is the hint for the most common playback problem (10% of support mail): a company firewall or an ad blocker.
 
+## Viewing progress
+
+- While a video plays, the player reports the position every 15 seconds, on pause and at the end (`POST /watch/progress`, with the CSRF token).
+- Reopening a video continues where the viewer stopped. A finished video starts from the beginning.
+- A video counts as watched at the end or from 90%, and stays watched when it is watched again.
+- The course page shows ✓ and "x of y watched"; the account page shows "Continue watching" (the last three unfinished videos).
+- Only videos the viewer may watch are saved; for any other video the answer is "404". The position is capped to the video's length.
+
 ## Login and password
 
 - Customers log in at `/login`, staff at `/admin`. Both use the same logins table and the same MD5-to-bcrypt upgrade (see [invoicing.md](invoicing.md)).
@@ -98,3 +108,4 @@ The end date is checked on every request, not only by a nightly job. A subscript
 - **Invoice details** (company, VAT number, PO number, address) apply to the next invoices. Issued invoices keep their snapshot. A changed VAT number is checked with VIES again before the next invoice.
 - **Team seats** (team owners): add and remove the named seats of their own licence, with the same rules as the staff panel (`SeatManager`). This replaces "mail the names to Lotte", which kept the names in Excel cell comments.
 - The e-mail address is the login and is changed through support.
+- **My data**: "Download my data" gives a JSON file with everything we keep about the customer. "Delete my account" (password needed) sends a request to staff. See [security.md](security.md#privacy-gdpr).

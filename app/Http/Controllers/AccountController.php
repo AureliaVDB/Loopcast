@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DataRequestStatus;
+use App\Enums\DataRequestType;
 use App\Enums\InvoiceType;
 use App\Enums\ProductType;
 use App\Models\CoursePurchase;
+use App\Models\DataRequest;
 use App\Models\Invoice;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Models\VideoProgress;
 use App\Services\Access\Access;
 use App\Services\Invoicing\InvoicePdf;
 use Illuminate\Http\Request;
@@ -35,6 +39,12 @@ class AccountController extends Controller
                 ? Access::valid(Subscription::query())->where('customer_id', $customer->id)
                     ->whereHas('product', fn ($q) => $q->where('type', ProductType::Team))->get()
                 : collect(),
+            // the last few videos started but not finished, newest first
+            'continue' => VideoProgress::where('user_id', $user->id)->whereNull('completed_at')->where('position_seconds', '>', 0)
+                ->with('video.course')->latest('updated_at')->limit(3)->get()
+                ->filter(fn (VideoProgress $p) => $access->canWatch($user, $p->video->course)),
+            'erasurePending' => DataRequest::where('user_id', $user->id)->where('type', DataRequestType::Erasure)
+                ->where('status', DataRequestStatus::Open)->exists(),
         ]);
     }
 

@@ -16,6 +16,7 @@ use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Client\Factory as Http;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -62,9 +63,17 @@ class AppServiceProvider extends ServiceProvider
         Auth::provider('legacy-eloquent', fn (Application $app, array $config) => new LegacyPasswordUserProvider($app['hash'], $config['model']));
 
         // A new password through "Forgot password" replaces the old MD5 hash too.
+        // It also logs out every session of that login: if someone else knew the old password,
+        // they are out now (the old site never rotated passwords, not even after the 2023 laptop theft).
         Event::listen(PasswordReset::class, function (PasswordReset $event) {
-            if ($event->user instanceof User && $event->user->legacy_password_md5 !== null) {
+            if (! $event->user instanceof User) {
+                return;
+            }
+            if ($event->user->legacy_password_md5 !== null) {
                 $event->user->forceFill(['legacy_password_md5' => null])->save();
+            }
+            if (config('session.driver') === 'database') {
+                DB::table(config('session.table', 'sessions'))->where('user_id', $event->user->id)->delete();
             }
         });
 

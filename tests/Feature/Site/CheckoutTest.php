@@ -200,3 +200,14 @@ it('opens a single course for life', function () {
     expect(CoursePurchase::where('customer_id', $order->customer_id)->where('course_id', $course->id)->exists())->toBeTrue()
         ->and(Subscription::where('customer_id', $order->customer_id)->exists())->toBeFalse();
 });
+
+it('stops a connection that places more than ten orders in ten minutes', function () {
+    foreach (range(1, 10) as $i) {
+        fillCheckout(Livewire::test(Checkout::class, ['product' => $this->yearly]), ['email' => "buyer{$i}@fixture.test"])->call('submit')->assertSet('error', '');
+    }
+
+    fillCheckout(Livewire::test(Checkout::class, ['product' => $this->yearly]), ['email' => 'buyer11@fixture.test'])->call('submit')
+        ->assertSee('Too many orders from your connection');
+
+    expect(Order::count())->toBe(10);
+});

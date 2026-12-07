@@ -1,9 +1,11 @@
 <?php
 
+use App\Enums\DataRequestType;
 use App\Enums\Role;
 use App\Filament\Resources\AuditLog\ActivityResource;
 use App\Filament\Resources\Courses\CourseResource;
 use App\Filament\Resources\Customers\CustomerResource;
+use App\Filament\Resources\DataRequests\DataRequestResource;
 use App\Filament\Resources\DiscountCodes\DiscountCodeResource;
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\Orders\OrderResource;
@@ -12,6 +14,7 @@ use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Resources\Subscriptions\SubscriptionResource;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\Course;
+use App\Models\DataRequest;
 use App\Models\DiscountCode;
 use App\Models\Invoice;
 use App\Models\Order;
@@ -54,6 +57,8 @@ it('renders every page of the staff panel', function () {
         DiscountCodeResource::getUrl('index'), DiscountCodeResource::getUrl('create'),
         DiscountCodeResource::getUrl('edit', ['record' => DiscountCode::factory()->create()]),
         ActivityResource::getUrl('index'), ActivityResource::getUrl('view', ['record' => $activity]),
+        DataRequestResource::getUrl('index'),
+        DataRequestResource::getUrl('view', ['record' => DataRequest::create(['user_id' => $admin->id, 'type' => DataRequestType::Erasure])]),
         '/admin',
     ];
 

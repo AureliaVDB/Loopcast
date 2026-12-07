@@ -8,6 +8,7 @@ use App\Enums\ProductType;
 use App\Models\Course;
 use App\Models\Product;
 use App\Models\Video;
+use App\Models\VideoProgress;
 use App\Services\Access\Access;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -60,9 +61,13 @@ class CatalogueController extends Controller
         // Drafts are only visible to the staff who may watch them (admin, content).
         abort_if($course->status !== CourseStatus::Published && ! $canWatch, 404);
 
+        $videos = $course->videos()->orderBy('position')->get();
+
         return view('site.course', [
             'course' => $course,
-            'videos' => $course->videos()->orderBy('position')->get(),
+            'videos' => $videos,
+            'completed' => $user === null ? collect() : VideoProgress::where('user_id', $user->id)
+                ->whereIn('video_id', $videos->pluck('id'))->whereNotNull('completed_at')->pluck('video_id'),
             'canWatch' => $canWatch,
             'single' => Product::where('type', ProductType::Single)->where('active', true)->first(),
             'plans' => $this->plans(),

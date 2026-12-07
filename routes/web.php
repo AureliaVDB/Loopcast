@@ -4,6 +4,8 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogueController;
 use App\Http\Controllers\FakePaymentController;
+use App\Http\Controllers\PrivacyController;
+use App\Http\Controllers\ProgressController;
 use App\Http\Controllers\WatchController;
 use App\Livewire\Checkout;
 use Illuminate\Support\Facades\Route;
@@ -38,4 +40,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/account', [AccountController::class, 'show'])->name('account');
     Route::get('/account/invoices/{invoice}/pdf', [AccountController::class, 'invoicePdf'])->name('account.invoice');
     Route::get('/watch/{course:slug}/{position}', [WatchController::class, 'show'])->whereNumber('position')->name('watch');
+    Route::post('/watch/progress', [ProgressController::class, 'store'])->middleware('throttle:120,1')->name('progress.store');
+
+    // GDPR: download my data, ask to delete my account
+    Route::get('/account/export', [PrivacyController::class, 'export'])->middleware('throttle:5,1')->name('account.export');
+    Route::post('/account/delete-request', [PrivacyController::class, 'requestErasure'])->middleware('throttle:5,1')->name('account.delete-request');
 });

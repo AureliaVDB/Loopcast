@@ -19,6 +19,7 @@ use App\Services\Vat\VatNumberChecker;
 use App\Support\Countries;
 use DomainException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -112,6 +113,16 @@ class Checkout extends Component
         $this->validate();
         $this->error = '';
         $this->accountExists = false;
+
+        // Ten orders per IP address per ten minutes: stops scripts that create fake orders,
+        // or that test which e-mail addresses have an account.
+        $key = 'checkout:'.request()->ip();
+        if (RateLimiter::tooManyAttempts($key, 10)) {
+            $this->error = 'Too many orders from your connection. Try again in '.ceil(RateLimiter::availableIn($key) / 60).' minutes.';
+
+            return;
+        }
+        RateLimiter::hit($key, 600);
 
         $user = auth()->user();
 

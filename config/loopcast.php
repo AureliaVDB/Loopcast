@@ -48,6 +48,10 @@ return [
         'payment_term_days' => 30,
     ],
 
+    // The shared support mailbox: staff notices (e.g. a new GDPR erasure request) go here.
+    // Locally every mail lands in Mailpit, whatever the address.
+    'support_email' => env('LOOPCAST_SUPPORT_EMAIL', 'support@loopcasts.test'),
+
     // Legacy import (import:* commands)
     // path: where the old Dropbox is mounted read-only (see .ddev/docker-compose.legacy-data.yaml.dist)
     // snapshot_date: the day the old exports were taken. Dates later than this are typos

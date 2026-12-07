@@ -3,6 +3,18 @@
     <h1 class="text-2xl font-bold">My account</h1>
     <p class="mt-1 text-sm text-slate-600">{{ $user->email }}</p>
 
+    @if ($continue->isNotEmpty())
+        <section class="mt-8">
+            <h2 class="text-lg font-semibold">Continue watching</h2>
+            <ul class="mt-3 space-y-1">
+                @foreach ($continue as $item)
+                    <li><a href="{{ route('watch', [$item->video->course, $item->video->position]) }}" class="underline">{{ $item->video->title }}</a>
+                        <span class="text-sm text-slate-500">at {{ gmdate($item->position_seconds >= 3600 ? 'G:i:s' : 'i:s', $item->position_seconds) }}</span></li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     <section class="mt-8">
         <h2 class="text-lg font-semibold">What I can watch</h2>
         @if ($subscriptions->isEmpty() && $purchases->isEmpty())
@@ -80,5 +92,35 @@
 
     <section class="mt-10">
         <livewire:account-profile />
+    </section>
+
+    <section class="mt-10 border-t border-slate-200 pt-8">
+        <h2 class="text-lg font-semibold">My data</h2>
+        <p class="mt-2 text-sm text-slate-600">
+            Download everything we keep about you (a JSON file): your login, details, orders, plans, invoices and viewing progress.
+        </p>
+        <a href="{{ route('account.export') }}" class="mt-3 inline-block rounded-md border border-slate-300 px-4 py-2 text-sm">Download my data</a>
+
+        <h3 class="mt-8 font-semibold">Delete my account</h3>
+        @if ($erasurePending)
+            <p class="mt-2 text-sm text-slate-600">Your request to delete your account is being handled. We mail you when it is done.</p>
+        @else
+            <p class="mt-2 text-sm text-slate-600">
+                We delete your login, details and viewing history, and you lose access to your courses.
+                Invoices are kept for 7 years, because Belgian accounting law requires it.
+                We handle the request within one month.
+            </p>
+            <form method="POST" action="{{ route('account.delete-request') }}" class="mt-3 max-w-md space-y-3">
+                @csrf
+                <label class="block text-sm">Your password, to confirm
+                    <input type="password" name="password" required autocomplete="current-password" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2">
+                </label>
+                @error('password') <p class="text-sm text-red-700">{{ $message }}</p> @enderror
+                <label class="block text-sm">Why are you leaving? (optional)
+                    <textarea name="reason" maxlength="1000" rows="2" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2">{{ old('reason') }}</textarea>
+                </label>
+                <button class="rounded-md bg-red-700 px-4 py-2 text-sm text-white">Ask to delete my account</button>
+            </form>
+        @endif
     </section>
 </x-layouts.site>

@@ -11,7 +11,11 @@
                 <p class="mt-4 whitespace-pre-line text-slate-700">{{ $course->description }}</p>
             @endif
 
-            <h2 class="mt-8 text-lg font-semibold">{{ $videos->count() }} videos · {{ Duration::human((int) $videos->sum('duration_seconds')) }}</h2>
+            <h2 class="mt-8 text-lg font-semibold">{{ $videos->count() }} videos · {{ Duration::human((int) $videos->sum('duration_seconds')) }}
+                @if ($canWatch && $completed->isNotEmpty())
+                    <span class="ml-2 text-sm font-normal text-emerald-700">{{ $completed->count() }} of {{ $videos->count() }} watched</span>
+                @endif
+            </h2>
             <ol class="mt-3 divide-y divide-slate-200 rounded-lg border border-slate-200">
                 @foreach ($videos as $video)
                     <li class="flex items-center gap-3 px-4 py-2.5">
@@ -21,6 +25,7 @@
                         @else
                             <span class="flex-1">{{ $video->title }}</span>
                         @endif
+                        @if ($completed->contains($video->id)) <span class="text-emerald-700" title="Watched">✓</span> @endif
                         <span class="text-sm text-slate-500">{{ Duration::clock($video->duration_seconds) }}</span>
                     </li>
                 @endforeach
