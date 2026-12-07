@@ -4,11 +4,11 @@ namespace App\Providers;
 
 use App\Auth\LegacyPasswordUserProvider;
 use App\Events\OrderPaid;
+use App\Jobs\DeliverOutboxEvents;
 use App\Models\User;
 use App\Policies\ActivityPolicy;
 use App\Services\Ai\AiClient;
 use App\Services\Ai\FakeAiClient;
-use App\Services\Automation\Outbox;
 use App\Services\Payments\FakePaymentGateway;
 use App\Services\Payments\PaymentGateway;
 use App\Services\Support\AiTicketClassifier;
@@ -102,7 +102,7 @@ class AppServiceProvider extends ServiceProvider
 
         // A paid order: its outbox event (written in the payment's transaction) goes to n8n right
         // after the response, so the customer never waits for n8n. Missed sends: automation:deliver.
-        Event::listen(OrderPaid::class, fn () => dispatch(fn () => app(Outbox::class)->deliverDue())->afterResponse());
+        Event::listen(OrderPaid::class, fn () => DeliverOutboxEvents::dispatchAfterResponse());
 
         // The API: 120 calls a minute per token (per IP address without one).
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by(

@@ -78,7 +78,7 @@ final class InvoiceIssuer
                 'number' => InvoiceNumberer::format($series, $sequence),
                 'customer_id' => $customer->id,
                 'order_id' => $order->id,
-                'subscription_id' => $order->subscription?->id,
+                'subscription_id' => $order->renews_subscription_id ?? $order->subscription?->id,
                 'issued_on' => $issuedOn->toDateString(),
                 'due_on' => $issuedOn->copy()->addDays((int) config('loopcast.company.payment_term_days'))->toDateString(),
                 'status' => $order->paid_at !== null ? InvoiceStatus::Paid : InvoiceStatus::Open,

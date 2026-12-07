@@ -11,6 +11,7 @@ enum OrderSource: string implements HasLabel
     case Webshop = 'webshop';
     case Mail = 'mail';
     case Phone = 'phone';
+    case Renewal = 'renewal';   // made by the billing round (App\Services\Billing\BillingRun)
 
     public function getLabel(): string
     {
@@ -19,6 +20,7 @@ enum OrderSource: string implements HasLabel
             self::Webshop => 'Webshop checkout',
             self::Mail => 'E-mail (confirmed by staff)',
             self::Phone => 'Phone (entered by staff)',
+            self::Renewal => 'Automatic renewal',
         };
     }
 }

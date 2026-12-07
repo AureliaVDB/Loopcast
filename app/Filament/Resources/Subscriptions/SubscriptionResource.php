@@ -16,11 +16,14 @@ use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
@@ -30,7 +33,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
-/** Who has access, and until when. Expiry and renewal mails are automated later (n8n workflow 2). */
+/**
+ * Who has access, and until when. Renewal invoices, reminders and expiry are automatic
+ * (App\Services\Billing\BillingRun, n8n workflow 2); "Renews automatically" off = the plan stops
+ * at its end date and an open renewal invoice is credited.
+ */
 class SubscriptionResource extends Resource
 {
     protected static ?string $model = Subscription::class;
@@ -56,6 +63,8 @@ class SubscriptionResource extends Resource
                     ->helperText('Leave empty only for a monthly subscription that renews.'),
                 TextInput::make('seats')->numeric()->minValue(1)->maxValue(100)->required()
                     ->visible(fn (?Subscription $record) => $record?->product->code === 'team'),
+                Toggle::make('renews')->label('Renews automatically')
+                    ->helperText('Off: no new invoice; access ends on the end date; an open renewal invoice is credited in the next billing round. The customer can switch this on their account page too.'),
             ]),
         ]);
     }
@@ -70,6 +79,10 @@ class SubscriptionResource extends Resource
                 TextEntry::make('status')->badge(),
                 TextEntry::make('starts_on')->label('From')->date(),
                 TextEntry::make('ends_on')->label('Until')->date()->placeholder('open-ended (monthly)'),
+                TextEntry::make('grace_until')->label('Grace until')->date()->placeholder('-')
+                    ->helperText('Access after the end date while a renewal invoice is open')
+                    ->visible(fn (Subscription $record) => $record->grace_until !== null),
+                IconEntry::make('renews')->label('Renews automatically')->boolean(),
                 TextEntry::make('seats_used')->label('Seats in use')
                     ->state(fn (Subscription $record) => $record->seatAssignments()->whereNull('removed_on')->count()." of {$record->seats}")
                     ->visible(fn (Subscription $record) => $record->product->code === 'team'),
@@ -89,6 +102,8 @@ class SubscriptionResource extends Resource
                 TextColumn::make('starts_on')->label('From')->date()->sortable(),
                 TextColumn::make('ends_on')->label('Until')->date()->sortable()->placeholder('open-ended')
                     ->color(fn (Subscription $record) => $record->status === SubscriptionStatus::Active && $record->ends_on?->isBefore(now()->addDays(30)) ? 'warning' : null),
+                IconColumn::make('renews')->label('Renews')->boolean()->toggleable(),
+                TextColumn::make('grace_until')->label('Grace until')->date()->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('seats')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([

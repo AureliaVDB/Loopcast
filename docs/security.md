@@ -11,7 +11,7 @@ What was unsafe in the old setup, what the platform does about it, and what is s
 | Passwords mailed in plain text; staff reset them without an identity check | Nobody but the customer sees a password: "Forgot password" mails a one-time link (60 minutes) to the address on file. Minimum 10 characters. |
 | Unlimited login attempts | 5 per e-mail address and IP address per minute. "Forgot password", data export and erasure requests are rate-limited too, and so is the checkout (10 orders per IP per 10 minutes). |
 | A wrong address, a wrong password and a disabled login gave different answers | All three get the same answer, so the login form does not reveal who is a customer. |
-| Expired accounts kept working (~120, some for over a year) | The end date is checked on every request (`Access::canWatch`). |
+| Expired accounts kept working (~120, some for over a year) | The end date is checked on every request (`Access::canWatch`). The daily billing round marks them expired (441 in the imported data) and only a paid renewal brings them back. |
 | Shared logins; the ex-intern and freelancers still had access | One login per person with a role (least privilege, see [access.md](access.md)). A disabled login is logged out at its next click, not only at its next login. |
 | A stolen password was enough to see all customer and money data | Two-factor login (authenticator app) is required for admin and finance, and optional for other staff. The secret is encrypted in the database. |
 | Backups to a USB drive about 2 Fridays in 3, the database export often skipped, a restore never tested | Nightly encrypted backup of the database and files, thinned out to 7 daily, 4 weekly and 12 monthly. Every week a restore into a scratch database is checked automatically. A full restore was tested by hand. |
@@ -19,6 +19,7 @@ What was unsafe in the old setup, what the platform does about it, and what is s
 | No record of who changed what | Audit log on every staff change. |
 | Automation would need the passwords sheet or shared logins | n8n gets one API token per workflow with only the abilities it needs, through a technical login without roles or password. Webhooks carry ids only. No secret is in the workflow JSON (a test checks it). See [automation.md](automation.md). |
 | Video links could be shared forever (public Vimeo videos) | Private bucket, signed links valid for 15 minutes. |
+| Payment details sent by hand in free-text mails | Billing mails come from one tested template, with the bank details and the structured reference, and **no payment link** (mailed payment links are what phishing looks like); paying online starts from the account page after login. |
 | `paswoorden.xlsx` | Not used, not imported, not in git. Credentials belong in a password manager and in `.env` / the n8n credential store. |
 
 ## Browser protections

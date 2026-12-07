@@ -25,6 +25,7 @@ class AutomationCredentialsCommand extends Command
     /** Fixed n8n credential ids: the workflow JSON in n8n/workflows/ refers to these. */
     public const CREDENTIAL_IDS = [
         'onboarding' => 'lcApiOnboarding1',
+        'billing' => 'lcApiBilling0001',
         'support' => 'lcApiSupport0001',
         'errors' => 'lcApiErrors00001',
         'webhook' => 'lcWebhookSecret1',

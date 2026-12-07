@@ -39,6 +39,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/account', [AccountController::class, 'show'])->name('account');
     Route::get('/account/invoices/{invoice}/pdf', [AccountController::class, 'invoicePdf'])->name('account.invoice');
+    Route::post('/account/invoices/{invoice}/pay', [AccountController::class, 'payInvoice'])->middleware('throttle:10,1')->name('account.invoice.pay');
+    Route::post('/account/subscriptions/{subscription}/renewal', [AccountController::class, 'renewal'])->middleware('throttle:10,1')->name('account.renewal');
     Route::get('/watch/{course:slug}/{position}', [WatchController::class, 'show'])->whereNumber('position')->name('watch');
     Route::post('/watch/progress', [ProgressController::class, 'store'])->middleware('throttle:120,1')->name('progress.store');
 

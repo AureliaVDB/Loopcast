@@ -27,6 +27,25 @@
                         @if ($subscription->ends_on) · until {{ $subscription->ends_on->format('d/m/Y') }} @endif
                         @if ($subscription->customer_id !== $customer?->id) <span class="text-sm text-slate-600">(a seat from your team)</span> @endif
                         <a href="{{ route('courses.index') }}" class="ml-2 text-sm underline">Browse</a>
+                        @if ($subscription->customer_id === $customer?->id && $subscription->ends_on)
+                            <div class="mt-1 text-sm text-slate-600">
+                                @if ($subscription->grace_until && $subscription->ends_on->isPast())
+                                    Your access continues until {{ $subscription->grace_until->format('d/m/Y') }} while we wait for the payment of the renewal invoice below.
+                                @elseif ($subscription->renews)
+                                    Renews automatically: you get the invoice {{ $subscription->product->type === \App\Enums\ProductType::Monthly ? 'at the start of the month' : '30 days before the end date' }}.
+                                @else
+                                    Renewal stopped: your access ends on {{ $subscription->ends_on->format('d/m/Y') }}.
+                                @endif
+                                <form method="POST" action="{{ route('account.renewal', $subscription) }}" class="inline">
+                                    @csrf
+                                    <input type="hidden" name="renews" value="{{ $subscription->renews ? 0 : 1 }}">
+                                    <button type="submit" class="ml-1 underline"
+                                        @if ($subscription->renews) onclick="return confirm('Stop the renewal? You keep access until the end date; an open renewal invoice is cancelled.')" @endif>
+                                        {{ $subscription->renews ? 'Stop renewal' : 'Keep renewing' }}
+                                    </button>
+                                </form>
+                            </div>
+                        @endif
                     </li>
                 @endforeach
                 @foreach ($purchases as $purchase)
@@ -74,6 +93,12 @@
                         <td>{{ $invoice->status->getLabel() }}
                             @if ($invoice->status === InvoiceStatus::Open && $invoice->payment_reference)
                                 <div class="text-xs text-slate-500">pay with {{ $invoice->payment_reference }}</div>
+                            @endif
+                            @if ($invoice->status === InvoiceStatus::Open && ! $invoice->is_legacy && $invoice->order_id)
+                                <form method="POST" action="{{ route('account.invoice.pay', $invoice) }}">
+                                    @csrf
+                                    <button type="submit" class="mt-1 rounded bg-amber-500 px-2 py-0.5 text-xs font-semibold text-white">Pay online</button>
+                                </form>
                             @endif
                         </td>
                         <td class="text-right">

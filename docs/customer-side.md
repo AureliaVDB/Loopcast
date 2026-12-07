@@ -66,7 +66,7 @@ This removes "paid, where is my login?" (15% of all support mail): access works 
 
 | Who | Can watch |
 |---|---|
-| a subscriber (monthly, yearly, or a team licence owner) | every published course, **up to and including the end date** |
+| a subscriber (monthly, yearly, or a team licence owner) | every published course, **up to and including the end date**, or the grace date: a team with an unpaid renewal 14 days more, a monthly plan while its new invoice is within its term |
 | a person with an active seat on a valid team licence | the same; a removed seat stops working right away |
 | a buyer of a single course | that course, for life |
 | staff | published courses (support checks "video won't play"); admin and content also drafts |
@@ -102,7 +102,8 @@ The end date is checked on every request, not only by a nightly job. A subscript
 ## My account
 
 - **What I can watch until when**, including seats from a team, and earlier plans.
-- **Invoices** with their PDF, and the payment reference for open ones.
+- **Renewal**: the date a plan renews, and "Stop renewal" / "Keep renewing". Stopping keeps access until the paid end date; an open renewal invoice is credited the next morning. See [billing.md](billing.md).
+- **Invoices** with their PDF, and the payment reference for open ones. An open invoice from the platform has a "Pay online" button.
   - Only the customer's own invoices can be downloaded; any other invoice gives "404".
   - Old invoices were made in Word and have no PDF here ("copy via support").
 - **Invoice details** (company, VAT number, PO number, address) apply to the next invoices. Issued invoices keep their snapshot. A changed VAT number is checked with VIES again before the next invoice.
