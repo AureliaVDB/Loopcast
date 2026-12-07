@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Auth\LegacyPasswordUserProvider;
 use App\Models\User;
 use App\Policies\ActivityPolicy;
+use App\Services\Payments\FakePaymentGateway;
+use App\Services\Payments\PaymentGateway;
 use App\Services\Vat\CustomerVatCheck;
 use App\Services\Vat\FakeVatNumberChecker;
 use App\Services\Vat\VatNumberChecker;
@@ -32,6 +34,12 @@ class AppServiceProvider extends ServiceProvider
             'fake' => new FakeVatNumberChecker,
             'vies' => new ViesVatNumberChecker($app->make(Http::class), (string) config('loopcast.vies.url'), (int) config('loopcast.vies.timeout_seconds')),
             default => throw new InvalidArgumentException('VIES_DRIVER must be fake or vies.'),
+        });
+
+        // PAYMENT_DRIVER=fake (default, offline demo). Mollie test mode is a later, optional step.
+        $this->app->bind(PaymentGateway::class, fn () => match (config('loopcast.payment_driver')) {
+            'fake' => new FakePaymentGateway,
+            default => throw new InvalidArgumentException('PAYMENT_DRIVER: only "fake" is built so far.'),
         });
 
         $this->app->bind(CustomerVatCheck::class, fn (Application $app) => new CustomerVatCheck(

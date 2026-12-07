@@ -1,0 +1,151 @@
+<?php
+
+namespace App\Services\Orders;
+
+use App\Enums\OrderStatus;
+use App\Enums\ProductType;
+use App\Enums\Role;
+use App\Enums\SubscriptionStatus;
+use App\Events\OrderPaid;
+use App\Mail\OrderConfirmed;
+use App\Models\CoursePurchase;
+use App\Models\Invoice;
+use App\Models\Order;
+use App\Models\Subscription;
+use App\Models\User;
+use App\Services\Access\Access;
+use App\Services\Invoicing\InvoiceIssuer;
+use Carbon\CarbonImmutable;
+use DomainException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Password;
+use Throwable;
+
+/**
+ * A paid order becomes access, an invoice and a welcome mail, in one step.
+ * This replaces "paid, where is my login?" (15% of all support mail): the login works the
+ * moment the payment is confirmed, instead of after the Friday payment check.
+ *
+ * Safe to call twice (a payment provider retries its webhook): the second call changes nothing.
+ */
+final class FulfilOrder
+{
+    public function __construct(private readonly InvoiceIssuer $invoices) {}
+
+    public function markPaid(Order $order, string $paymentReference): Order
+    {
+        $alreadyPaid = false;
+
+        $order = DB::transaction(function () use ($order, $paymentReference, &$alreadyPaid) {
+            /** @var Order $order */
+            $order = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+
+            if ($order->status === OrderStatus::Paid) {
+                $alreadyPaid = true;
+
+                return $order;
+            }
+            if ($order->status === OrderStatus::Cancelled) {
+                throw new DomainException('A cancelled order cannot be paid.');
+            }
+
+            $order->update(['status' => OrderStatus::Paid, 'paid_at' => now(), 'payment_reference' => $paymentReference]);
+            $this->grantAccess($order);
+
+            return $order;
+        });
+
+        if ($alreadyPaid) {
+            return $order;
+        }
+
+        // After the commit: access is granted even if the invoice PDF or the mail fails.
+        $invoice = $this->issueInvoice($order);
+        $this->sendConfirmation($order, $invoice);
+        OrderPaid::dispatch($order, $invoice);
+
+        return $order;
+    }
+
+    private function grantAccess(Order $order): void
+    {
+        $customer = $order->customer;
+        $user = $customer->user;
+        $user?->assignRole(Role::Customer->value);
+
+        match ($order->product->type) {
+            ProductType::Monthly => $this->extend($order, months: 1),
+            ProductType::Yearly => $this->extend($order, months: 12),
+            ProductType::Team => $this->extend($order, months: 12, seats: $order->product->seats, user: $user),
+            ProductType::Single => CoursePurchase::firstOrCreate(
+                ['customer_id' => $customer->id, 'course_id' => $order->course_id],
+                ['order_id' => $order->id],
+            ),
+            ProductType::Workshop => null,
+        };
+    }
+
+    /**
+     * A renewal (same product, still valid) continues where the current period ends, so paying
+     * early never costs days. Otherwise a new period starts today.
+     */
+    private function extend(Order $order, int $months, int $seats = 1, ?User $user = null): void
+    {
+        $current = Access::valid(Subscription::query())
+            ->where('customer_id', $order->customer_id)
+            ->where('product_id', $order->product_id)
+            ->orderByDesc('ends_on')
+            ->lockForUpdate()
+            ->first();
+
+        if ($current !== null && $current->ends_on !== null) {
+            $current->update([
+                'ends_on' => CarbonImmutable::parse($current->ends_on)->addMonthsNoOverflow($months)->toDateString(),
+                'order_id' => $order->id,
+            ]);
+        } else {
+            $today = CarbonImmutable::today();
+            Subscription::create([
+                'customer_id' => $order->customer_id,
+                'product_id' => $order->product_id,
+                'order_id' => $order->id,
+                'status' => SubscriptionStatus::Active,
+                'starts_on' => $today->toDateString(),
+                'ends_on' => $today->addMonthsNoOverflow($months)->subDay()->toDateString(),
+                'seats' => $seats,
+            ]);
+        }
+
+        if ($order->product->type === ProductType::Team) {
+            $user?->assignRole(Role::TeamOwner->value);
+        }
+    }
+
+    private function issueInvoice(Order $order): ?Invoice
+    {
+        try {
+            return $this->invoices->forOrder($order);
+        } catch (Throwable $e) {
+            report($e);   // the order is paid and access works; finance issues the invoice from the order page
+
+            return null;
+        }
+    }
+
+    private function sendConfirmation(Order $order, ?Invoice $invoice): void
+    {
+        $user = $order->customer->user;
+
+        try {
+            // A buyer without a password (new, or an old MD5 login) gets a link to set one.
+            $setPasswordUrl = $user !== null && $user->password === null
+                ? route('password.reset', ['token' => Password::broker()->createToken($user), 'email' => $user->email])
+                : null;
+
+            Mail::to($order->customer->email)->send(new OrderConfirmed($order, $invoice, $setPasswordUrl));
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+}

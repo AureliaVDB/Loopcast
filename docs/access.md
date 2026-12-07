@@ -24,7 +24,7 @@ The tests in `tests/Feature/Panel/AccessMatrixTest.php` open every screen as eve
 | Invoices | C¹ | C¹ | S | – | – | – |
 | Payments (bank review queue) | C | C | – | – | – | – |
 | Courses and videos | C | S | S | C | S | S |
-| Products and prices | C | S | – | – | – | S |
+| Products, prices and discount codes | C | S | – | – | – | S |
 | Logins and roles | C | – | – | – | – | – |
 | Audit log | S¹ | – | – | – | – | – |
 

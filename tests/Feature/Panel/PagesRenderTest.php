@@ -4,6 +4,7 @@ use App\Enums\Role;
 use App\Filament\Resources\AuditLog\ActivityResource;
 use App\Filament\Resources\Courses\CourseResource;
 use App\Filament\Resources\Customers\CustomerResource;
+use App\Filament\Resources\DiscountCodes\DiscountCodeResource;
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Payments\PaymentResource;
@@ -11,6 +12,7 @@ use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Resources\Subscriptions\SubscriptionResource;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\Course;
+use App\Models\DiscountCode;
 use App\Models\Invoice;
 use App\Models\Order;
 use App\Models\Payment;
@@ -49,6 +51,8 @@ it('renders every page of the staff panel', function () {
         ProductResource::getUrl('index'), ProductResource::getUrl('view', ['record' => Product::first()]), ProductResource::getUrl('edit', ['record' => Product::first()]),
         UserResource::getUrl('index'), UserResource::getUrl('create'),
         UserResource::getUrl('view', ['record' => $admin]), UserResource::getUrl('edit', ['record' => $admin]),
+        DiscountCodeResource::getUrl('index'), DiscountCodeResource::getUrl('create'),
+        DiscountCodeResource::getUrl('edit', ['record' => DiscountCode::factory()->create()]),
         ActivityResource::getUrl('index'), ActivityResource::getUrl('view', ['record' => $activity]),
         '/admin',
     ];

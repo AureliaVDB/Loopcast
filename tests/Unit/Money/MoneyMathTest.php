@@ -53,7 +53,9 @@ it('has a fake VIES that gives all three answers', function () {
     expect($fake->check('NL123456789B01'))->toBe(VatCheckResult::Valid)
         ->and($fake->check('DE123456000'))->toBe(VatCheckResult::Invalid)
         ->and($fake->check('DE123456999'))->toBe(VatCheckResult::Unavailable)
-        ->and($fake->check('DE12345'))->toBe(VatCheckResult::Invalid);
+        ->and($fake->check('DE12345'))->toBe(VatCheckResult::Invalid)
+        ->and($fake->check('NL123456000B01'))->toBe(VatCheckResult::Invalid)
+        ->and($fake->check('NL123456999B01'))->toBe(VatCheckResult::Unavailable);
 });
 
 it('makes Belgian structured references that banks accept', function () {
