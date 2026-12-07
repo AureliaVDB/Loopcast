@@ -15,11 +15,15 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
  * A login: staff member, customer or team-seat holder.
  * Staff roles (Role::staff()) open the /admin panel; customers never do.
+ *
+ * @property ?Carbon $last_login_at
+ * @property ?Carbon $disabled_at
  */
 #[Fillable(['name', 'email', 'password', 'legacy_password_md5', 'last_login_at', 'disabled_at'])]
 #[Hidden(['password', 'legacy_password_md5', 'remember_token'])]

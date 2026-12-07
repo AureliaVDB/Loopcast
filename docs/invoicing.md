@@ -44,7 +44,7 @@ Money is never a float. Amounts are whole cents and the rate is in basis points 
 - Only the VAT number is sent to VIES: no name, no e-mail.
 - A timeout or "member state unavailable" is **not** treated as invalid. The last known answer stays, so a VIES outage cannot turn a real company into an invalid one.
 
-`VIES_DRIVER=fake` (the default, and forced in tests) works offline. A number ending in `000` is invalid, one ending in `999` behaves as "VIES down", and every other well-formed number is valid. `VIES_DRIVER=vies` uses the real EU service.
+`VIES_DRIVER=fake` (the default, and forced in tests) works offline. A number ending in `000` is invalid, one ending in `999` behaves as "VIES down", and every other well-formed number is valid. For Dutch numbers the `B01` suffix is ignored, so `NL123456000B01` is invalid. `VIES_DRIVER=vies` uses the real EU service.
 
 ## Gapless numbering
 

@@ -29,7 +29,7 @@ class CustomerFactory extends Factory
         return $this->state(fn () => [
             'company' => fake()->company(),
             'country_code' => $country,
-            'vat_number' => $country.fake()->numerify('#########B01'),
+            'vat_number' => $country.fake()->numerify('########1B01'),   // ends in 1: never a fake-VIES 000/999 case
         ]);
     }
 }

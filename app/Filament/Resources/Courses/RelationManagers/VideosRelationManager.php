@@ -6,6 +6,7 @@ use App\Models\Video;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
@@ -34,6 +35,10 @@ class VideosRelationManager extends RelationManager
                 ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule) => $rule->where('course_id', $this->getOwnerRecord()->getKey())),
             TextInput::make('title')->required()->maxLength(255),
             TextInput::make('duration_seconds')->label('Duration (seconds)')->numeric()->minValue(0),
+            FileUpload::make('storage_path')->label('Video file (MP4, max. 100 MB)')
+                ->disk('s3')->directory(fn () => 'videos/'.$this->getOwnerRecord()->getKey())->visibility('private')
+                ->acceptedFileTypes(['video/mp4'])->maxSize(102400)->columnSpanFull()
+                ->helperText('Stored in the private bucket; viewers get a link that expires after 15 minutes.'),
             DateTimePicker::make('published_at')->label('Published at')
                 ->helperText('New lessons go live on Tuesday or Friday.'),
         ])->columns(2);

@@ -3,6 +3,7 @@
 namespace App\Services\Invoicing;
 
 use App\Models\Invoice;
+use App\Support\Money;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
 
@@ -36,7 +37,7 @@ final class InvoicePdf
     /** "1234.5 EUR" as Belgians write it: "€ 1.234,50". */
     public static function money(int $cents): string
     {
-        return ($cents < 0 ? '- ' : '').'€ '.number_format(abs($cents) / 100, 2, ',', '.');
+        return Money::eur($cents);
     }
 
     private function description(Invoice $invoice): string

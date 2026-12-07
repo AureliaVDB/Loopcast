@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Auth\LegacyPasswordUserProvider;
 use App\Models\User;
 use App\Policies\ActivityPolicy;
+use App\Services\Payments\FakePaymentGateway;
+use App\Services\Payments\PaymentGateway;
 use App\Services\Vat\CustomerVatCheck;
 use App\Services\Vat\FakeVatNumberChecker;
 use App\Services\Vat\VatNumberChecker;
@@ -14,6 +16,7 @@ use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Client\Factory as Http;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -32,6 +35,12 @@ class AppServiceProvider extends ServiceProvider
             'fake' => new FakeVatNumberChecker,
             'vies' => new ViesVatNumberChecker($app->make(Http::class), (string) config('loopcast.vies.url'), (int) config('loopcast.vies.timeout_seconds')),
             default => throw new InvalidArgumentException('VIES_DRIVER must be fake or vies.'),
+        });
+
+        // PAYMENT_DRIVER=fake (default, offline demo). Mollie test mode is a later, optional step.
+        $this->app->bind(PaymentGateway::class, fn () => match (config('loopcast.payment_driver')) {
+            'fake' => new FakePaymentGateway,
+            default => throw new InvalidArgumentException('PAYMENT_DRIVER: only "fake" is built so far.'),
         });
 
         $this->app->bind(CustomerVatCheck::class, fn (Application $app) => new CustomerVatCheck(
@@ -54,9 +63,17 @@ class AppServiceProvider extends ServiceProvider
         Auth::provider('legacy-eloquent', fn (Application $app, array $config) => new LegacyPasswordUserProvider($app['hash'], $config['model']));
 
         // A new password through "Forgot password" replaces the old MD5 hash too.
+        // It also logs out every session of that login: if someone else knew the old password,
+        // they are out now (the old site never rotated passwords, not even after the 2023 laptop theft).
         Event::listen(PasswordReset::class, function (PasswordReset $event) {
-            if ($event->user instanceof User && $event->user->legacy_password_md5 !== null) {
+            if (! $event->user instanceof User) {
+                return;
+            }
+            if ($event->user->legacy_password_md5 !== null) {
                 $event->user->forceFill(['legacy_password_md5' => null])->save();
+            }
+            if (config('session.driver') === 'database') {
+                DB::table(config('session.table', 'sessions'))->where('user_id', $event->user->id)->delete();
             }
         });
 

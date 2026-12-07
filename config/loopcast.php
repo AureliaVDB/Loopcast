@@ -20,9 +20,14 @@ return [
     // mollie: Mollie test mode, needs MOLLIE_KEY and a public URL (`ddev share`)
     'payment_driver' => env('PAYMENT_DRIVER', 'fake'),
 
+    // Where the browser reaches MinIO (through the DDEV router). Video links are signed for this
+    // host; the app itself talks to MinIO at AWS_ENDPOINT (http://minio:9000).
+    'video_public_endpoint' => env('AWS_PUBLIC_ENDPOINT', 'http://loopcast.ddev.site:9100'),
+
     // VAT number check against the EU VIES service (reverse charge for EU companies)
     // fake: offline and deterministic (default, tests, CI). A number ending in 000 is invalid,
     //       one ending in 999 behaves as "VIES unavailable"; every other well-formed number is valid.
+    //       Dutch numbers: the B01 suffix is ignored (NL123456000B01 is invalid).
     // vies: the real EU service (REST API, no key needed)
     'vies_driver' => env('VIES_DRIVER', 'fake'),
     'vies' => [
@@ -42,6 +47,10 @@ return [
         'bank' => 'KBC',
         'payment_term_days' => 30,
     ],
+
+    // The shared support mailbox: staff notices (e.g. a new GDPR erasure request) go here.
+    // Locally every mail lands in Mailpit, whatever the address.
+    'support_email' => env('LOOPCAST_SUPPORT_EMAIL', 'support@loopcasts.test'),
 
     // Legacy import (import:* commands)
     // path: where the old Dropbox is mounted read-only (see .ddev/docker-compose.legacy-data.yaml.dist)

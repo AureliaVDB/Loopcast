@@ -20,7 +20,9 @@ Everything runs locally and offline by default:
 - [Analysis](docs/analysis/README.md): the as-is process model (BPMN), the opportunity log, the scope and the expected gain for the chosen process chain (order-to-cash)
 - [Data migration](docs/data-migration.md): how the old sheets, users table and bank export are imported, cleaned and checked
 - [Invoicing and VAT](docs/invoicing.md): VAT rules, VIES, gapless numbering, credit notes, invoice PDFs and old MD5 passwords
+- [Customer side](docs/customer-side.md): catalogue, search, checkout and payment, who may watch what, the player, viewing progress, the account page
 - [Staff panel access](docs/access.md): which role may see and change what in `/admin`, and the rules every role follows
+- [Security and privacy](docs/security.md): the old security problems and what replaced them, GDPR export and erasure, the production checklist and known risks
 
 ## Prerequisites
 
@@ -45,7 +47,7 @@ cp .env.example .env              # local defaults, placeholders only
 ddev start                        # web, Postgres, Mailpit, n8n, MinIO
 ddev composer install
 ddev artisan key:generate
-ddev artisan migrate --seed       # tables + roles, products and demo staff accounts
+ddev artisan migrate --seed       # tables + roles, products, discount codes, demo staff and demo customers
 ddev npm ci                       # exact versions from package-lock.json
 ddev npm run build
 ```
@@ -59,6 +61,15 @@ The seeder creates one demo staff account per role, **only in the `local` and `t
 | `pieter@loopcasts.test` | content |
 | `yasmine@loopcasts.test` | marketing |
 | `tom@loopcasts.test` | developer |
+
+It also creates two demo customers for the website (http://loopcast.ddev.site/login), with the same password:
+
+| Login | What they have |
+|---|---|
+| `customer@loopcasts.test` | a yearly subscription, valid for one more year |
+| `team@loopcasts.test` | a 5-seat team licence they manage themselves under "My account" |
+
+The courses and videos come from the import (see "Importing the old data"). Imported videos show a placeholder until their file is uploaded: open a course in `/admin`, edit a video, and upload an MP4 (at most 100 MB).
 
 Only users with a staff role can open `/admin`. Customers never can. What each role may see and change is in [docs/access.md](docs/access.md). "Forgot password" on the login page sends the reset mail to Mailpit.
 
@@ -78,7 +89,7 @@ All three must pass. Then open the URLs below.
 
 | What | URL | Login |
 |---|---|---|
-| Website | http://loopcast.ddev.site | |
+| Website | http://loopcast.ddev.site | a demo customer (see above), or buy a plan with the demo payment |
 | Staff back office | http://loopcast.ddev.site/admin | a demo staff account (see above) |
 | Mailpit (all outgoing mail) | http://loopcast.ddev.site:8025 | none |
 | n8n editor | http://loopcast.ddev.site:5678 | set up on first visit (see below) |
@@ -113,7 +124,7 @@ How the containers reach each other:
 |---|---|---|
 | `AI_DRIVER` | `fake`: deterministic canned output | `claude`: needs `ANTHROPIC_API_KEY` |
 | `PAYMENT_DRIVER` | `fake`: "Pay now" marks the order paid | `mollie`: needs a Mollie `test_` key and a public URL (`ddev share`) |
-| `VIES_DRIVER` | `fake`: VAT numbers ending in `000` are invalid, in `999` "VIES down", the rest valid | `vies`: the real EU VAT number check (no key) |
+| `VIES_DRIVER` | `fake`: VAT numbers ending in `000` are invalid, in `999` "VIES down", the rest valid (Dutch numbers: before the `B01`) | `vies`: the real EU VAT number check (no key) |
 
 Tests and CI always use the fake drivers, with no keys (`phpunit.xml` forces this).
 
