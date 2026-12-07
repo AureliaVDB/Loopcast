@@ -1,0 +1,116 @@
+{
+  "id": "lcWfBank00000005",
+  "name": "5 · Bank statement import",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "0b7f4a8e-1c05-4a31-9a10-000000000501",
+      "name": "bank.uploaded received",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "webhookId": "5d0c7e2a-4b1e-4f7a-9d1c-0a0de0000005",
+      "position": [0, 200],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bank-uploaded",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": { "id": "lcWebhookSecret1", "name": "LoopCasts webhook secret" }
+      },
+      "notes": "Event trigger: finance uploaded a KBC export in the panel. Laravel sends only {event, type} with the shared secret in X-Loopcast-Token. No bank data passes through n8n's trigger."
+    },
+    {
+      "id": "0b7f4a8e-1c05-4a31-9a10-000000000502",
+      "name": "Import and match",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [240, 200],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 30000,
+      "parameters": {
+        "method": "POST",
+        "url": "http://web/api/bank/imports",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "Accept", "value": "application/json" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ event: $json.body.event }) }}",
+        "options": { "timeout": 300000 }
+      },
+      "credentials": {
+        "httpHeaderAuth": { "id": "lcApiBank0000001", "name": "LoopCasts API (bank)" }
+      },
+      "notes": "Integration 1: the Laravel API (token 'bank', abilities bank:import and runs:write). Laravel reads the file, adds the new payments and matches them; a fully paid order is completed (access + confirmation mail). Safe to repeat: lines already imported are skipped, and a finished statement returns its result. A retry waits 30 s, so a busy import (409) can finish first."
+    },
+    {
+      "id": "0b7f4a8e-1c05-4a31-9a10-000000000503",
+      "name": "Mail finance",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [480, 200],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "fromEmail": "automation@loopcasts.test",
+        "toEmail": "finance@loopcasts.test",
+        "subject": "={{ $json.mail.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.mail.text }}",
+        "options": { "appendAttribution": false }
+      },
+      "credentials": {
+        "smtp": { "id": "lcMailpitSmtp001", "name": "Mailpit SMTP" }
+      },
+      "notes": "Integration 2: SMTP (Mailpit locally). Counts and amounts only, no customer names. Human in the loop: suggestions (amount + name) are confirmed by a person in /admin > Payments."
+    },
+    {
+      "id": "0b7f4a8e-1c05-4a31-9a10-000000000504",
+      "name": "Report success",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [720, 200],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "http://web/api/automation-runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "Accept", "value": "application/json" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflow: $workflow.name, execution_id: $execution.id, status: 'success', message: 'statement #' + $('Import and match').item.json.statement_id + ': ' + $('Import and match').item.json.summary.new + ' new, ' + $('Import and match').item.json.summary.matched + ' matched, ' + ($('Import and match').item.json.summary.suggested + $('Import and match').item.json.summary.unmatched) + ' to check' }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": { "id": "lcApiBank0000001", "name": "LoopCasts API (bank)" }
+      },
+      "notes": "The result appears in Settings > Automation runs, next to Finance > Bank statements."
+    }
+  ],
+  "connections": {
+    "bank.uploaded received": { "main": [[{ "node": "Import and match", "type": "main", "index": 0 }]] },
+    "Import and match": { "main": [[{ "node": "Mail finance", "type": "main", "index": 0 }]] },
+    "Mail finance": { "main": [[{ "node": "Report success", "type": "main", "index": 0 }]] }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "lcWfErrorAlert01",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": true,
+    "timezone": "Europe/Brussels"
+  },
+  "pinData": {},
+  "tags": []
+}

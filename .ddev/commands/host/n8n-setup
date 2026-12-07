@@ -24,8 +24,17 @@ echo "3/4 Import the workflows from n8n/workflows/"
 ddev exec -s n8n "n8n import:workflow --separate --input=/home/node/workflows/"
 
 echo "4/4 Publish them and restart n8n"
-for id in lcWfErrorAlert01 lcWfOnboarding01 lcWfBilling00002 lcWfSupport00003; do
+for id in lcWfErrorAlert01 lcWfOnboarding01 lcWfBilling00002 lcWfSupport00003 lcWfBank00000005; do
   ddev exec -s n8n "n8n publish:workflow --id=$id"
 done
 docker restart "ddev-${DDEV_SITENAME}-n8n" >/dev/null
+
+# Long-running PHP processes (the scheduler, PHP-FPM workers) keep the environment they started
+# with, and Laravel never overwrites a variable that is already set: restart them so they use
+# the new webhook secret. Then wait until n8n answers, so the first event is not refused.
+ddev exec "supervisorctl restart webextradaemons:scheduler php-fpm" >/dev/null
+for _ in $(seq 1 30); do
+  ddev exec "curl -sf -o /dev/null http://n8n:5678/healthz" 2>/dev/null && break
+  sleep 2
+done
 echo "Done. n8n: http://${DDEV_HOSTNAME}:5678  -  failures: http://${DDEV_HOSTNAME}/admin/automation-runs"

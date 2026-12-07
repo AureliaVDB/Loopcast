@@ -17,6 +17,8 @@ Laravel's scheduler runs them (`routes/console.php`). In DDEV it runs as a daemo
 
 The billing round (renewals, reminders, expiry) is not in this list. n8n workflow 2 starts it every morning at 07:00 through the API. If n8n is down, run `ddev artisan billing:run` by hand. It is safe to run twice. See [billing.md](billing.md).
 
+The bank import is not in the list either: it starts when finance uploads a statement (workflow 5). If n8n is down, `ddev artisan bank:import` imports every statement that waits or failed. See [payments.md](payments.md).
+
 To see the list and the next run times: `ddev artisan schedule:list`. A failed job writes an error to the log (`storage/logs/`). The n8n error workflow (8) will turn that into an alert.
 
 ## Backups
@@ -79,6 +81,8 @@ See what it would do without changing anything: `ddev artisan privacy:prune --dr
 | Automation events and n8n run reports | 1 year (they hold no personal data) | deleted |
 | Support tickets and their mails | 2 years after closing | deleted (also at once on a GDPR erasure) |
 | Billing mails log (which renewal or reminder went out when) | 2 years | deleted (pending ones never); with the invoice at the latest |
+| Uploaded bank files (names, account numbers) | until the import; 30 days if never imported | deleted |
+| List of bank uploads (counts only) | 1 year | deleted; the payments stay 7 years |
 
 Notes:
 - Imported customers count from the day of the import, so the first automatic warnings come 3 years after go-live, not on the first night.

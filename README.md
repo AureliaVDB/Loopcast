@@ -24,7 +24,8 @@ Everything runs locally and offline by default:
 - [Staff panel access](docs/access.md): which role may see and change what in `/admin`, and the rules every role follows
 - [Security and privacy](docs/security.md): the old security problems and what replaced them, GDPR export and erasure, the production checklist and known risks
 - [Operations runbook](docs/operations.md): scheduled jobs, backups and restore, data retention, staff two-factor login
-- [Automation (n8n)](docs/automation.md): the outbox, the API and its tokens, workflows 1, 2, 3 and 8, and what happens when something fails
+- [Automation (n8n)](docs/automation.md): the outbox, the API and its tokens, workflows 1, 2, 3, 5 and 8, and what happens when something fails
+- [Bank statements and payment matching](docs/payments.md): workflow 5: upload the KBC export, automatic matching, completed orders, what a person still checks, before/after figures
 - [Renewals and payment reminders](docs/billing.md): workflow 2: renewal and monthly invoices, reminders, grace for teams, expiry, finance's Friday list, before/after figures
 - [Support tickets](docs/support.md): workflow 3: support mail to tickets, the phishing and prompt-injection check, drafts, human approval, the AI component, before/after figures
 
@@ -111,6 +112,7 @@ Use `http://` for now. `https://` works only after you trust DDEV's local certif
 3. Try it: buy a plan with the demo payment, then look in Mailpit and in `/admin` > Settings > Automation runs.
 4. Try support: `ddev artisan support:send-test --from=you@example.org --body="password pls"`. Within a minute it is a ticket in `/admin` > Support > Tickets, and the receipt is in Mailpit. More in [docs/support.md](docs/support.md).
 5. Try renewals: `ddev artisan billing:run` makes the renewal invoices and reminders that are due today. They are in `/admin` > Finance > Billing mails. Workflow 2 mails them every morning at 07:00. To run it now, press "Execute workflow" in the n8n editor. More in [docs/billing.md](docs/billing.md).
+6. Try the bank import: `ddev artisan bank:demo-statement` writes a demo KBC export to `storage/app/demo/`. Upload it in `/admin` > Finance > Payments > "Upload bank statement". Within seconds the payments are matched, and the mail to finance is in Mailpit. More in [docs/payments.md](docs/payments.md).
 
 How it works, and how it fails: [docs/automation.md](docs/automation.md).
 

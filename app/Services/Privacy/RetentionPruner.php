@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Mail\InactiveAccountWarning;
 use App\Models\AutomationEvent;
 use App\Models\AutomationRun;
+use App\Models\BankStatement;
 use App\Models\BillingNotice;
 use App\Models\Customer;
 use App\Models\DataRequest;
@@ -58,6 +59,8 @@ final class RetentionPruner
             'data_requests_deleted' => $this->deleteOldRequests($now, $dryRun),
             'automation_records_deleted' => $this->deleteOldAutomationRecords($now, $dryRun),
             'billing_mails_deleted' => $this->deleteOldBillingNotices($now, $dryRun),
+            'bank_files_deleted' => $this->deleteStaleBankFiles($now, $dryRun),
+            'bank_statements_deleted' => $this->deleteOldBankStatements($now, $dryRun),
             'tickets_deleted' => $this->deleteOldTickets($now, $dryRun),
         ];
     }
@@ -169,6 +172,31 @@ final class RetentionPruner
     private function deleteOldTickets(Carbon $now, bool $dryRun): int
     {
         $query = Ticket::where('status', 'closed')->where('closed_at', '<', $now->copy()->subYears(self::TICKET_YEARS));
+
+        return $dryRun ? $query->count() : (int) $query->delete();
+    }
+
+    /**
+     * An uploaded bank file that was never imported (failed, or waiting) holds customer names and
+     * account numbers: deleted after 30 days. An imported file is already deleted by the import.
+     */
+    private function deleteStaleBankFiles(Carbon $now, bool $dryRun): int
+    {
+        $stale = BankStatement::whereNotNull('path')->where('created_at', '<', $now->copy()->subDays(30))->get();
+        if (! $dryRun) {
+            foreach ($stale as $statement) {
+                Storage::disk(BankStatement::DISK)->delete((string) $statement->path);
+                $statement->update(['path' => null, 'status' => BankStatement::FAILED, 'error' => 'File deleted after 30 days without import. Upload it again.']);
+            }
+        }
+
+        return $stale->count();
+    }
+
+    /** The upload log (counts only, no customer data): 1 year, like the other logs. The payments stay. */
+    private function deleteOldBankStatements(Carbon $now, bool $dryRun): int
+    {
+        $query = BankStatement::whereNull('path')->where('created_at', '<', $now->copy()->subYear());
 
         return $dryRun ? $query->count() : (int) $query->delete();
     }
