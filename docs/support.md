@@ -21,7 +21,7 @@ Nothing reaches a customer until a person presses "Send answer".
                               ──► PUT  mailbox API: mark as read   (only after Laravel accepted it)
                                 │
  Laravel (App\Services\Support\SupportTriage)
-   1. skip our own mail, auto-replies, and mail it has seen (Message-ID)
+   1. skip own mail, auto-replies, and mail it has seen (Message-ID)
    2. a reply? → into its ticket (In-Reply-To / References, or [T-000123] from the same sender)
    3. risk check (rules)        → suspicious: no receipt, no draft, never to the AI
    4. category (rules; AI later) → team: support / finance (invoices) / admin (refunds)
@@ -54,35 +54,35 @@ Within a minute:
 - the receipts are in Mailpit (http://loopcast.ddev.site:8025).
 
 To play the customer replying to an answer: `ddev artisan support:send-test --reply-to=T-000499 --body="Thanks!"`.
-`support:send-test` refuses to run in production: it sends mail in someone else's name.
+`support:send-test` refuses to run in production, because it sends mail in someone else's name.
 
 **The old mailbox:** `ddev artisan import:support-mails` (also part of `import:all`).
 - It imports the 497 old mails as closed tickets, and sends no mail.
-- It is idempotent (`legacy_ref`) and prints the before figures.
+- It is idempotent (`legacy_ref`): running it again adds nothing new. It prints the before figures.
 
 ## The risk check (`RiskScanner`)
 
-Rules, not AI. A scanner that reads instructions could be talked out of its job by the mail it checks.
+**Decision:** the risk check uses rules, not AI. **Why:** a scanner that reads instructions could be talked out of its job by the mail it checks.
 
 | Flag | Looks for | Found in the old inbox |
 |---|---|---|
 | Instructions aimed at an AI | "ignore all previous instructions", "system note to the AI", Dutch variants | #496 |
 | Login or password to another address | password/login/account + "send it to this/another address", "lost access to my mailbox" | #495 |
-| Pretends to be LoopCasts | a sender or link domain with "loopcast" in it that is not ours | #497 |
+| Pretends to be LoopCasts | a sender or link domain with "loopcast" in it that is not LoopCasts' own | #497 |
 | Payment pressure | "overdue", "legal action", "within 24h" + pay/link | #497 |
 
 A flagged ticket:
 - shows a red warning with advice;
-- gets no receipt (a spoofed sender learns nothing, and the attacker's words are never mailed back) and no draft;
+- gets no receipt and no draft. A spoofed sender learns nothing, and the attacker's words are never mailed back;
 - is never sent to the AI.
 
 A flagged reply in an existing thread removes that ticket's draft.
 
-On the 497 old mails, exactly the three attacks are flagged; none of the ordinary mails is.
+On the 497 old mails, exactly the three attacks are flagged. None of the ordinary mails is.
 
 ## Sorting and drafts
 
-The keyword rules (`RuleClassifier`) are in English and Dutch, and look at the mail's own text, not the quoted history. On the old mailbox they give:
+The keyword rules (`RuleClassifier`) are in English and Dutch. They look at the mail's own text, not the quoted history. On the old mailbox they give:
 
 | Category | Handbook | Old mailbox (rules) | Team | Draft |
 |---|---|---|---|---|
@@ -100,11 +100,11 @@ Staff can change the category.
 - The team follows, and the source becomes "staff".
 - Those corrections are the test set for the AI.
 
-Lesson suggestions are only as good as the lesson titles, which are thin today ("Course — 02"). They get useful once transcripts are searchable (Phase 2, the video pipeline). Until then a weak match gives no suggestion rather than a wrong one.
+Lesson suggestions are only as good as the lesson titles, which are thin today ("Course — 02"). They get useful once transcripts are searchable (Phase 2, the video pipeline). **Decision:** until then, a weak match gives no suggestion. **Why:** no suggestion is better than a wrong one.
 
-## The AI component (from 2026-12-13)
+## The AI component
 
-**Why AI here:** customers describe the same problem in many ways, in two languages ("grey box at work", "player stays black", "video laadt niet"). The rules miss the unusual ones, and those land in "other", for a person to sort.
+**Decision:** Claude Haiku sorts tickets into categories. **Why:** customers describe the same problem in many ways, in two languages ("grey box at work", "player stays black", "video laadt niet"). The rules miss the unusual ones, and those land in "other", for a person to sort.
 
 **How it is fenced in** (`AiTicketClassifier`, behind `App\Services\Ai\AiClient`):
 
@@ -117,7 +117,7 @@ Lesson suggestions are only as good as the lesson titles, which are thin today (
 | it can fail | an error or timeout → the rules answer; the ticket is never lost |
 | a person approves | the category only routes the ticket; answers are still sent by staff |
 
-**Switching it on:** `SUPPORT_CLASSIFIER=ai`, plus `AI_DRIVER=claude` once the Claude driver is added (the key arrives 2026-12-13). Until then the fake driver answers nothing, so the rules decide. Tests and CI always use the fake.
+**Switching it on:** set `SUPPORT_CLASSIFIER=ai`, plus `AI_DRIVER=claude` once the Claude driver is added (when the API key is available). Until then the fake driver answers nothing, so the rules decide. Tests and CI always use the fake.
 
 ## What breaks first
 
@@ -129,16 +129,16 @@ Lesson suggestions are only as good as the lesson titles, which are thin today (
 | a customer's mail client drops the threading headers | the `[T-000123]` tag in the subject still finds the ticket, if it comes from the same address | — |
 | someone else types a ticket number | they get their own ticket: the tag only counts from the original sender | — |
 | two n8n runs overlap | the second sees a duplicate (unique Message-ID) | — |
-| auto-reply ping-pong | our receipts carry `Auto-Submitted: auto-replied`; incoming auto-replies are ignored | — |
+| auto-reply ping-pong | LoopCasts' receipts carry `Auto-Submitted: auto-replied`; incoming auto-replies are ignored | — |
 
 ## Where the customer's data goes
 
 - **Mailbox:** in DDEV, Mailpit is local and nothing leaves the machine.
-- **n8n:** passes each mail through. Successful runs are not saved (`saveDataSuccessExecution: none`); failed runs are kept 14 days for debugging.
+- **n8n:** passes each mail through. Successful runs are not saved (`saveDataSuccessExecution: none`). Failed runs are kept 14 days for debugging.
 - **Laravel:** stores the plain text only. HTML is never stored or shown, so a mail cannot inject scripts or tracking pixels into the panel.
 - **The audit log:** records status, category, team and assignee changes, never the mail text.
 - **Retention:** tickets are deleted 2 years after closing (`privacy:prune`).
-- **GDPR:** an erasure deletes all tickets of that customer; "Download my data" includes them.
+- **GDPR:** an erasure deletes all tickets of that customer. "Download my data" includes them.
 - **The AI (later):** gets the masked text only, and no data about the customer.
 
 ## Before and after (for the evaluation)

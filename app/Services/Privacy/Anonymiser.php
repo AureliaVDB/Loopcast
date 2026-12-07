@@ -54,7 +54,7 @@ final class Anonymiser
             throw new DomainException('This is a staff login: remove its roles first, then erase.');
         }
 
-        $address = $user->email;   // the only moment we still know where to send the confirmation
+        $address = $user->email;   // the last moment the address is still known, for the confirmation mail
         $counts = $this->inTransaction($user, $user->customer);
 
         $request->update([

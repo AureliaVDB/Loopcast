@@ -1,6 +1,6 @@
 # Automation (n8n)
 
-Laravel is the source of truth: it decides and stores everything that must be correct (payment, access, invoice numbers, VAT). n8n does the follow-up work around it: mails, notifications and schedules. It never changes data directly; it only uses the API.
+Laravel is the source of truth. It decides and stores everything that must be correct: payment, access, invoice numbers and VAT. n8n does the follow-up work around it: mails, notifications and schedules. n8n never changes data directly; it only uses the API.
 
 ```
  customer pays
@@ -34,16 +34,16 @@ Laravel is the source of truth: it decides and stores everything that must be co
 ddev n8n-setup
 ```
 
-1. issues new API tokens, one per workflow, and a new webhook secret (stored in `.env` as `N8N_WEBHOOK_SECRET`)
-2. puts them, with the Mailpit SMTP settings, into n8n's credential store, through a temporary file that is deleted right away; nothing is printed
-3. imports the workflows from `n8n/workflows/`
-4. publishes them and restarts n8n
+1. It issues new API tokens, one per workflow, and a new webhook secret (stored in `.env` as `N8N_WEBHOOK_SECRET`).
+2. It puts them, with the Mailpit SMTP settings, into n8n's credential store. This goes through a temporary file that is deleted right away. Nothing is printed.
+3. It imports the workflows from `n8n/workflows/`.
+4. It publishes them and restarts n8n.
 
-Run it again any time: the old tokens stop working at once. Run it once a year at least, because tokens expire after a year.
+You can run it again at any time: the old tokens stop working at once. Run it at least once a year, because tokens expire after a year.
 
 The first time you open http://loopcast.ddev.site:5678, n8n asks you to create its owner account. Keep that password in the password manager.
 
-**Changing a workflow:** edit it in the n8n editor, then run `ddev n8n-export` and commit the JSON. Check the diff: it may only hold credential names and ids, never values (a Pest test checks this too).
+**Changing a workflow:** edit it in the n8n editor, then run `ddev n8n-export` and commit the JSON. Check the diff: it may only hold credential names and ids, never values. A Pest test checks this too.
 
 **Trying it out:** buy something on the site with the demo payment (http://loopcast.ddev.site/pricing). In Mailpit (http://loopcast.ddev.site:8025) you then see:
 - Laravel's welcome mail with the invoice
@@ -54,11 +54,13 @@ In `/admin` > Settings > Automation runs, the run shows as "success".
 
 ## Laravel → n8n: the outbox
 
-- **Recorded in the payment's transaction.** `FulfilOrder` writes an `automation_events` row together with the payment: if the payment is saved, so is the event.
-- **Sent after the response**, so the customer never waits for n8n. What it sends: the event id and type, and the shared secret in the `X-Loopcast-Token` header.
-  - **No personal data in the webhook.** n8n fetches the details with its own token. A leaked webhook URL or secret therefore gives away nothing.
-  - **Why not an HMAC signature:** n8n blocks environment access in workflow code (`N8N_BLOCK_ENV_ACCESS_IN_NODE`, on purpose). Checking a signature in n8n would mean putting the key in the workflow JSON. The header secret lives in the credential store instead, and the fetch-back with a token makes a forged call useless.
-- **Retries when n8n is down or answers with an error:** after 1, 5, 15, 60 and 240 minutes (`automation:deliver`, every minute). After that the event is "failed": the panel shows a red badge, and admin can "Send again" once n8n is fixed.
+The outbox is a table of events that still have to reach n8n. Laravel writes to it first and sends from it later.
+
+- **Recorded in the payment's transaction.** `FulfilOrder` writes an `automation_events` row together with the payment. If the payment is saved, so is the event.
+- **Sent after the response**, so the customer never waits for n8n. It sends the event id and type, and the shared secret in the `X-Loopcast-Token` header.
+  - **Decision:** no personal data in the webhook. n8n fetches the details with its own token. **Why:** a leaked webhook URL or secret then gives away nothing.
+  - **Decision:** a shared secret in a header, not an HMAC signature. **Why:** n8n blocks environment access in workflow code (`N8N_BLOCK_ENV_ACCESS_IN_NODE`, on purpose). Checking a signature in n8n would mean putting the key in the workflow JSON. The header secret lives in the credential store instead, and the fetch-back with a token makes a forged call useless.
+- **Retries when n8n is down or answers with an error:** after 1, 5, 15, 60 and 240 minutes (`automation:deliver`, every minute). After that the event is "failed". The panel shows a red badge, and admin can "Send again" once n8n is fixed.
 - **Nothing is lost:** an event that never got through stays in the table until someone acts on it.
 
 ## n8n → Laravel: the API
@@ -74,9 +76,9 @@ In `/admin` > Settings > Automation runs, the run shows as "success".
 | `POST /api/billing/notices/{id}/sent` | `notices:write` | workflow 2 |
 | `GET /api/billing/overdue` | `billing:read` | workflow 2 (finance's Friday list) |
 
-- **One token per workflow**, with only its abilities (`AutomationTokens::WORKFLOWS`). The error workflow can only write run reports; the onboarding token cannot touch invoices.
-- **The tokens belong to the technical login `n8n@automation.loopcasts.internal`**, which has no role and no password: it can never open the panel or the website. Disable that login and every n8n token stops working.
-- **Limits and logging:** 120 calls a minute per token. Every call is logged (token, route, answer), never the body.
+- **One token per workflow**, with only its own abilities (`AutomationTokens::WORKFLOWS`). The error workflow can only write run reports. The onboarding token cannot touch invoices.
+- **The tokens belong to the technical login `n8n@automation.loopcasts.internal`.** It has no role and no password, so it can never open the panel or the website. Disable that login and every n8n token stops working.
+- **Limits and logging:** 120 calls a minute per token. Every call is logged (token, route, answer), but never the body.
 - **The event data is minimal:** first name and e-mail, the product, the amount, the country and the invoice number. No address or VAT number. For an erased customer, `customer` is `null`, so workflow 1 sends no mail.
 - **Links in API answers use `APP_URL`**, even though n8n calls Laravel at `http://web` inside Docker.
 
@@ -90,26 +92,28 @@ In `/admin` > Settings > Automation runs, the run shows as "success".
 | Laravel is down | n8n's calls fail → workflow 8 → its report to Laravel fails quietly, the alert mail still goes | alert mail |
 | the same event arrives twice | the team gets two "new order" mails; access and invoices are never doubled (Laravel is idempotent) | — |
 
-**Tested by hand (2026-12-07):**
+Idempotent means that handling the same event twice has the same result as handling it once.
+
+**Tested by hand:**
 - **The normal run:** the run, both mails and the success report all worked.
 - **A broken token:** workflow 8 logged "Fetch event details: Authorization failed" and the admin got the alert mail.
 
 ## Data and privacy
 
 - n8n keeps the data of each run (including the customer's e-mail) for 14 days (`EXECUTIONS_DATA_MAX_AGE`).
-- The outbox and the run reports hold no personal data and are deleted after a year (`privacy:prune`).
-- Locally all mail goes to Mailpit; nothing leaves the machine.
+- The outbox and the run reports hold no personal data. They are deleted after a year (`privacy:prune`).
+- Locally all mail goes to Mailpit. Nothing leaves the machine.
 
 ## Workflow 2: renewals and payment reminders
 
-Every morning at 07:00 n8n starts the billing round in Laravel (renewal and monthly invoices, reminders, expiry), then sends the mails it returns and marks each one as sent. Every Friday at 08:00 finance gets the list of invoices unpaid for 30 days or more. Rules, decisions and the failure table: [billing.md](billing.md). Workflow 1 skips paid renewals (`is_renewal` in the `order.paid` event): an existing customer gets no welcome mail.
+Every morning at 07:00, n8n starts the billing round in Laravel: renewal and monthly invoices, reminders and expiry. It then sends the mails Laravel returns and marks each one as sent. Every Friday at 08:00, finance gets the list of invoices unpaid for 30 days or more. The rules, decisions and failure table are in [billing.md](billing.md). Workflow 1 skips paid renewals (`is_renewal` in the `order.paid` event), so an existing customer gets no welcome mail.
 
 ## Workflow 3: support mail → ticket
 
-Every minute, n8n hands unread mail to support@ to the Laravel API, which makes or updates a ticket. The flow, the risk check and the failure table are in [support.md](support.md). Its successful runs are not saved in n8n (they would hold customer mail); failed runs are, for 14 days.
+Every minute, n8n hands unread mail to support@ to the Laravel API, which makes or updates a ticket. The flow, the risk check and the failure table are in [support.md](support.md). Successful runs are not saved in n8n, because they would hold customer mail. Failed runs are kept for 14 days.
 
 ## Next workflows
 
-- 5 bank import: the matcher already completes a paid order (access, renewal) when a bank payment settles its invoice; the import of the old export does not (it can be a dry run, and must send nothing)
+- 5 bank import: the matcher already completes a paid order (access, renewal) when a bank payment settles its invoice. The import of the old export does not. It can be a dry run, and must send nothing.
 
-Each gets its own token line in `AutomationTokens::WORKFLOWS`, with only the abilities it needs, and names "8 · Error alerts" as its error workflow.
+Each new workflow gets its own token line in `AutomationTokens::WORKFLOWS`, with only the abilities it needs. It names "8 · Error alerts" as its error workflow.

@@ -31,7 +31,7 @@ use RuntimeException;
  *  - The order sheets say who bought what (billing data). A red row meant "account created" -> paid.
  *  - The users table says who can log in and until when; it is the truth for access.
  *  - Lotte's conflicted copy is NOT imported: rows and seat lists that differ are listed for review.
- *  - Logins that were still active after their end date are imported as expired (decided 2026-12-06).
+ *  - Logins that were still active after their end date are imported as expired.
  */
 final class CustomerImporter
 {

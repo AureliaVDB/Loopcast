@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Two things the legacy import needs:
- *  - courses.level may be unknown (4 catalogue rows have no level; staff fill it in, we don't guess)
+ *  - courses.level may be unknown (4 catalogue rows have no level; staff fill it in, the import doesn't guess)
  *  - orders keep the invoice number the Excel row had, so the invoice register can be linked to them
  */
 return new class extends Migration

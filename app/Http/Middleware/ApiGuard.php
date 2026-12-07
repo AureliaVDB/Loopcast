@@ -23,7 +23,7 @@ class ApiGuard
             return response()->json(['message' => 'This login is disabled.'], 403);
         }
 
-        // n8n calls us at http://web (inside Docker); links in answers must be the public address.
+        // n8n calls Laravel at http://web (inside Docker); links in answers must be the public address.
         URL::forceRootUrl((string) config('app.url'));
         URL::forceScheme((string) parse_url((string) config('app.url'), PHP_URL_SCHEME));
 

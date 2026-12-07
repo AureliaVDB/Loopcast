@@ -107,10 +107,10 @@ Use `http://` for now. `https://` works only after you trust DDEV's local certif
 ## First-time n8n setup
 
 1. Open http://loopcast.ddev.site:5678 and create the owner account. It is stored in the `n8n-data` Docker volume, not in git.
-2. Run `ddev n8n-setup`. It creates the API tokens and the webhook secret, puts them straight into n8n's encrypted credential store (nothing is printed or written to git), imports the workflows from `n8n/workflows/` and publishes them. Run it again to replace the tokens.
+2. Run `ddev n8n-setup`. It creates the API tokens and the webhook secret and puts them straight into n8n's encrypted credential store. Nothing is printed or written to git. It then imports the workflows from `n8n/workflows/` and publishes them. Run it again to replace the tokens.
 3. Try it: buy a plan with the demo payment, then look in Mailpit and in `/admin` > Settings > Automation runs.
-4. Try support: `ddev artisan support:send-test --from=you@example.org --body="password pls"`; within a minute it is a ticket in `/admin` > Support > Tickets, and the receipt is in Mailpit. More in [docs/support.md](docs/support.md).
-5. Try renewals: `ddev artisan billing:run` makes the renewal invoices and reminders that are due today; they are in `/admin` > Finance > Billing mails. Workflow 2 mails them every morning at 07:00, or press "Execute workflow" in the n8n editor. More in [docs/billing.md](docs/billing.md).
+4. Try support: `ddev artisan support:send-test --from=you@example.org --body="password pls"`. Within a minute it is a ticket in `/admin` > Support > Tickets, and the receipt is in Mailpit. More in [docs/support.md](docs/support.md).
+5. Try renewals: `ddev artisan billing:run` makes the renewal invoices and reminders that are due today. They are in `/admin` > Finance > Billing mails. Workflow 2 mails them every morning at 07:00. To run it now, press "Execute workflow" in the n8n editor. More in [docs/billing.md](docs/billing.md).
 
 How it works, and how it fails: [docs/automation.md](docs/automation.md).
 

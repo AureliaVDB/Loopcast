@@ -4,9 +4,9 @@
 
 **From the moment a customer orders, through the invoice and the payment, to a working login, and on to the renewal, the reminder or the switch-off at the end of the subscription.**
 
-Why this chain and not another:
+**Decision:** I chose this chain over the others. **Why:**
 
-1. **It's where the admin time goes.** About 14 h a week of manual work today (about 23 h at the handbook's volume), spread over Lotte and Marieke. The work grows in step with the number of customers, so it is exactly what blocks the goal of reaching 3,000 customers "without hiring more admin staff".
+1. **It's where the admin time goes.** It takes about 14 h a week of manual work today (about 23 h at the handbook's volume), spread over Lotte and Marieke. The work grows with the number of customers. So it is exactly what blocks the goal of reaching 3,000 customers "without hiring more admin staff".
 2. **It's where the costly mistakes are.** Duplicate and missing invoice numbers (the accountant's red line), wrong VAT, a PDF sent to the wrong customer, 123 expired accounts that still work, stopped monthly payments nobody notices.
 3. **Customers feel it.** A customer who pays waits up to a week for a login. "Paid, where is my login?" is 15% of all support mail.
 4. **It can be measured.** Every step leaves a trace (order, invoice, payment, account), so before and after can be compared with numbers rather than impressions.
@@ -26,19 +26,19 @@ Why this chain and not another:
 
 The platform around it (catalogue, video player, staff back office, self-service account pages) is the stage this chain runs on. It is built in Laravel, but the graded process chain is the one above.
 
-## 3. Out of scope, and what we decided against
+## 3. Out of scope, and what I decided against
 
 | Decided against | Why |
 |---|---|
 | **Automating workshop quotes** | 4–6 a year, each one different, and Marieke enjoys writing them. Almost nothing to gain, and goodwill to lose. |
-| **Automating refund and cancellation decisions** | Judgement calls ("we are generous, but it depends"). We only route them to Marieke as a ticket. |
-| **AI for VAT, invoice numbers, payment matching or expiry** | These are fixed rules. Rules are cheaper, testable and explainable; an LLM there would only add cost and uncertainty. |
+| **Automating refund and cancellation decisions** | These are judgement calls ("we are generous, but it depends"). They are only routed to Marieke as a ticket. |
+| **AI for VAT, invoice numbers, payment matching or expiry** | These are fixed rules. Rules are cheaper, testable and explainable. An LLM there would only add cost and uncertainty. |
 | **Letting AI send anything to a customer on its own** | Mail content is untrusted input (the inboxes contain phishing and manipulation attempts). The AI only drafts and classifies; a person approves. |
 | **Keeping Excel or Google Sheets as the register** | The current pain *is* a shared spreadsheet: conflicted copies, colour codes, no locking. A database with transactions is the fix. |
 | **A bank API (PSD2) connection to KBC** | Access and approval take longer than the project. A daily CSV upload plus structured references gets most of the benefit. |
 | **Forcing customers to pay online** | Companies often pay by bank transfer. Both stay possible; transfers become matchable through the structured reference. |
-| **Automatic recurring payments (direct debit)** | Would remove monthly invoicing work entirely, but needs a payment provider contract and mandates. This is a "two more weeks" item. |
-| **Building accounting into the platform** | The accountant keeps her own system; she gets a quarterly export (PDFs + CSV) instead of a ZIP she has to retype. |
+| **Automatic recurring payments (direct debit)** | It would remove the monthly invoicing work entirely, but it needs a payment provider contract and mandates. This is a "two more weeks" item. |
+| **Building accounting into the platform** | The accountant keeps her own system. She gets a quarterly export (PDFs + CSV) instead of a ZIP she has to retype. |
 | Video pipeline, newsletter, social posts, monitoring | Real opportunities (see the [opportunity log](opportunity-log.md)), but separate chains. They are Phase 2, only after the core is done. |
 | Password manager, offboarding the ex-intern, rotating credentials | Urgent, but organisational rather than automation. Listed as recommendations. |
 
@@ -50,7 +50,7 @@ The platform around it (catalogue, video player, staff back office, self-service
 | At least two integrations | Laravel API (Sanctum token), SMTP (Mailpit locally), payment provider (fake driver / Mollie test), bank CSV import, Claude API |
 | Error handling | A global n8n error workflow (alert + logged in the platform); retries on HTTP nodes; nothing fails silently |
 | No secrets in the workflow | Credentials live in the n8n credential store and `.env`; exported workflow JSON holds only credential names |
-| One AI component, and why AI | **Classifying incoming customer mail and extracting order data from free text.** The mails are unstructured, in Dutch and English, and phrased in endless ways; keyword rules break on them, while a language model handles them well. The output is a *suggestion* with a category and extracted fields; a person approves it. Until the API key arrives (13 December), a rule-based fake driver stands in, so the rest of the chain never depends on it |
+| One AI component, and why AI | **Classifying incoming customer mail and extracting order data from free text.** The mails are unstructured, in Dutch and English, and phrased in endless ways. Keyword rules break on them; a language model handles them well. The output is a *suggestion* with a category and extracted fields, and a person approves it. Until the API key is available, a rule-based fake driver stands in, so the rest of the chain never depends on it |
 | Human-in-the-loop | Approval of AI drafts; confirmation of fuzzy payment matches |
 
 ## 5. Expected gain
@@ -87,8 +87,8 @@ The platform around it (catalogue, video player, staff back office, self-service
 - **Invoice numbers**: gapless and unique by construction (database transaction), checked by an automated test.
 - **Security**: no MD5, no passwords by mail, no phpMyAdmin for day-to-day work.
 
-### Assumptions to check, and how we'll measure
+### Assumptions to check, and how I will measure
 
-- **[A]** marks our own estimates where the handbook gives no minutes. We'll check them with Lotte and Marieke (or flag them as assumptions in the defence).
-- **Volume**: the handbook says 35 a week, the files say 10–12. We report both.
-- The evaluation (week 11–12) will re-measure from the platform itself: orders per week, time from payment to login, share of payments auto-matched, number of manual confirmations, workflow failures caught by the error workflow, and AI cost per month.
+- **[A]** marks my own estimates where the handbook gives no minutes. I will check them with Lotte and Marieke, or flag them as assumptions in the defence.
+- **Volume**: the handbook says 35 a week, the files say 10–12. Both are reported.
+- The evaluation will re-measure from the platform itself: orders per week, time from payment to login, share of payments auto-matched, number of manual confirmations, workflow failures caught by the error workflow, and AI cost per month.

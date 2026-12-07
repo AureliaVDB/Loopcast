@@ -21,7 +21,7 @@ use Throwable;
  * A mail to support@ becomes a ticket (or a new message in its ticket). Called by n8n
  * workflow 3 through POST /api/support/inbound; the import and the tests use it directly.
  *
- * 1. skip: our own mail and auto-replies (no mail loops), and mails already seen (Message-ID)
+ * 1. skip: own mail and auto-replies (no mail loops), and mails already seen (Message-ID)
  * 2. thread: a reply (In-Reply-To / References, or "[T-000123]" from the same sender) joins its ticket
  * 3. risk check (rules), then category (rules, or AI when switched on, never for risky mail)
  * 4. team, deadline (1 working day), customer link, a draft answer from the customer's data

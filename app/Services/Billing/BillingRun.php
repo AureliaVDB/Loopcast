@@ -26,7 +26,7 @@ use Throwable;
  * because invoices and access must be right; n8n only sends the mails this creates.
  * Safe to run more than once a day: every step checks what was already done.
  *
- * Decided with the user (2026-12-07):
+ * The rules:
  * - yearly and team plans: a renewal invoice 30 days before the end (due around the end date),
  *   reminders 14 days before and on the last day; a plan that is not renewed is credited
  * - monthly plans: on the 1st, an invoice for the month; access continues while that invoice is

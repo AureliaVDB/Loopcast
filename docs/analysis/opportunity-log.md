@@ -1,13 +1,13 @@
 # Opportunity log
 
-All 26 automation candidates we found across LoopCasts, not only those in our scope. The full table, with problem, evidence and mechanism per row, is in [opportunity-log.csv](opportunity-log.csv), which opens in Excel or LibreOffice.
+All 26 automation candidates I found across LoopCasts, not only those in scope. The full table, with the problem, evidence and mechanism per row, is in [opportunity-log.csv](opportunity-log.csv). It opens in Excel or LibreOffice.
 
-## How we scored
+## How I scored
 
-- **Hours per week**: volume × minutes, using the measured volume where we have it (see [as-is.md §3](as-is.md#3-what-the-data-says)). Minutes come from the handbook; where the handbook gives none, we marked our own estimate **[A]**.
+- **Hours per week**: volume × minutes. The volume is the measured one where it exists (see [as-is.md §3](as-is.md#3-what-the-data-says)). Minutes come from the handbook. Where the handbook gives none, the estimate is my own and marked **[A]**.
 - **Impact (1–5)**: time saved, errors and compliance risk removed, and the effect on customers (waiting, security), judged together.
 - **Effort (1–5)**: how much has to be built, and how many systems it touches.
-- **AI needed?** Only where the input is unstructured free text, or where a draft is needed. Everything with fixed rules (VAT, numbering, matching on a structured reference, dunning) stays rule-based: cheaper, testable, explainable.
+- **AI needed?** Only where the input is unstructured free text, or where a draft is needed. **Decision:** everything with fixed rules (VAT, numbering, matching on a structured reference, dunning, which means chasing unpaid invoices) stays rule-based. **Why:** rules are cheaper, testable and explainable.
 - **Decision**:
   - **Core**: in this project's process chain
   - **Core (platform)**: built in the Laravel app, no n8n needed
@@ -52,5 +52,5 @@ All 26 automation candidates we found across LoopCasts, not only those in our sc
 
 - **The money chain dominates.** The order-to-cash rows (OPP-01 to OPP-14) add up to about **14 h a week today**, or about 23 h at the handbook's volume. They also carry the compliance problems (duplicate and missing invoice numbers, wrong VAT) and the revenue leaks (expired accounts that still work, stopped payments nobody notices, unchased invoices).
 - **Most of it needs no AI.** Numbering, VAT, matching and expiry are fixed rules. AI only fits where the input is free text written by customers: incoming mails (OPP-02, OPP-16).
-- **Two things stay human on purpose.** Workshop quotes are rare, every one is different, and Marieke likes doing them. Refunds are judgement calls. Automating either would save little and cost goodwill.
-- **Security and GDPR (OPP-24, OPP-21) score high on impact** but are mostly organisational. They are listed as recommendations rather than built.
+- **Two things stay human on purpose.** **Decision:** workshop quotes and refunds are not automated. **Why:** workshop quotes are rare, every one is different, and Marieke likes doing them. Refunds are judgement calls. Automating either would save little and cost goodwill.
+- **Security and GDPR (OPP-24, OPP-21) score high on impact**, but they are mostly organisational. They are listed as recommendations rather than built.

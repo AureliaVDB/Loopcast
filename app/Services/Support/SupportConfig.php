@@ -30,7 +30,7 @@ final class SupportConfig
         return array_values(array_unique(array_filter(array_map(fn ($d) => Str::lower(trim((string) $d)), $domains))));
     }
 
-    /** Mail we sent ourselves (or our automation did): never a ticket, so no mail loops. */
+    /** Mail sent by the platform itself (or its automation): never a ticket, so no mail loops. */
     public static function isOwnAddress(string $email): bool
     {
         $email = Str::lower(trim($email));

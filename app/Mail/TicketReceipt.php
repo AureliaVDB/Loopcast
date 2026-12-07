@@ -3,7 +3,7 @@
 namespace App\Mail;
 
 /**
- * The fixed "we got your mail" receipt. Fixed on purpose: no AI, no copy of the customer's
+ * The fixed receipt ("we got your mail"). Fixed on purpose: no AI, no copy of the customer's
  * text (a receipt to a spoofed sender must not leak anything or carry an attacker's words).
  * Not sent for suspicious mails (App\Services\Support\SupportTriage).
  */

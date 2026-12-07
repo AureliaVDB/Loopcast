@@ -5,7 +5,7 @@ How an order becomes a paid invoice and a working login today, and how that logi
 **Sources:**
 - **[H3]** and **[H6]**: handbook chapters 3 (orders, invoices, payments) and 6 (support, renewals)
 - **[D]**: measured in the company's own files (Dropbox export, Jan–Jun 2026)
-- **[A]**: an assumption of ours, stated wherever it is used
+- **[A]**: my own assumption, stated wherever it is used
 
 Only totals and percentages appear here, never customer details.
 
@@ -57,7 +57,7 @@ Yearly subscriptions and team licences last one year. They never renew automatic
 | Kind | Pain point | Source |
 |---|---|---|
 | Time | About 8 min per order and 8 min per invoice; the 210 monthly invoices take a long day; renewals take a day a month | [H3] [H6] |
-| Waiting | A customer who pays on Monday gets their login on Friday evening or Monday. "Paid, where is my login?" is 15% of all support mail | [H3] [H6] |
+| Waiting | A customer who pays on Monday gets their login on Friday evening or Monday. "Paid, where is my login?" makes up 15% of all support mail | [H3] [H6] |
 | Errors | The same invoice number given out twice (two people looked up the "last number" at the same moment); 21% VAT on reverse-charge invoices and the other way round, each needing a credit note; a PDF sent to the wrong customer | [H3] |
 | Compliance | Invoice numbers must be gapless (the accountant is strict), yet **0029 and 0071 are used twice and 0023, 0088 and 0241 are missing**. VAT numbers are never checked | [D] [H3] |
 | Revenue leak | **123 accounts were still active after their subscription ended**: 63 yearly and 60 team seats. Unpaid invoices are chased only "if there is time" (an estimated €4,000 outstanding). Stopped monthly payments go unnoticed | [D] [H3] [H6] |
@@ -88,8 +88,8 @@ Measured in the Dropbox export covering 1 January to 30 June 2026 **[D]**:
 
 ### Handbook against data
 
-- **Volume.** The handbook says "around 35 orders a week" and "30 to 35 invoices on a Friday". Three separate files (orders, invoice register, bank) each point to **10–12 a week**. Our expected-gain figures use the measured volume and show the handbook figure as an upper bound. To check with Lotte and Marieke: do renewals, phone orders or team-seat changes add work that the sheet doesn't show?
-- **Invoice number in the payment message.** The handbook says "about half do"; the bank export shows 29% for one-off payments and 17% for monthly ones. Matching is harder than the team thinks.
+- **Volume.** The handbook says "around 35 orders a week" and "30 to 35 invoices on a Friday". Three separate files (orders, invoice register, bank) each point to **10–12 a week**. The expected-gain figures use the measured volume and show the handbook figure as an upper bound. Still to check with Lotte and Marieke: do renewals, phone orders or team-seat changes add work that the sheet doesn't show?
+- **Invoice number in the payment message.** The handbook says "about half do". The bank export shows 29% for one-off payments and 17% for monthly ones. Matching is harder than the team thinks.
 - **"About 120 accounts that had ended months before and still worked."** Confirmed: the users export shows 123.
 
 ## 4. Where customer data lives today
