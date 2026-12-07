@@ -50,6 +50,7 @@ class EventController extends Controller
             'currency' => 'EUR',
             'country_code' => $customer->country_code,
             'is_company' => $customer->company !== null,
+            'is_renewal' => $order->renews_subscription_id !== null,   // workflow 1 welcomes new customers only
             'invoice_number' => $invoice?->number,
             'customer' => $erased ? null : [
                 'first_name' => $customer->name !== null ? strtok($customer->name, ' ') : null,

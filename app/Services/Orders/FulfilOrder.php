@@ -2,6 +2,7 @@
 
 namespace App\Services\Orders;
 
+use App\Enums\InvoiceStatus;
 use App\Enums\OrderStatus;
 use App\Enums\ProductType;
 use App\Enums\Role;
@@ -78,6 +79,12 @@ final class FulfilOrder
         $user = $customer->user;
         $user?->assignRole(Role::Customer->value);
 
+        if ($order->renews_subscription_id !== null) {
+            $this->renew($order);
+
+            return;
+        }
+
         match ($order->product->type) {
             ProductType::Monthly => $this->extend($order, months: 1),
             ProductType::Yearly => $this->extend($order, months: 12),
@@ -126,10 +133,41 @@ final class FulfilOrder
         }
     }
 
+    /**
+     * A renewal order (made by the billing round) continues its own subscription up to the
+     * period it was invoiced for: no days lost by paying early, none gained by paying late,
+     * and an expired plan comes back. The grace period is over once it is paid.
+     */
+    private function renew(Order $order): void
+    {
+        /** @var Subscription $subscription */
+        $subscription = Subscription::query()->whereKey($order->renews_subscription_id)->lockForUpdate()->firstOrFail();
+        $periodEnd = CarbonImmutable::parse($order->period_ends_on ?? today());
+
+        $subscription->update([
+            'ends_on' => $subscription->ends_on !== null && $subscription->ends_on->greaterThan($periodEnd)
+                ? $subscription->ends_on->toDateString()
+                : $periodEnd->toDateString(),
+            'grace_until' => null,
+            'status' => $subscription->status === SubscriptionStatus::Expired ? SubscriptionStatus::Active : $subscription->status,
+            'order_id' => $order->id,
+        ]);
+
+        if ($order->product->type === ProductType::Team) {
+            $order->customer->user?->assignRole(Role::TeamOwner->value);
+        }
+    }
+
     private function issueInvoice(Order $order): ?Invoice
     {
         try {
-            return $this->invoices->forOrder($order);
+            $invoice = $this->invoices->forOrder($order);
+            // A renewal invoice was issued before the payment: paying the order online settles it.
+            if ($invoice->status === InvoiceStatus::Open) {
+                $invoice->update(['status' => InvoiceStatus::Paid, 'paid_at' => $order->paid_at ?? now()]);
+            }
+
+            return $invoice;
         } catch (Throwable $e) {
             report($e);   // the order is paid and access works; finance issues the invoice from the order page
 

@@ -17,7 +17,8 @@ class ImportBankCommand extends LegacyImportCommand
     protected function import(string $dir, CarbonImmutable $snapshot): array
     {
         $report = new ImportReport('bank');
-        (new BankImporter($report, $snapshot, app(PaymentMatcher::class)))->run($dir, $this->option('file') ?: null);
+        // A matcher without FulfilOrder: an import (or its dry run) never grants access or sends mails.
+        (new BankImporter($report, $snapshot, new PaymentMatcher(fulfil: null)))->run($dir, $this->option('file') ?: null);
 
         return [$report];
     }

@@ -90,7 +90,10 @@ final class Access
      */
     public static function valid(Builder $query): Builder
     {
+        $today = today()->toDateString();
+
+        // grace_until: a renewal invoice is still within its term (monthly), or a team gets 14 days (App\Services\Billing\BillingRun)
         return $query->where('status', SubscriptionStatus::Active)
-            ->where(fn (Builder $q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', today()->toDateString()));
+            ->where(fn (Builder $q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', $today)->orWhere('grace_until', '>=', $today));
     }
 }

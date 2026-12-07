@@ -1,0 +1,223 @@
+{
+  "id": "lcWfBilling00002",
+  "name": "2 · Renewals and payment reminders",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "0b7f4a8e-1c02-4a31-9a10-000000000201",
+      "name": "Every morning 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 200],
+      "parameters": {
+        "rule": { "interval": [{ "field": "days", "triggerAtHour": 7 }] }
+      },
+      "notes": "Time trigger (cron). Replaces 80-100 renewal mails a month by hand, and the second reminder that was sent 'about half the time'."
+    },
+    {
+      "id": "0b7f4a8e-1c02-4a31-9a10-000000000202",
+      "name": "Run the billing round",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [240, 200],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 10000,
+      "parameters": {
+        "method": "POST",
+        "url": "http://web/api/billing/run",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "Accept", "value": "application/json" }] },
+        "options": { "timeout": 300000 }
+      },
+      "credentials": {
+        "httpHeaderAuth": { "id": "lcApiBilling0001", "name": "LoopCasts API (billing)" }
+      },
+      "notes": "Integration 1: the Laravel API (token 'billing'). Laravel decides: renewal and monthly invoices (gapless numbers, VAT), which reminders are due, which plans expire. Safe to repeat: a retry changes nothing."
+    },
+    {
+      "id": "0b7f4a8e-1c02-4a31-9a10-000000000203",
+      "name": "Fetch the mails to send",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [480, 120],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "url": "http://web/api/billing/notices",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "Accept", "value": "application/json" }] },
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": { "id": "lcApiBilling0001", "name": "LoopCasts API (billing)" }
+      },
+      "notes": "At most 100 per run; the rest come next run. The text is written and tested in Laravel (App\\Services\\Billing\\NoticeComposer)."
+    },
+    {
+      "id": "0b7f4a8e-1c02-4a31-9a10-000000000204",
+      "name": "One item per mail",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [720, 120],
+      "parameters": { "fieldToSplitOut": "data", "options": {} },
+      "notes": "Nothing to send = no items = done."
+    },
+    {
+      "id": "0b7f4a8e-1c02-4a31-9a10-000000000205",
+      "name": "Send the mail",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [960, 120],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "fromEmail": "billing@loopcasts.test",
+        "toEmail": "={{ $json.mail.to }}",
+        "subject": "={{ $json.mail.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.mail.text }}",
+        "options": { "appendAttribution": false, "replyTo": "support@loopcasts.test" }
+      },
+      "credentials": {
+        "smtp": { "id": "lcMailpitSmtp001", "name": "Mailpit SMTP" }
+      },
+      "notes": "Integration 2: SMTP (Mailpit locally). Reply-To support@: a question about an invoice becomes a ticket for finance."
+    },
+    {
+      "id": "0b7f4a8e-1c02-4a31-9a10-000000000206",
+      "name": "Mark as sent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [1200, 120],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "=http://web/api/billing/notices/{{ $('One item per mail').item.json.id }}/sent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "Accept", "value": "application/json" }] },
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": { "id": "lcApiBilling0001", "name": "LoopCasts API (billing)" }
+      },
+      "notes": "Only after the mail went out. If this step fails, the mail may be sent again tomorrow: a double reminder is better than none."
+    },
+    {
+      "id": "0b7f4a8e-1c02-4a31-9a10-000000000207",
+      "name": "Report success",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [480, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "http://web/api/automation-runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "Accept", "value": "application/json" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflow: $workflow.name, execution_id: $execution.id, status: 'success', message: Object.entries($json.done).map(([k, v]) => k + ': ' + v).join(', ') }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": { "id": "lcApiBilling0001", "name": "LoopCasts API (billing)" }
+      },
+      "notes": "The round's counts appear in Settings > Automation runs: a missing line one morning means the round did not run."
+    },
+    {
+      "id": "0b7f4a8e-1c02-4a31-9a10-000000000208",
+      "name": "Friday 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 520],
+      "parameters": {
+        "rule": { "interval": [{ "field": "weeks", "triggerAtDay": [5], "triggerAtHour": 8 }] }
+      },
+      "notes": "Friday is Marieke's admin day."
+    },
+    {
+      "id": "0b7f4a8e-1c02-4a31-9a10-000000000209",
+      "name": "Fetch the overdue list",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [240, 520],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "url": "http://web/api/billing/overdue",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "Accept", "value": "application/json" }] },
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": { "id": "lcApiBilling0001", "name": "LoopCasts API (billing)" }
+      },
+      "notes": "Invoice numbers, amounts and days only: no customer names or addresses in a mail."
+    },
+    {
+      "id": "0b7f4a8e-1c02-4a31-9a10-000000000210",
+      "name": "Mail finance",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [480, 520],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "fromEmail": "automation@loopcasts.test",
+        "toEmail": "finance@loopcasts.test",
+        "subject": "={{ $json.mail.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.mail.text }}",
+        "options": { "appendAttribution": false }
+      },
+      "credentials": {
+        "smtp": { "id": "lcMailpitSmtp001", "name": "Mailpit SMTP" }
+      },
+      "notes": "Human in the loop: after two reminders, a person decides (call, payment plan, credit note, collection)."
+    }
+  ],
+  "connections": {
+    "Every morning 07:00": { "main": [[{ "node": "Run the billing round", "type": "main", "index": 0 }]] },
+    "Run the billing round": {
+      "main": [[
+        { "node": "Fetch the mails to send", "type": "main", "index": 0 },
+        { "node": "Report success", "type": "main", "index": 0 }
+      ]]
+    },
+    "Fetch the mails to send": { "main": [[{ "node": "One item per mail", "type": "main", "index": 0 }]] },
+    "One item per mail": { "main": [[{ "node": "Send the mail", "type": "main", "index": 0 }]] },
+    "Send the mail": { "main": [[{ "node": "Mark as sent", "type": "main", "index": 0 }]] },
+    "Friday 08:00": { "main": [[{ "node": "Fetch the overdue list", "type": "main", "index": 0 }]] },
+    "Fetch the overdue list": { "main": [[{ "node": "Mail finance", "type": "main", "index": 0 }]] }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "lcWfErrorAlert01",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": true,
+    "timezone": "Europe/Brussels"
+  },
+  "pinData": {},
+  "tags": []
+}

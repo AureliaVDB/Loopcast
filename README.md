@@ -24,7 +24,8 @@ Everything runs locally and offline by default:
 - [Staff panel access](docs/access.md): which role may see and change what in `/admin`, and the rules every role follows
 - [Security and privacy](docs/security.md): the old security problems and what replaced them, GDPR export and erasure, the production checklist and known risks
 - [Operations runbook](docs/operations.md): scheduled jobs, backups and restore, data retention, staff two-factor login
-- [Automation (n8n)](docs/automation.md): the outbox, the API and its tokens, workflows 1, 3 and 8, and what happens when something fails
+- [Automation (n8n)](docs/automation.md): the outbox, the API and its tokens, workflows 1, 2, 3 and 8, and what happens when something fails
+- [Renewals and payment reminders](docs/billing.md): workflow 2: renewal and monthly invoices, reminders, grace for teams, expiry, finance's Friday list, before/after figures
 - [Support tickets](docs/support.md): workflow 3: support mail to tickets, the phishing and prompt-injection check, drafts, human approval, the AI component, before/after figures
 
 ## Prerequisites
@@ -109,6 +110,7 @@ Use `http://` for now. `https://` works only after you trust DDEV's local certif
 2. Run `ddev n8n-setup`. It creates the API tokens and the webhook secret, puts them straight into n8n's encrypted credential store (nothing is printed or written to git), imports the workflows from `n8n/workflows/` and publishes them. Run it again to replace the tokens.
 3. Try it: buy a plan with the demo payment, then look in Mailpit and in `/admin` > Settings > Automation runs.
 4. Try support: `ddev artisan support:send-test --from=you@example.org --body="password pls"`; within a minute it is a ticket in `/admin` > Support > Tickets, and the receipt is in Mailpit. More in [docs/support.md](docs/support.md).
+5. Try renewals: `ddev artisan billing:run` makes the renewal invoices and reminders that are due today; they are in `/admin` > Finance > Billing mails. Workflow 2 mails them every morning at 07:00, or press "Execute workflow" in the n8n editor. More in [docs/billing.md](docs/billing.md).
 
 How it works, and how it fails: [docs/automation.md](docs/automation.md).
 

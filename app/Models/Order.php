@@ -41,9 +41,12 @@ use Illuminate\Support\Carbon;
  * @property-read Customer $customer
  * @property-read Product $product
  * @property-read ?Course $course
+ * @property ?int $renews_subscription_id
+ * @property ?Carbon $period_ends_on
  * @property-read ?Subscription $subscription
+ * @property-read ?Subscription $renewedSubscription
  */
-#[Fillable(['customer_id', 'product_id', 'course_id', 'status', 'source', 'ordered_at', 'price_excl_cents', 'discount_code', 'discount_cents', 'vat_scheme', 'vat_rate', 'vat_cents', 'total_cents', 'paid_at', 'cancelled_at', 'legacy_ref', 'legacy_invoice_number', 'remark', 'payment_reference'])]
+#[Fillable(['customer_id', 'product_id', 'course_id', 'status', 'source', 'ordered_at', 'price_excl_cents', 'discount_code', 'discount_cents', 'vat_scheme', 'vat_rate', 'vat_cents', 'total_cents', 'paid_at', 'cancelled_at', 'legacy_ref', 'legacy_invoice_number', 'remark', 'payment_reference', 'renews_subscription_id', 'period_ends_on'])]
 class Order extends Model
 {
     /** @use HasFactory<OrderFactory> */
@@ -58,12 +61,23 @@ class Order extends Model
             'ordered_at' => 'datetime',
             'paid_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'period_ends_on' => 'date',
             'price_excl_cents' => 'integer',
             'discount_cents' => 'integer',
             'vat_rate' => 'decimal:2',
             'vat_cents' => 'integer',
             'total_cents' => 'integer',
         ];
+    }
+
+    /**
+     * A renewal: paying it moves this subscription's end date to period_ends_on.
+     *
+     * @return BelongsTo<Subscription, $this>
+     */
+    public function renewedSubscription(): BelongsTo
+    {
+        return $this->belongsTo(Subscription::class, 'renews_subscription_id');
     }
 
     /** @return BelongsTo<Customer, $this> */

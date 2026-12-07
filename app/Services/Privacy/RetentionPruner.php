@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Mail\InactiveAccountWarning;
 use App\Models\AutomationEvent;
 use App\Models\AutomationRun;
+use App\Models\BillingNotice;
 use App\Models\Customer;
 use App\Models\DataRequest;
 use App\Models\Invoice;
@@ -56,6 +57,7 @@ final class RetentionPruner
             'audit_entries_deleted' => $this->deleteOldAuditEntries($now, $dryRun),
             'data_requests_deleted' => $this->deleteOldRequests($now, $dryRun),
             'automation_records_deleted' => $this->deleteOldAutomationRecords($now, $dryRun),
+            'billing_mails_deleted' => $this->deleteOldBillingNotices($now, $dryRun),
             'tickets_deleted' => $this->deleteOldTickets($now, $dryRun),
         ];
     }
@@ -167,6 +169,14 @@ final class RetentionPruner
     private function deleteOldTickets(Carbon $now, bool $dryRun): int
     {
         $query = Ticket::where('status', 'closed')->where('closed_at', '<', $now->copy()->subYears(self::TICKET_YEARS));
+
+        return $dryRun ? $query->count() : (int) $query->delete();
+    }
+
+    /** The log of billing mails (sent, or not needed): 2 years, enough for "I never got a reminder". */
+    private function deleteOldBillingNotices(Carbon $now, bool $dryRun): int
+    {
+        $query = BillingNotice::where('status', '!=', BillingNotice::PENDING)->where('created_at', '<', $now->copy()->subYears(self::TICKET_YEARS));
 
         return $dryRun ? $query->count() : (int) $query->delete();
     }

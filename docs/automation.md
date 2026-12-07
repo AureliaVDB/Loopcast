@@ -26,7 +26,7 @@ Laravel is the source of truth: it decides and stores everything that must be co
 | integrations | the Laravel API (HTTP + token), and SMTP (Mailpit locally) |
 | error handling | retries on every HTTP and mail step (3 tries); workflow 8 as the global error workflow; the outbox retries delivery from the Laravel side |
 | no secrets in workflows | the JSON in `n8n/workflows/` only names credentials; the secrets are in n8n's encrypted credential store |
-| time trigger (cron) | Laravel's scheduler: `automation:deliver` every minute, see [operations.md](operations.md) |
+| time trigger (cron) | workflow 2 (every morning, and Fridays) and workflow 3 (every minute); Laravel's scheduler for `automation:deliver`, see [operations.md](operations.md) |
 
 ## Set up (once per machine, and to replace the tokens)
 
@@ -67,8 +67,12 @@ In `/admin` > Settings > Automation runs, the run shows as "success".
 |---|---|---|
 | `GET /api/events/{uuid}` | `events:read` | workflow 1 |
 | `GET /api/courses?level=&limit=` | `courses:read` | workflow 1 |
-| `POST /api/automation-runs` | `runs:write` | workflows 1 and 8 |
+| `POST /api/automation-runs` | `runs:write` | workflows 1, 2, 3 and 8 |
 | `POST /api/support/inbound` | `tickets:ingest` | workflow 3, see [support.md](support.md) |
+| `POST /api/billing/run` | `billing:run` | workflow 2, see [billing.md](billing.md) |
+| `GET /api/billing/notices` | `notices:read` | workflow 2 |
+| `POST /api/billing/notices/{id}/sent` | `notices:write` | workflow 2 |
+| `GET /api/billing/overdue` | `billing:read` | workflow 2 (finance's Friday list) |
 
 - **One token per workflow**, with only its abilities (`AutomationTokens::WORKFLOWS`). The error workflow can only write run reports; the onboarding token cannot touch invoices.
 - **The tokens belong to the technical login `n8n@automation.loopcasts.internal`**, which has no role and no password: it can never open the panel or the website. Disable that login and every n8n token stops working.
@@ -96,13 +100,16 @@ In `/admin` > Settings > Automation runs, the run shows as "success".
 - The outbox and the run reports hold no personal data and are deleted after a year (`privacy:prune`).
 - Locally all mail goes to Mailpit; nothing leaves the machine.
 
+## Workflow 2: renewals and payment reminders
+
+Every morning at 07:00 n8n starts the billing round in Laravel (renewal and monthly invoices, reminders, expiry), then sends the mails it returns and marks each one as sent. Every Friday at 08:00 finance gets the list of invoices unpaid for 30 days or more. Rules, decisions and the failure table: [billing.md](billing.md). Workflow 1 skips paid renewals (`is_renewal` in the `order.paid` event): an existing customer gets no welcome mail.
+
 ## Workflow 3: support mail → ticket
 
 Every minute, n8n hands unread mail to support@ to the Laravel API, which makes or updates a ticket. The flow, the risk check and the failure table are in [support.md](support.md). Its successful runs are not saved in n8n (they would hold customer mail); failed runs are, for 14 days.
 
 ## Next workflows
 
-- 2 renewals and dunning (cron)
-- 5 bank import
+- 5 bank import: the matcher already completes a paid order (access, renewal) when a bank payment settles its invoice; the import of the old export does not (it can be a dry run, and must send nothing)
 
 Each gets its own token line in `AutomationTokens::WORKFLOWS`, with only the abilities it needs, and names "8 · Error alerts" as its error workflow.

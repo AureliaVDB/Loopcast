@@ -32,7 +32,8 @@ class ImportAllCommand extends LegacyImportCommand
         (new CatalogueImporter($catalogue, $snapshot))->run($dir);
         (new CustomerImporter($customers, $snapshot))->run($dir);
         (new InvoiceImporter($invoices, $snapshot))->run($dir);
-        (new BankImporter($bank, $snapshot, app(PaymentMatcher::class)))->run($dir);
+        // A matcher without FulfilOrder: an import (or its dry run) never grants access or sends mails.
+        (new BankImporter($bank, $snapshot, new PaymentMatcher(fulfil: null)))->run($dir);
         (new SupportMailImporter($support, app(RiskScanner::class), app(RuleClassifier::class)))->run($dir);
 
         return $reports;

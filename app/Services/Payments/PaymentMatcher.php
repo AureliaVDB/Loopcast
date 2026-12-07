@@ -3,11 +3,14 @@
 namespace App\Services\Payments;
 
 use App\Enums\InvoiceStatus;
+use App\Enums\OrderStatus;
 use App\Enums\PaymentMatchStatus;
 use App\Imports\Support\Normalise;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Services\Orders\FulfilOrder;
 use Illuminate\Support\Collection;
+use Throwable;
 
 /**
  * Links an incoming payment to the invoice it pays. Rules, strongest first:
@@ -20,9 +23,17 @@ use Illuminate\Support\Collection;
  * "matched" is automatic and marks the invoice paid. "suggested" waits for a person to confirm
  * (human-in-the-loop): a name and an amount are not proof. Nothing here changes a payment
  * that a person already confirmed or ignored.
+ *
+ * An invoice that becomes fully paid completes its order (FulfilOrder): access starts, or a
+ * renewal extends the plan, and the customer gets the confirmation. Before, customers waited
+ * up to a week for the Friday payment check. Orders from the old Excel sheet are left alone,
+ * and the legacy imports build the matcher without FulfilOrder (a dry run must send nothing).
  */
 final class PaymentMatcher
 {
+    /** @param  FulfilOrder|null  $fulfil  null: match only, complete nothing (the legacy imports) */
+    public function __construct(private readonly ?FulfilOrder $fulfil) {}
+
     public const METHOD_REFERENCE = 'structured_reference';
 
     public const METHOD_INVOICE_NUMBER = 'invoice_number';
@@ -115,6 +126,16 @@ final class PaymentMatcher
         $invoice->status = $received >= $invoice->total_cents ? InvoiceStatus::Paid : InvoiceStatus::PartiallyPaid;
         $invoice->paid_at ??= $payment->booked_on;
         $invoice->save();
+
+        $order = $invoice->order;
+        if ($invoice->status === InvoiceStatus::Paid && $this->fulfil !== null && $order !== null
+            && $order->legacy_ref === null && in_array($order->status, [OrderStatus::Pending, OrderStatus::AwaitingPayment], true)) {
+            try {
+                $this->fulfil->markPaid($order, "bank:payment-{$payment->id}");
+            } catch (Throwable $e) {
+                report($e);   // the payment stays matched; finance can complete the order from its page
+            }
+        }
     }
 
     /** @return array{0: Invoice, 1: string, 2: bool}|null */

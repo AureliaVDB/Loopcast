@@ -15,6 +15,8 @@ Laravel's scheduler runs them (`routes/console.php`). In DDEV it runs as a daemo
 | every minute | `automation:deliver` | sends events n8n has not received yet (retries, see [automation.md](automation.md)) |
 | daily 00:00 | `sanctum:prune-expired --hours=24` | removes expired API tokens |
 
+The billing round (renewals, reminders, expiry) is not in this list: n8n workflow 2 starts it every morning at 07:00 through the API. If n8n is down, run `ddev artisan billing:run` by hand; it is safe to run twice. See [billing.md](billing.md).
+
 See the list and the next run times: `ddev artisan schedule:list`. A failed job writes an error to the log (`storage/logs/`). The n8n error workflow (8) will turn that into an alert.
 
 ## Backups
@@ -76,6 +78,7 @@ See what it would do without changing anything: `ddev artisan privacy:prune --dr
 | Password-reset links | 60 minutes | `auth:clear-resets` |
 | Automation events and n8n run reports | 1 year (they hold no personal data) | deleted |
 | Support tickets and their mails | 2 years after closing | deleted (also at once on a GDPR erasure) |
+| Billing mails log (which renewal or reminder went out when) | 2 years | deleted (pending ones never); with the invoice at the latest |
 
 Notes:
 - Imported customers count from the day of the import, so the first automatic warnings come 3 years after go-live, not on the first night.
