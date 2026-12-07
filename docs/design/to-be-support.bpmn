@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Defs_ToBe_Support" targetNamespace="https://github.com/AureliaVDB/Loopcast" exporter="loopcast-docs" exporterVersion="1.0">
+  <bpmn:collaboration id="Collab_ToBe_Support">
+    <bpmn:documentation>To-be support mail (workflow 3): every mail becomes a ticket with a team, a deadline and a draft. The AI step classifies masked text only; a person sends every answer. Orders by mail are answered with the checkout link.</bpmn:documentation>
+    <bpmn:participant id="P_customer" name="Customer" />
+    <bpmn:participant id="P_loopcasts" name="LoopCasts BV: support mail (to-be)" processRef="ToBe_Support" />
+    <bpmn:messageFlow id="m1" name="mail to support@" sourceRef="P_customer" targetRef="T_fetch" />
+    <bpmn:messageFlow id="m2" name="receipt with ticket number" sourceRef="T_receipt" targetRef="P_customer" />
+    <bpmn:messageFlow id="m3" name="answer" sourceRef="T_review" targetRef="P_customer" />
+    <bpmn:textAnnotation id="n1"><bpmn:text>Marked as read only after Laravel accepted it.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="n1_assoc" sourceRef="T_fetch" targetRef="n1" />
+    <bpmn:textAnnotation id="n2"><bpmn:text>Rules, before anything else: the 3 attack mails in the old inbox are all flagged.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="n2_assoc" sourceRef="G_risk" targetRef="n2" />
+    <bpmn:textAnnotation id="n3"><bpmn:text>The AI component: free-text NL/EN mail. A category only; no tools; e-mail addresses, IBANs and phone numbers masked.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="n3_assoc" sourceRef="T_classify" targetRef="n3" />
+    <bpmn:textAnnotation id="n4"><bpmn:text>An order by mail lands in 'Other'; a person answers with the checkout link.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="n4_assoc" sourceRef="T_ticket" targetRef="n4" />
+    <bpmn:textAnnotation id="n5"><bpmn:text>Human-in-the-loop: nothing reaches a customer until a person presses Send.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="n5_assoc" sourceRef="T_review" targetRef="n5" />
+  </bpmn:collaboration>
+  <bpmn:process id="ToBe_Support" isExecutable="false">
+    <bpmn:laneSet id="LS_ToBe_Support">
+      <bpmn:lane id="Lane_n8n" name="n8n">
+        <bpmn:flowNodeRef>S_poll</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_fetch</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Platform" name="Platform (Laravel)">
+        <bpmn:flowNodeRef>T_skip</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_risk</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_classify</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_ticket</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_receipt</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_flag</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Support" name="Support (Lotte)">
+        <bpmn:flowNodeRef>T_careful</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_flagged</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_review</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_answered</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="S_poll" name="Every minute"><bpmn:outgoing>f1</bpmn:outgoing><bpmn:timerEventDefinition id="S_poll_def" /></bpmn:startEvent>
+    <bpmn:serviceTask id="T_fetch" name="Fetch unread mail to support@"><bpmn:incoming>f1</bpmn:incoming><bpmn:outgoing>f2</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:serviceTask id="T_skip" name="Skip own mail and robots; thread replies"><bpmn:incoming>f2</bpmn:incoming><bpmn:outgoing>f3</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="G_risk" name="Looks like an attack?"><bpmn:incoming>f3</bpmn:incoming><bpmn:outgoing>f4</bpmn:outgoing><bpmn:outgoing>f5</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="T_classify" name="Classify: Claude Haiku on masked text (rules as fallback)"><bpmn:incoming>f4</bpmn:incoming><bpmn:outgoing>f6</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:serviceTask id="T_ticket" name="Ticket: team, deadline, draft from own data"><bpmn:incoming>f6</bpmn:incoming><bpmn:outgoing>f7</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:serviceTask id="T_receipt" name="Send the fixed receipt"><bpmn:incoming>f7</bpmn:incoming><bpmn:outgoing>f8</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:serviceTask id="T_flag" name="Flag it: no receipt, no draft, no AI"><bpmn:incoming>f5</bpmn:incoming><bpmn:outgoing>f10</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:userTask id="T_careful" name="Check the flagged mail by hand"><bpmn:incoming>f10</bpmn:incoming><bpmn:outgoing>f11</bpmn:outgoing></bpmn:userTask>
+    <bpmn:endEvent id="E_flagged" name="Handled with care"><bpmn:incoming>f11</bpmn:incoming></bpmn:endEvent>
+    <bpmn:userTask id="T_review" name="Review the draft, edit, press Send"><bpmn:incoming>f8</bpmn:incoming><bpmn:outgoing>f9</bpmn:outgoing></bpmn:userTask>
+    <bpmn:endEvent id="E_answered" name="Answered"><bpmn:incoming>f9</bpmn:incoming></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="S_poll" targetRef="T_fetch" />
+    <bpmn:sequenceFlow id="f2" sourceRef="T_fetch" targetRef="T_skip" />
+    <bpmn:sequenceFlow id="f3" sourceRef="T_skip" targetRef="G_risk" />
+    <bpmn:sequenceFlow id="f4" name="no" sourceRef="G_risk" targetRef="T_classify" />
+    <bpmn:sequenceFlow id="f5" name="yes" sourceRef="G_risk" targetRef="T_flag" />
+    <bpmn:sequenceFlow id="f6" sourceRef="T_classify" targetRef="T_ticket" />
+    <bpmn:sequenceFlow id="f7" sourceRef="T_ticket" targetRef="T_receipt" />
+    <bpmn:sequenceFlow id="f8" sourceRef="T_receipt" targetRef="T_review" />
+    <bpmn:sequenceFlow id="f9" sourceRef="T_review" targetRef="E_answered" />
+    <bpmn:sequenceFlow id="f10" sourceRef="T_flag" targetRef="T_careful" />
+    <bpmn:sequenceFlow id="f11" sourceRef="T_careful" targetRef="E_flagged" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_ToBe_Support">
+    <bpmndi:BPMNPlane id="Plane_ToBe_Support" bpmnElement="Collab_ToBe_Support">
+      <bpmndi:BPMNShape id="P_customer_di" bpmnElement="P_customer" isHorizontal="true"><dc:Bounds x="160" y="40" width="1776" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_loopcasts_di" bpmnElement="P_loopcasts" isHorizontal="true"><dc:Bounds x="160" y="170" width="1776" height="560" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_n8n_di" bpmnElement="Lane_n8n" isHorizontal="true"><dc:Bounds x="190" y="170" width="1746" height="150" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Platform_di" bpmnElement="Lane_Platform" isHorizontal="true"><dc:Bounds x="190" y="320" width="1746" height="260" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Support_di" bpmnElement="Lane_Support" isHorizontal="true"><dc:Bounds x="190" y="580" width="1746" height="150" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_poll_di" bpmnElement="S_poll"><dc:Bounds x="282" y="227" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_fetch_di" bpmnElement="T_fetch"><dc:Bounds x="405" y="205" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_skip_di" bpmnElement="T_skip"><dc:Bounds x="575" y="350" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_risk_di" bpmnElement="G_risk"><dc:Bounds x="785" y="365" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_classify_di" bpmnElement="T_classify"><dc:Bounds x="915" y="350" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_ticket_di" bpmnElement="T_ticket"><dc:Bounds x="1085" y="350" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_receipt_di" bpmnElement="T_receipt"><dc:Bounds x="1255" y="350" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_flag_di" bpmnElement="T_flag"><dc:Bounds x="1000" y="470" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_careful_di" bpmnElement="T_careful"><dc:Bounds x="1255" y="615" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_flagged_di" bpmnElement="E_flagged"><dc:Bounds x="1404" y="637" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_review_di" bpmnElement="T_review"><dc:Bounds x="1561" y="615" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_answered_di" bpmnElement="E_answered"><dc:Bounds x="1778" y="637" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f1_di" bpmnElement="f1"><di:waypoint x="318" y="245" /><di:waypoint x="405" y="245" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f2_di" bpmnElement="f2"><di:waypoint x="535" y="245" /><di:waypoint x="555" y="245" /><di:waypoint x="555" y="390" /><di:waypoint x="575" y="390" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f3_di" bpmnElement="f3"><di:waypoint x="705" y="390" /><di:waypoint x="785" y="390" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f4_di" bpmnElement="f4"><di:waypoint x="835" y="390" /><di:waypoint x="915" y="390" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f5_di" bpmnElement="f5"><di:waypoint x="810" y="415" /><di:waypoint x="810" y="510" /><di:waypoint x="1000" y="510" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f6_di" bpmnElement="f6"><di:waypoint x="1045" y="390" /><di:waypoint x="1085" y="390" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f7_di" bpmnElement="f7"><di:waypoint x="1215" y="390" /><di:waypoint x="1255" y="390" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f8_di" bpmnElement="f8"><di:waypoint x="1385" y="390" /><di:waypoint x="1473" y="390" /><di:waypoint x="1473" y="655" /><di:waypoint x="1561" y="655" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f9_di" bpmnElement="f9"><di:waypoint x="1691" y="655" /><di:waypoint x="1778" y="655" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f10_di" bpmnElement="f10"><di:waypoint x="1130" y="510" /><di:waypoint x="1192" y="510" /><di:waypoint x="1192" y="655" /><di:waypoint x="1255" y="655" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f11_di" bpmnElement="f11"><di:waypoint x="1385" y="655" /><di:waypoint x="1404" y="655" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="m1_di" bpmnElement="m1"><di:waypoint x="470" y="120" /><di:waypoint x="470" y="205" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="m2_di" bpmnElement="m2"><di:waypoint x="1320" y="350" /><di:waypoint x="1320" y="120" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="m3_di" bpmnElement="m3"><di:waypoint x="1626" y="615" /><di:waypoint x="1626" y="120" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="n1_di" bpmnElement="n1"><dc:Bounds x="375" y="760" width="190" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="n1_assoc_di" bpmnElement="n1_assoc"><di:waypoint x="470" y="285" /><di:waypoint x="470" y="760" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="n2_di" bpmnElement="n2"><dc:Bounds x="715" y="840" width="190" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="n2_assoc_di" bpmnElement="n2_assoc"><di:waypoint x="810" y="415" /><di:waypoint x="810" y="840" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="n3_di" bpmnElement="n3"><dc:Bounds x="840" y="760" width="190" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="n3_assoc_di" bpmnElement="n3_assoc"><di:waypoint x="935" y="430" /><di:waypoint x="935" y="760" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="n4_di" bpmnElement="n4"><dc:Bounds x="1100" y="840" width="190" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="n4_assoc_di" bpmnElement="n4_assoc"><di:waypoint x="1195" y="430" /><di:waypoint x="1195" y="840" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="n5_di" bpmnElement="n5"><dc:Bounds x="1531" y="760" width="190" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="n5_assoc_di" bpmnElement="n5_assoc"><di:waypoint x="1626" y="695" /><di:waypoint x="1626" y="760" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

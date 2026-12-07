@@ -1,0 +1,114 @@
+# Requirements
+
+Requirements for the to-be process in [README.md](README.md). Each one says where it comes from (an opportunity in the [opportunity log](../analysis/opportunity-log.md), or a rule from the handbook or the course) and how it is checked.
+
+- **Priority (MoSCoW):** **M**ust, **S**hould, **C**ould, **W**on't (this time).
+- **Checked by:** a Pest test in `tests/Feature/` (run with `ddev composer ci`), or "live" for a run through n8n that is described in the linked doc.
+- **Status:** ✅ built and checked, ⏳ built, waiting for something outside the project, ❌ not built.
+
+## Functional requirements
+
+### Order and invoice
+
+| ID | Requirement | Prio | Source | Checked by | Status |
+|---|---|---|---|---|---|
+| FR-01 | The checkout asks for every field an invoice needs (name, address, country; company and VAT number for companies) and refuses an order without them. | M | OPP-01 | `Site/CheckoutTest` | ✅ |
+| FR-02 | A company VAT number is checked with VIES. Only a confirmed number gets the reverse charge; a rejected number, or no answer, means 21%. The customer sees the VAT before paying. | M | OPP-01, VAT rules | `Site/CheckoutTest`, `Money/InvoiceIssuerTest`, `Money/VatTest` | ✅ |
+| FR-03 | VAT follows the rules: Belgium 21%, EU private 21%, EU company with a valid VAT number 0% with "VAT reverse charged", outside the EU 0%. | M | OPP-03, VAT rules | `Money/VatTest` | ✅ |
+| FR-04 | Invoice numbers are `YYYY-NNNN`, consecutive, unique and without gaps, also when two orders are paid at the same moment. | M | OPP-03, the accountant | `DataModel/InvoiceNumberTest`, `Money/InvoiceNumberConcurrencyTest` | ✅ |
+| FR-05 | Every invoice has a PDF with the current company details, and an open invoice has a structured payment reference. | M | OPP-03, OPP-05 | `Money/InvoiceIssuerTest` | ✅ |
+| FR-06 | An issued invoice never changes and is never deleted; a correction is a credit note with its own number. | M | the accountant | `Money/InvoiceIssuerTest`, `Panel/MoneyActionsTest`, `Panel/AccessMatrixTest` | ✅ |
+| FR-07 | Discount codes are applied by rule, with their end date; the discount comes off before VAT. | S | handbook (SUMMER26) | `Money/DiscountCodeTest`, `Money/InvoiceIssuerTest` | ✅ |
+| FR-08 | One invoice per order, even when the request comes twice (an n8n retry, a double click). | M | reliability | `Money/InvoiceIssuerTest` | ✅ |
+
+### Payment and access
+
+| ID | Requirement | Prio | Source | Checked by | Status |
+|---|---|---|---|---|---|
+| FR-10 | A customer can pay online. Offline, a fake driver stands in; Mollie in test mode is an option. | M | OPP-01 | `Site/CheckoutTest`, `OfflineDefaultsTest` | ✅ |
+| FR-11 | Finance can upload a KBC export in the panel. A file with the wrong columns, another account or one uploaded before is refused, and nothing is stored. | M | OPP-05 | `Payments/BankStatementTest` | ✅ |
+| FR-12 | A payment with the structured reference or the invoice number and the right amount is matched without a person. | M | OPP-05 | `Payments/PaymentMatcherTest`, `Payments/BankStatementTest` | ✅ |
+| FR-13 | A match on amount + name is only a suggestion; a person confirms it, links it to another invoice or ignores it. | M | OPP-05, human-in-the-loop | `Panel/PaymentReviewTest` | ✅ |
+| FR-14 | When an order is paid, access, the invoice and the confirmation mail happen together, and the event `order.paid` is recorded in the same transaction. | M | OPP-06, OPP-07 | `Site/CheckoutTest`, `Automation/OutboxTest` | ✅ |
+| FR-15 | A new customer chooses their own password through a link that works for 60 minutes. No password is ever mailed. | M | OPP-06, security | `Site/CustomerLoginTest` | ✅ |
+| FR-16 | On `order.paid`, n8n mails the team and sends the customer a getting-started mail (workflow 1). A renewal is not treated as a new customer. | S | OPP-06 | live, see [automation.md](../automation.md); `Billing/BillingApiTest` | ✅ |
+| FR-17 | A customer can reset a forgotten password with an expiring link. The answer is the same whether the address exists or not. | S | OPP-15 | `Site/CustomerLoginTest` | ✅ |
+| FR-18 | A customer can download invoices and change the details for the next invoices (VAT number, PO number, address). | S | OPP-14 | `Site/AccountTest` | ✅ |
+| FR-19 | A team owner manages the seats of a team licence; a removed seat loses access. | S | OPP-13 | `Site/AccountTest`, `Panel/SeatsTest`, `Site/WatchAccessTest` | ✅ |
+
+### Renewal and expiry
+
+| ID | Requirement | Prio | Source | Checked by | Status |
+|---|---|---|---|---|---|
+| FR-20 | A yearly or team plan gets its renewal invoice 30 days before the end date. | M | OPP-10 | `Billing/BillingRunTest` | ✅ |
+| FR-21 | A running monthly plan gets one invoice each month. | M | OPP-04 | `Billing/BillingRunTest` | ✅ |
+| FR-22 | Reminders go out 14 days before and on the end date, and 7 and 21 days after the due date; one at a time, never on top of a recent invoice mail. | M | OPP-08, OPP-10 | `Billing/BillingRunTest` | ✅ |
+| FR-23 | Access stops the day after the end date, even if nobody changed the status. A team gets 14 days of grace. | M | OPP-11 | `Site/WatchAccessTest`, `Billing/BillingRunTest` | ✅ |
+| FR-24 | A monthly plan whose invoice is unpaid after its 30-day term loses access. | M | OPP-12 | `Billing/BillingRunTest` | ✅ |
+| FR-25 | Every Friday finance gets the list of invoices 30 or more days overdue. | S | OPP-08 | `Billing/BillingApiTest`; live, see [billing.md](../billing.md) | ✅ |
+| FR-26 | A customer can stop and resume their own renewal; an open renewal invoice of a stopped plan gets a credit note. | S | OPP-10 | `Billing/BillingApiTest`, `Billing/BillingRunTest` | ✅ |
+| FR-27 | A rerun of the daily round changes nothing that was already done. | M | reliability | `Billing/BillingRunTest` | ✅ |
+
+### Support mail (with the AI component)
+
+| ID | Requirement | Prio | Source | Checked by | Status |
+|---|---|---|---|---|---|
+| FR-30 | Every mail to support@ becomes a ticket with a team, a deadline of one working day and a fixed receipt; a reply lands in its own ticket. | M | OPP-16 | `Support/TriageTest`, `Support/SupportApiTest` | ✅ |
+| FR-31 | A mail that looks like an attack is flagged: no receipt, no draft, never sent to the AI. | M | the inboxes hold phishing | `Support/TriageTest` | ✅ |
+| FR-32 | A draft answer is built from the customer's own data (open invoice, lessons); a weak match gives no suggestion. | S | OPP-07, OPP-16 | `Support/TriageTest` | ✅ |
+| FR-33 | Nothing reaches a customer until a staff member presses "Send answer". | M | human-in-the-loop | `Support/TicketPanelTest` | ✅ |
+| FR-34 | Claude Haiku picks the category: one of 9, from masked text, without tools; on any error the rules decide. | M | the AI component | `Support/TriageTest` (fake driver) | ⏳ the Claude driver is added when the API key is available |
+
+### Other
+
+| ID | Requirement | Prio | Source | Checked by | Status |
+|---|---|---|---|---|---|
+| FR-40 | The old orders, invoices, users and bank export can be imported; every import can run twice and prints what it skipped or fixed. | S | data migration | `Imports/LegacyImportTest` | ✅ |
+| FR-41 | A revenue overview and a quarterly export for the accountant. | C | OPP-09 | – | ❌ next on the list |
+| FR-42 | Automatic recurring payments (direct debit). | W | scope | – | ❌ needs a payment provider contract |
+| FR-43 | Workshop quotes and refund decisions stay with a person; a refund request is only routed to the admin. | W (automation) | OPP-25, OPP-26 | `Support/TriageTest` | ✅ |
+
+## Non-functional requirements
+
+### Reliability
+
+| ID | Requirement | Prio | Checked by | Status |
+|---|---|---|---|---|
+| NFR-01 | An event from Laravel reaches n8n even if n8n is down for a while: it is stored first (outbox) and retried. | M | `Automation/OutboxTest` | ✅ |
+| NFR-02 | Nothing fails silently: every HTTP and mail step in n8n retries 3 times, then workflow 8 alerts the admin and logs the run. | M | live, see [automation.md](../automation.md) | ✅ |
+| NFR-03 | A mail is marked as read only after Laravel accepted it; the same mail twice never makes two tickets. | M | `Support/SupportApiTest`, `Support/TriageTest` | ✅ |
+| NFR-04 | The same bank line or export uploaded twice is counted once. | M | `Payments/BankStatementTest` | ✅ |
+| NFR-05 | A nightly encrypted backup of the database and the files, and a check that proves it restores. | M | `Operations/BackupTest` | ✅ |
+
+### Security
+
+| ID | Requirement | Prio | Checked by | Status |
+|---|---|---|---|---|
+| NFR-10 | No secrets in the workflow JSON or in git: workflows only name credentials from n8n's credential store; `.env.example` holds placeholders. | M | `Automation/CredentialsTest` | ✅ |
+| NFR-11 | One API token per workflow, with only the abilities that workflow needs, at most 120 calls a minute. A replaced token stops at once. | M | `Automation/ApiTest` | ✅ |
+| NFR-12 | Passwords are stored with bcrypt. An old MD5 password works once and is then replaced. | M | `Auth/LegacyPasswordTest`, `Site/CustomerLoginTest` | ✅ |
+| NFR-13 | Logins pause after five wrong passwords; the answer never tells whether an address exists. | M | `Site/CustomerLoginTest` | ✅ |
+| NFR-14 | Staff roles decide what each person may see and change; nobody can delete invoices, payments, orders or customers. Admin and finance must use two-factor login. | M | `Panel/AccessMatrixTest`, `DataModel/PanelAccessTest`, `Site/SecurityTest` | ✅ |
+| NFR-15 | Every staff change is in the audit log. | M | `DataModel/AuditLogTest`, `Panel/UsersAndAuditTest` | ✅ |
+| NFR-16 | Customer-written text never drives an action: the AI gets no tools and only returns a label. | M | `Support/TriageTest` | ✅ |
+| NFR-17 | Video links are signed and short-lived; drafts are closed to customers. | S | `Site/WatchAccessTest` | ✅ |
+
+### Privacy (GDPR)
+
+| ID | Requirement | Prio | Checked by | Status |
+|---|---|---|---|---|
+| NFR-20 | The AI gets as little personal data as possible: e-mail addresses, links, IBANs, VAT and phone numbers are masked first. | M | `Support/TriageTest` | ✅ |
+| NFR-21 | n8n gets an event id and only the fields a workflow needs; the outbox keeps no event data; mails to finance hold counts and amounts only; successful n8n runs are not saved. | M | `Automation/ApiTest`, `Payments/BankStatementTest`; workflow settings | ✅ |
+| NFR-22 | Data is deleted on a schedule: tickets 2 years after closing, the audit log 2 years, inactive customers after 3 years (with a warning first), invoices and payments after 7 years. | M | `Operations/RetentionTest`, `Support/TicketPanelTest` | ✅ |
+| NFR-23 | A customer can download their data and ask for erasure; invoices stay for the accountant. | M | `Site/PrivacyTest` | ✅ |
+| NFR-24 | An uploaded bank file is deleted after the import (30 days if it is never imported). | M | `Payments/BankStatementTest` | ✅ |
+
+### Operability
+
+| ID | Requirement | Prio | Checked by | Status |
+|---|---|---|---|---|
+| NFR-30 | The whole environment starts from the repository (DDEV, with n8n, MinIO and Mailpit as services); nothing is installed by hand. | M | the [README](../../README.md) setup | ✅ |
+| NFR-31 | The demo runs offline: fake payment, VIES and AI drivers, and all mail to Mailpit. Tests never reach an outside service. | M | `OfflineDefaultsTest` | ✅ |
+| NFR-32 | Code quality is checked on every change: tests (Pest), style (Pint) and static analysis (Larastan) in `ddev composer ci`. | S | `ddev composer ci` | ✅ |
+| NFR-33 | A support mail is a ticket within a minute; a bank export is imported within a minute of the upload. | S | live, see [support.md](../support.md) and [payments.md](../payments.md) | ✅ |
+| NFR-34 | Staff can see the state of the automation in the panel: automation runs, bank statements, billing mails. | S | `Panel/PagesRenderTest` | ✅ |

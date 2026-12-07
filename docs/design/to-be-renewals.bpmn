@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Defs_ToBe_Renewals" targetNamespace="https://github.com/AureliaVDB/Loopcast" exporter="loopcast-docs" exporterVersion="1.0">
+  <bpmn:collaboration id="Collab_ToBe_Renewals">
+    <bpmn:documentation>To-be renewals and dunning: a daily round decided by Laravel and sent by n8n, customer actions on the account page, and a weekly list for finance. Two reminders, then a person.</bpmn:documentation>
+    <bpmn:participant id="P_customer" name="Customer" />
+    <bpmn:participant id="P_loopcasts" name="LoopCasts BV: renewals and expiry (to-be)" processRef="ToBe_Renewals" />
+    <bpmn:messageFlow id="m1" name="pays (online, or transfer via the bank import)" sourceRef="P_customer" targetRef="S_paid" />
+    <bpmn:messageFlow id="m2" name="&quot;Stop renewal&quot; (account page)" sourceRef="P_customer" targetRef="S_stop" />
+    <bpmn:messageFlow id="m3" name="renewal invoice / reminder" sourceRef="T_send" targetRef="P_customer" />
+    <bpmn:textAnnotation id="n1"><bpmn:text>Replaces 80-100 hand-written renewal mails a month.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="n1_assoc" sourceRef="T_invoices" targetRef="n1" />
+    <bpmn:textAnnotation id="n2"><bpmn:text>Access is checked against the end date; 123 ended accounts stayed active before.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="n2_assoc" sourceRef="T_expire" targetRef="n2" />
+    <bpmn:textAnnotation id="n3"><bpmn:text>Every reminder on its day (the second one went out about half the time).</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="n3_assoc" sourceRef="T_send" targetRef="n3" />
+    <bpmn:textAnnotation id="n4"><bpmn:text>Two reminders, then a person.</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="n4_assoc" sourceRef="T_follow" targetRef="n4" />
+  </bpmn:collaboration>
+  <bpmn:process id="ToBe_Renewals" isExecutable="false">
+    <bpmn:laneSet id="LS_ToBe_Renewals">
+      <bpmn:lane id="Lane_Platform" name="Platform (Laravel)">
+        <bpmn:flowNodeRef>S_paid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_extend</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_renewed</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_stop</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_credit</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_ends</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_invoices</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_reminders</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_expire</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_n8n" name="n8n">
+        <bpmn:flowNodeRef>S_daily</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_fetch</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_send</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_mark</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_done</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_friday</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_list</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Finance" name="Finance (Marieke)">
+        <bpmn:flowNodeRef>T_follow</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_followed</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="S_paid" name="Renewal invoice paid"><bpmn:outgoing>f1</bpmn:outgoing><bpmn:messageEventDefinition id="S_paid_def" /></bpmn:startEvent>
+    <bpmn:serviceTask id="T_extend" name="Extend the plan to the invoiced period"><bpmn:incoming>f1</bpmn:incoming><bpmn:outgoing>f2</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:endEvent id="E_renewed" name="Plan renewed"><bpmn:incoming>f2</bpmn:incoming></bpmn:endEvent>
+    <bpmn:startEvent id="S_stop" name="Customer stops the renewal"><bpmn:outgoing>f3</bpmn:outgoing><bpmn:messageEventDefinition id="S_stop_def" /></bpmn:startEvent>
+    <bpmn:serviceTask id="T_credit" name="Credit note for the open renewal invoice"><bpmn:incoming>f3</bpmn:incoming><bpmn:outgoing>f4</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:endEvent id="E_ends" name="Plan ends on its end date"><bpmn:incoming>f4</bpmn:incoming></bpmn:endEvent>
+    <bpmn:startEvent id="S_daily" name="Every morning 07:00"><bpmn:outgoing>f5</bpmn:outgoing><bpmn:timerEventDefinition id="S_daily_def" /></bpmn:startEvent>
+    <bpmn:serviceTask id="T_invoices" name="Renewal invoice 30 days before the end; monthly invoice on the 1st"><bpmn:incoming>f5</bpmn:incoming><bpmn:outgoing>f6</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:serviceTask id="T_reminders" name="Decide reminders: 14 and 0 days before; 7 and 21 days overdue"><bpmn:incoming>f6</bpmn:incoming><bpmn:outgoing>f7</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:serviceTask id="T_expire" name="Expire ended plans (teams: 14 days grace)"><bpmn:incoming>f7</bpmn:incoming><bpmn:outgoing>f8</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:serviceTask id="T_fetch" name="Fetch the mails that are due"><bpmn:incoming>f8</bpmn:incoming><bpmn:outgoing>f9</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:serviceTask id="T_send" name="Send each mail"><bpmn:incoming>f9</bpmn:incoming><bpmn:outgoing>f10</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:serviceTask id="T_mark" name="Mark as sent"><bpmn:incoming>f10</bpmn:incoming><bpmn:outgoing>f11</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:endEvent id="E_done" name="Round done"><bpmn:incoming>f11</bpmn:incoming></bpmn:endEvent>
+    <bpmn:startEvent id="S_friday" name="Friday 08:00"><bpmn:outgoing>f12</bpmn:outgoing><bpmn:timerEventDefinition id="S_friday_def" /></bpmn:startEvent>
+    <bpmn:serviceTask id="T_list" name="Mail finance the list 30+ days overdue"><bpmn:incoming>f12</bpmn:incoming><bpmn:outgoing>f13</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:userTask id="T_follow" name="Follow up: call, payment plan or credit note"><bpmn:incoming>f13</bpmn:incoming><bpmn:outgoing>f14</bpmn:outgoing></bpmn:userTask>
+    <bpmn:endEvent id="E_followed" name="Handled by a person"><bpmn:incoming>f14</bpmn:incoming></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="S_paid" targetRef="T_extend" />
+    <bpmn:sequenceFlow id="f2" sourceRef="T_extend" targetRef="E_renewed" />
+    <bpmn:sequenceFlow id="f3" sourceRef="S_stop" targetRef="T_credit" />
+    <bpmn:sequenceFlow id="f4" sourceRef="T_credit" targetRef="E_ends" />
+    <bpmn:sequenceFlow id="f5" sourceRef="S_daily" targetRef="T_invoices" />
+    <bpmn:sequenceFlow id="f6" sourceRef="T_invoices" targetRef="T_reminders" />
+    <bpmn:sequenceFlow id="f7" sourceRef="T_reminders" targetRef="T_expire" />
+    <bpmn:sequenceFlow id="f8" sourceRef="T_expire" targetRef="T_fetch" />
+    <bpmn:sequenceFlow id="f9" sourceRef="T_fetch" targetRef="T_send" />
+    <bpmn:sequenceFlow id="f10" sourceRef="T_send" targetRef="T_mark" />
+    <bpmn:sequenceFlow id="f11" sourceRef="T_mark" targetRef="E_done" />
+    <bpmn:sequenceFlow id="f12" sourceRef="S_friday" targetRef="T_list" />
+    <bpmn:sequenceFlow id="f13" sourceRef="T_list" targetRef="T_follow" />
+    <bpmn:sequenceFlow id="f14" sourceRef="T_follow" targetRef="E_followed" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_ToBe_Renewals">
+    <bpmndi:BPMNPlane id="Plane_ToBe_Renewals" bpmnElement="Collab_ToBe_Renewals">
+      <bpmndi:BPMNShape id="P_customer_di" bpmnElement="P_customer" isHorizontal="true"><dc:Bounds x="160" y="40" width="2320" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_loopcasts_di" bpmnElement="P_loopcasts" isHorizontal="true"><dc:Bounds x="160" y="170" width="2320" height="560" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Platform_di" bpmnElement="Lane_Platform" isHorizontal="true"><dc:Bounds x="190" y="170" width="2290" height="260" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_n8n_di" bpmnElement="Lane_n8n" isHorizontal="true"><dc:Bounds x="190" y="430" width="2290" height="150" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Finance_di" bpmnElement="Lane_Finance" isHorizontal="true"><dc:Bounds x="190" y="580" width="2290" height="150" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_paid_di" bpmnElement="S_paid"><dc:Bounds x="452" y="222" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_extend_di" bpmnElement="T_extend"><dc:Bounds x="575" y="200" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_renewed_di" bpmnElement="E_renewed"><dc:Bounds x="792" y="222" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_stop_di" bpmnElement="S_stop"><dc:Bounds x="1302" y="222" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_credit_di" bpmnElement="T_credit"><dc:Bounds x="1425" y="200" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_ends_di" bpmnElement="E_ends"><dc:Bounds x="1642" y="222" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_daily_di" bpmnElement="S_daily"><dc:Bounds x="282" y="487" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_invoices_di" bpmnElement="T_invoices"><dc:Bounds x="405" y="320" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_reminders_di" bpmnElement="T_reminders"><dc:Bounds x="575" y="320" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_expire_di" bpmnElement="T_expire"><dc:Bounds x="745" y="320" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_fetch_di" bpmnElement="T_fetch"><dc:Bounds x="915" y="465" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_send_di" bpmnElement="T_send"><dc:Bounds x="1085" y="465" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_mark_di" bpmnElement="T_mark"><dc:Bounds x="1255" y="465" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_done_di" bpmnElement="E_done"><dc:Bounds x="1472" y="487" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_friday_di" bpmnElement="S_friday"><dc:Bounds x="1812" y="487" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_list_di" bpmnElement="T_list"><dc:Bounds x="1935" y="465" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_follow_di" bpmnElement="T_follow"><dc:Bounds x="2105" y="615" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_followed_di" bpmnElement="E_followed"><dc:Bounds x="2322" y="637" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f1_di" bpmnElement="f1"><di:waypoint x="488" y="240" /><di:waypoint x="575" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f2_di" bpmnElement="f2"><di:waypoint x="705" y="240" /><di:waypoint x="792" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f3_di" bpmnElement="f3"><di:waypoint x="1338" y="240" /><di:waypoint x="1425" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f4_di" bpmnElement="f4"><di:waypoint x="1555" y="240" /><di:waypoint x="1642" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f5_di" bpmnElement="f5"><di:waypoint x="318" y="505" /><di:waypoint x="362" y="505" /><di:waypoint x="362" y="360" /><di:waypoint x="405" y="360" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f6_di" bpmnElement="f6"><di:waypoint x="535" y="360" /><di:waypoint x="575" y="360" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f7_di" bpmnElement="f7"><di:waypoint x="705" y="360" /><di:waypoint x="745" y="360" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f8_di" bpmnElement="f8"><di:waypoint x="875" y="360" /><di:waypoint x="895" y="360" /><di:waypoint x="895" y="505" /><di:waypoint x="915" y="505" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f9_di" bpmnElement="f9"><di:waypoint x="1045" y="505" /><di:waypoint x="1085" y="505" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f10_di" bpmnElement="f10"><di:waypoint x="1215" y="505" /><di:waypoint x="1255" y="505" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f11_di" bpmnElement="f11"><di:waypoint x="1385" y="505" /><di:waypoint x="1472" y="505" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f12_di" bpmnElement="f12"><di:waypoint x="1848" y="505" /><di:waypoint x="1935" y="505" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f13_di" bpmnElement="f13"><di:waypoint x="2065" y="505" /><di:waypoint x="2085" y="505" /><di:waypoint x="2085" y="655" /><di:waypoint x="2105" y="655" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f14_di" bpmnElement="f14"><di:waypoint x="2235" y="655" /><di:waypoint x="2322" y="655" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="m1_di" bpmnElement="m1"><di:waypoint x="470" y="120" /><di:waypoint x="470" y="222" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="m2_di" bpmnElement="m2"><di:waypoint x="1320" y="120" /><di:waypoint x="1320" y="222" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="m3_di" bpmnElement="m3"><di:waypoint x="1150" y="465" /><di:waypoint x="1150" y="120" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="n1_di" bpmnElement="n1"><dc:Bounds x="375" y="760" width="190" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="n1_assoc_di" bpmnElement="n1_assoc"><di:waypoint x="470" y="400" /><di:waypoint x="470" y="760" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="n2_di" bpmnElement="n2"><dc:Bounds x="715" y="840" width="190" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="n2_assoc_di" bpmnElement="n2_assoc"><di:waypoint x="810" y="400" /><di:waypoint x="810" y="840" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="n3_di" bpmnElement="n3"><dc:Bounds x="1055" y="760" width="190" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="n3_assoc_di" bpmnElement="n3_assoc"><di:waypoint x="1150" y="545" /><di:waypoint x="1150" y="760" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="n4_di" bpmnElement="n4"><dc:Bounds x="2075" y="840" width="190" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="n4_assoc_di" bpmnElement="n4_assoc"><di:waypoint x="2170" y="695" /><di:waypoint x="2170" y="840" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

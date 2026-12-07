@@ -1,5 +1,7 @@
 # Scope and expected gain
 
+> This is the scope as analysed before the build. Four things changed in the design: the AI component classifies support mail instead of order mails, the renewal timings, the bank import by upload, and which mails Laravel and n8n send. See [Changed since the analysis](../design/README.md#changed-since-the-analysis).
+
 ## 1. The process chain: order-to-cash, including renewal and expiry
 
 **From the moment a customer orders, through the invoice and the payment, to a working login, and on to the renewal, the reminder or the switch-off at the end of the subscription.**
