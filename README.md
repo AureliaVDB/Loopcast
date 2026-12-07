@@ -24,7 +24,8 @@ Everything runs locally and offline by default:
 - [Staff panel access](docs/access.md): which role may see and change what in `/admin`, and the rules every role follows
 - [Security and privacy](docs/security.md): the old security problems and what replaced them, GDPR export and erasure, the production checklist and known risks
 - [Operations runbook](docs/operations.md): scheduled jobs, backups and restore, data retention, staff two-factor login
-- [Automation (n8n)](docs/automation.md): the outbox, the API and its tokens, workflows 1 and 8, and what happens when something fails
+- [Automation (n8n)](docs/automation.md): the outbox, the API and its tokens, workflows 1, 3 and 8, and what happens when something fails
+- [Support tickets](docs/support.md): workflow 3: support mail to tickets, the phishing and prompt-injection check, drafts, human approval, the AI component, before/after figures
 
 ## Prerequisites
 
@@ -107,6 +108,7 @@ Use `http://` for now. `https://` works only after you trust DDEV's local certif
 1. Open http://loopcast.ddev.site:5678 and create the owner account. It is stored in the `n8n-data` Docker volume, not in git.
 2. Run `ddev n8n-setup`. It creates the API tokens and the webhook secret, puts them straight into n8n's encrypted credential store (nothing is printed or written to git), imports the workflows from `n8n/workflows/` and publishes them. Run it again to replace the tokens.
 3. Try it: buy a plan with the demo payment, then look in Mailpit and in `/admin` > Settings > Automation runs.
+4. Try support: `ddev artisan support:send-test --from=you@example.org --body="password pls"`; within a minute it is a ticket in `/admin` > Support > Tickets, and the receipt is in Mailpit. More in [docs/support.md](docs/support.md).
 
 How it works, and how it fails: [docs/automation.md](docs/automation.md).
 
@@ -145,10 +147,10 @@ Only the folders the imports need are mounted, and the `ADMIN` folder with the p
 
 ```bash
 ddev artisan import:all --dry-run   # everything, then roll back: shows what would happen
-ddev artisan import:all             # catalogue, customers, invoices, bank (about 4 minutes)
+ddev artisan import:all             # catalogue, customers, invoices, bank, old support mail (about 4 minutes)
 ```
 
-Or one at a time, in this order: `import:catalogue`, `import:customers`, `import:invoices`, `import:bank`. Every command:
+Or one at a time, in this order: `import:catalogue`, `import:customers`, `import:invoices`, `import:bank`, `import:support-mails`. Every command:
 - is **idempotent**: a second run changes nothing
 - runs in one transaction: an error leaves the database as it was
 - prints a report (counts, plus examples of what it fixed, skipped or wants a person to review) and writes the full list to `storage/app/private/import-reports/*.csv` (git-ignored)

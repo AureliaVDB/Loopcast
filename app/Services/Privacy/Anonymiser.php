@@ -11,6 +11,7 @@ use App\Models\DataRequest;
 use App\Models\Order;
 use App\Models\Subscription;
 use App\Models\SubscriptionSeat;
+use App\Models\Ticket;
 use App\Models\User;
 use App\Models\VideoProgress;
 use DomainException;
@@ -26,7 +27,7 @@ use Spatie\Activitylog\Models\Activity;
  *
  * Removed or replaced by "erased-..." placeholders: the login, name, e-mail, address,
  * company, VAT and PO number, team seats, viewing progress, open sessions, reset tokens,
- * staff remarks on orders, and the old values of all of these in the audit log.
+ * staff remarks on orders, support tickets (the mails themselves), and the old values of all of these in the audit log.
  *
  * Kept: invoices (with their billing snapshot) and the bank payments that settle them.
  * Belgian accounting law requires 7 years; that legal obligation (article 17(3)(b)) is
@@ -137,6 +138,11 @@ final class Anonymiser
             ])->save();
         }
 
+        // Support tickets hold the customer's own words: they go completely (messages cascade).
+        $tickets = Ticket::query()
+            ->where(fn ($query) => $query->whereIn('requester_email', $emails)->when($customer, fn ($query) => $query->orWhere('customer_id', $customer?->id)))
+            ->delete();
+
         $progress = 0;
         DB::table('password_reset_tokens')->whereIn('email', $emails)->delete();
         if ($user !== null) {
@@ -166,6 +172,6 @@ final class Anonymiser
             })
             ->update(['properties' => json_encode(['erased' => true])]);
 
-        return ['seats' => $seats->count(), 'orders' => $orderIds->count(), 'progress' => $progress, 'audit_entries' => $logged];
+        return ['seats' => $seats->count(), 'orders' => $orderIds->count(), 'progress' => $progress, 'audit_entries' => $logged, 'tickets' => (int) $tickets];
     }
 }

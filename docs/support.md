@@ -1,0 +1,154 @@
+# Support tickets (n8n workflow 3)
+
+Before: one shared Outlook mailbox with 60 to 80 mails a week, no owner and no deadline. In the old export (497 mails, 18 May to 28 June 2026):
+- 46 mails were answered twice and 65 were never answered;
+- the median time to a first answer was 8 hours, the worst 72 hours.
+
+Now every mail to `support@` becomes a ticket in `/admin` > Support > Tickets, with:
+- a team;
+- a deadline (1 working day);
+- an owner;
+- a suggested answer.
+
+Nothing reaches a customer until a person presses "Send answer".
+
+```
+ customer mails support@ ──► mailbox (Mailpit in DDEV)
+                                │
+ n8n workflow 3, every minute ──► GET  mailbox API: unread mail to support@
+                              ──► GET  the mail + its headers
+                              ──► POST /api/support/inbound   (token "support", ability tickets:ingest)
+                              ──► PUT  mailbox API: mark as read   (only after Laravel accepted it)
+                                │
+ Laravel (App\Services\Support\SupportTriage)
+   1. skip our own mail, auto-replies, and mail it has seen (Message-ID)
+   2. a reply? → into its ticket (In-Reply-To / References, or [T-000123] from the same sender)
+   3. risk check (rules)        → suspicious: no receipt, no draft, never to the AI
+   4. category (rules; AI later) → team: support / finance (invoices) / admin (refunds)
+   5. draft answer from the customer's own data (orders, invoices, lessons)
+   6. fixed receipt: "ticket T-000123, answer within 1 working day"
+                                │
+ staff in /admin ──► read, edit the draft, "Send answer"  ──► mail with Reply-To support@
+                                                              (the answer to that is a ticket again)
+```
+
+| Course concept | Where |
+|---|---|
+| time trigger (cron) | workflow 3 polls the mailbox every minute (mail has no webhook) |
+| integrations | the mailbox API (Mailpit; IMAP in production) and the Laravel API |
+| error handling | 3 retries per step; workflow 8 alerts the admin; a mail stays unread until Laravel accepted it, so it is tried again next minute; the same mail twice is a "duplicate", never a second ticket |
+| no secrets in workflows | the JSON only names the credential `LoopCasts API (support)` |
+| human in the loop | drafts are suggestions; only "Send answer" (a staff member, logged in, with 2FA for admin/finance) sends |
+| AI component | `SUPPORT_CLASSIFIER=ai` lets Claude Haiku pick the category (see below) |
+
+## Try it (DDEV)
+
+```bash
+ddev n8n-setup                                     # once: tokens + workflows (also after a pull that changed n8n/workflows/)
+ddev artisan support:send-test --from=you@example.org --subject="Login" --body="password pls"
+ddev artisan support:send-test --legacy=495 --legacy=496 --legacy=497   # the three attacks from the old inbox
+```
+
+Within a minute:
+- the tickets are in http://loopcast.ddev.site/admin/tickets;
+- the receipts are in Mailpit (http://loopcast.ddev.site:8025).
+
+To play the customer replying to an answer: `ddev artisan support:send-test --reply-to=T-000499 --body="Thanks!"`.
+`support:send-test` refuses to run in production: it sends mail in someone else's name.
+
+**The old mailbox:** `ddev artisan import:support-mails` (also part of `import:all`).
+- It imports the 497 old mails as closed tickets, and sends no mail.
+- It is idempotent (`legacy_ref`) and prints the before figures.
+
+## The risk check (`RiskScanner`)
+
+Rules, not AI. A scanner that reads instructions could be talked out of its job by the mail it checks.
+
+| Flag | Looks for | Found in the old inbox |
+|---|---|---|
+| Instructions aimed at an AI | "ignore all previous instructions", "system note to the AI", Dutch variants | #496 |
+| Login or password to another address | password/login/account + "send it to this/another address", "lost access to my mailbox" | #495 |
+| Pretends to be LoopCasts | a sender or link domain with "loopcast" in it that is not ours | #497 |
+| Payment pressure | "overdue", "legal action", "within 24h" + pay/link | #497 |
+
+A flagged ticket:
+- shows a red warning with advice;
+- gets no receipt (a spoofed sender learns nothing, and the attacker's words are never mailed back) and no draft;
+- is never sent to the AI.
+
+A flagged reply in an existing thread removes that ticket's draft.
+
+On the 497 old mails, exactly the three attacks are flagged; none of the ordinary mails is.
+
+## Sorting and drafts
+
+The keyword rules (`RuleClassifier`) are in English and Dutch, and look at the mail's own text, not the quoted history. On the old mailbox they give:
+
+| Category | Handbook | Old mailbox (rules) | Team | Draft |
+|---|---|---|---|---|
+| Password | 25% | 23% | support | link to "Forgot password"; never a password |
+| Paid, no access | 15% | 13% | support | the payment date and the login link, or the open invoice with its payment reference |
+| Invoice | 15% | 17% | finance | the latest invoice numbers and the account page; a missing PO or VAT number gets a credit note and a new invoice |
+| Video won't play | 10% | 8% | support | the firewall, ad-blocker and browser checklist |
+| Which video | 10% | 11% | support | the best-matching lesson per course (full-text search), or the search page |
+| Team seats | 5% | 7% | support | the team owner does it on the account page |
+| Cancel / refund | 5% | 5% | admin | none: Marieke decides |
+| Course request | 5% | 6% | support | thanks, passed on to Marieke |
+| Other | 10% | 9% | support | none (sales offers, workshop requests, how-to questions) |
+
+Staff can change the category.
+- The team follows, and the source becomes "staff".
+- Those corrections are the test set for the AI.
+
+Lesson suggestions are only as good as the lesson titles, which are thin today ("Course — 02"). They get useful once transcripts are searchable (Phase 2, the video pipeline). Until then a weak match gives no suggestion rather than a wrong one.
+
+## The AI component (from 2026-12-13)
+
+**Why AI here:** customers describe the same problem in many ways, in two languages ("grey box at work", "player stays black", "video laadt niet"). The rules miss the unusual ones, and those land in "other", for a person to sort.
+
+**How it is fenced in** (`AiTicketClassifier`, behind `App\Services\Ai\AiClient`):
+
+| Rule | How |
+|---|---|
+| it only picks a label | the answer must be one of the 9 categories, or the rules decide |
+| minimal personal data | `PiiMasker` replaces e-mail addresses, links, IBANs, VAT and phone numbers before sending |
+| customer text never drives actions | no tools; the mail is sent as data, and the instructions say not to follow it |
+| risky mail never goes there | flagged mail is sorted by the rules only |
+| it can fail | an error or timeout → the rules answer; the ticket is never lost |
+| a person approves | the category only routes the ticket; answers are still sent by staff |
+
+**Switching it on:** `SUPPORT_CLASSIFIER=ai`, plus `AI_DRIVER=claude` once the Claude driver is added (the key arrives 2026-12-13). Until then the fake driver answers nothing, so the rules decide. Tests and CI always use the fake.
+
+## What breaks first
+
+| Failure | What happens | Who notices |
+|---|---|---|
+| Laravel or its database is down | n8n's POST fails 3 times → workflow 8; the mail stays unread and is tried again every minute | alert mail (one per minute until it works again) |
+| the support token expired (after 1 year) | as above, "Authorization failed" | alert mail + Settings > Automation runs |
+| the mail server is down when the receipt goes | the ticket is created anyway; the receipt is skipped and logged | the ticket shows no receipt in its conversation |
+| a customer's mail client drops the threading headers | the `[T-000123]` tag in the subject still finds the ticket, if it comes from the same address | — |
+| someone else types a ticket number | they get their own ticket: the tag only counts from the original sender | — |
+| two n8n runs overlap | the second sees a duplicate (unique Message-ID) | — |
+| auto-reply ping-pong | our receipts carry `Auto-Submitted: auto-replied`; incoming auto-replies are ignored | — |
+
+## Where the customer's data goes
+
+- **Mailbox:** in DDEV, Mailpit is local and nothing leaves the machine.
+- **n8n:** passes each mail through. Successful runs are not saved (`saveDataSuccessExecution: none`); failed runs are kept 14 days for debugging.
+- **Laravel:** stores the plain text only. HTML is never stored or shown, so a mail cannot inject scripts or tracking pixels into the panel.
+- **The audit log:** records status, category, team and assignee changes, never the mail text.
+- **Retention:** tickets are deleted 2 years after closing (`privacy:prune`).
+- **GDPR:** an erasure deletes all tickets of that customer; "Download my data" includes them.
+- **The AI (later):** gets the masked text only, and no data about the customer.
+
+## Before and after (for the evaluation)
+
+| | Before (old mailbox) | After |
+|---|---|---|
+| no answer at all | 65 of 497 (13%) | 0: every mail has an owner, a deadline and an "overdue" filter |
+| answered twice | 46 of 497 (9%) | assignment shows who took it; a reply joins its ticket |
+| time to first answer | median 8 h, max 72 h; 97 over 1 working day | deadline on every ticket, overdue tickets in red |
+| sorting | by hand, in one shared box | automatic, per team |
+| typing the answer | from `support answers.docx`, which mails plain-text passwords | a filled-in draft; passwords are never mailed |
+| phishing and manipulation | read by whoever opens it, and pasted into ChatGPT | flagged before anyone reads it, never to an AI |
+| the customer knows it arrived | no | a receipt with a ticket number within a minute |

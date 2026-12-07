@@ -1,0 +1,146 @@
+{
+  "id": "lcWfSupport00003",
+  "name": "3 · Support mail → ticket",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "0b7f4a8e-1c03-4a31-9a10-000000000301",
+      "name": "Every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 300],
+      "parameters": {
+        "rule": { "interval": [{ "field": "minutes", "minutesInterval": 1 }] }
+      },
+      "notes": "Time trigger (cron). The support mailbox is polled: mail has no webhook. A customer waits at most a minute for the receipt."
+    },
+    {
+      "id": "0b7f4a8e-1c03-4a31-9a10-000000000302",
+      "name": "Find unread support mail",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [240, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "url": "http://web:8025/api/v1/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "query", "value": "to:support@loopcasts.test is:unread" },
+            { "name": "limit", "value": "25" }
+          ]
+        },
+        "options": {}
+      },
+      "notes": "Integration 1: the mailbox (Mailpit's API in DDEV; IMAP in production). At most 25 per minute, oldest work first next round."
+    },
+    {
+      "id": "0b7f4a8e-1c03-4a31-9a10-000000000303",
+      "name": "One item per mail",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [480, 300],
+      "parameters": {
+        "fieldToSplitOut": "messages",
+        "options": {}
+      },
+      "notes": "No new mail = no items = the run stops here."
+    },
+    {
+      "id": "0b7f4a8e-1c03-4a31-9a10-000000000304",
+      "name": "Read the mail",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [720, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "url": "=http://web:8025/api/v1/message/{{ $json.ID }}",
+        "options": {}
+      },
+      "notes": "Plain text only is passed on: the HTML part is never used."
+    },
+    {
+      "id": "0b7f4a8e-1c03-4a31-9a10-000000000305",
+      "name": "Read the headers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [960, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "url": "=http://web:8025/api/v1/message/{{ $('Read the mail').item.json.ID }}/headers",
+        "options": {}
+      },
+      "notes": "In-Reply-To / References put a reply in its ticket; Auto-Submitted stops mail loops with out-of-office replies."
+    },
+    {
+      "id": "0b7f4a8e-1c03-4a31-9a10-000000000306",
+      "name": "Hand over to the platform",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [1200, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "http://web/api/support/inbound",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "Accept", "value": "application/json" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => { const m = $('Read the mail').item.json; const h = name => (Object.entries($json).find(([k]) => k.toLowerCase() === name) ?? [null, []])[1][0] ?? null; return JSON.stringify({ message_id: m.MessageID, from: m.From.Address, from_name: m.From.Name || null, subject: m.Subject, text: m.Text, date: m.Date, in_reply_to: h('in-reply-to'), references: h('references'), auto_submitted: h('auto-submitted') }); })() }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": { "id": "lcApiSupport0001", "name": "LoopCasts API (support)" }
+      },
+      "notes": "Integration 2: the Laravel API, with the support token (ability: tickets:ingest only). Laravel does the risk check, sorting, draft and receipt; n8n never interprets the mail text. Sending the same mail twice is safe (Message-ID)."
+    },
+    {
+      "id": "0b7f4a8e-1c03-4a31-9a10-000000000307",
+      "name": "Mark as read",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [1440, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "PUT",
+        "url": "http://web:8025/api/v1/messages",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ IDs: [$('Read the mail').item.json.ID], Read: true }) }}",
+        "options": {}
+      },
+      "notes": "Only after the platform accepted the mail. If anything before this fails, the mail stays unread and is tried again next minute; the error workflow alerts the admin."
+    }
+  ],
+  "connections": {
+    "Every minute": { "main": [[{ "node": "Find unread support mail", "type": "main", "index": 0 }]] },
+    "Find unread support mail": { "main": [[{ "node": "One item per mail", "type": "main", "index": 0 }]] },
+    "One item per mail": { "main": [[{ "node": "Read the mail", "type": "main", "index": 0 }]] },
+    "Read the mail": { "main": [[{ "node": "Read the headers", "type": "main", "index": 0 }]] },
+    "Read the headers": { "main": [[{ "node": "Hand over to the platform", "type": "main", "index": 0 }]] },
+    "Hand over to the platform": { "main": [[{ "node": "Mark as read", "type": "main", "index": 0 }]] }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "lcWfErrorAlert01",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": true,
+    "timezone": "Europe/Brussels"
+  },
+  "pinData": {},
+  "tags": []
+}

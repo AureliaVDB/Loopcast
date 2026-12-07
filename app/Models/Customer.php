@@ -87,6 +87,12 @@ class Customer extends Model
         return $this->hasMany(CoursePurchase::class);
     }
 
+    /** @return HasMany<Ticket, $this> */
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(Ticket::class);
+    }
+
     /** E-mail is the identity: always trimmed and lower-case (the sheets had "Name@X.com "). */
     protected function email(): Attribute
     {

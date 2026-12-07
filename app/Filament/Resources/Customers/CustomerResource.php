@@ -10,6 +10,7 @@ use App\Filament\Resources\Customers\RelationManagers\CoursePurchasesRelationMan
 use App\Filament\Resources\Customers\RelationManagers\InvoicesRelationManager;
 use App\Filament\Resources\Customers\RelationManagers\OrdersRelationManager;
 use App\Filament\Resources\Customers\RelationManagers\SubscriptionsRelationManager;
+use App\Filament\Resources\Customers\RelationManagers\TicketsRelationManager;
 use App\Models\Customer;
 use App\Support\Countries;
 use BackedEnum;
@@ -136,6 +137,7 @@ class CustomerResource extends Resource
             OrdersRelationManager::class,
             InvoicesRelationManager::class,
             CoursePurchasesRelationManager::class,
+            TicketsRelationManager::class,
         ];
     }
 

@@ -8,6 +8,8 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\SubscriptionSeat;
+use App\Models\Ticket;
+use App\Models\TicketMessage;
 use App\Models\User;
 use App\Models\VideoProgress;
 
@@ -59,7 +61,29 @@ final class DataExport
             ])->toArray(),
             'viewing_progress' => VideoProgress::where('user_id', $user->id)->with('video:id,title')->get()
                 ->map(fn (VideoProgress $p) => ['video' => $p->video->title, 'position_seconds' => $p->position_seconds, 'completed_at' => $p->completed_at?->toIso8601String()])->all(),
+            'support_tickets' => $this->tickets($user->email, $customer?->id),
             'retention' => 'Invoices and the payments that settle them are kept for 7 years (Belgian accounting law), also after an account is deleted.',
         ];
+    }
+
+    /**
+     * Every ticket and its messages, internal notes included (they are about the person).
+     * Staff are shown as "LoopCasts staff", not by name.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function tickets(string $email, ?int $customerId): array
+    {
+        return Ticket::query()
+            ->where(fn ($query) => $query->where('requester_email', $email)->when($customerId, fn ($query) => $query->orWhere('customer_id', $customerId)))
+            ->with('messages')->orderBy('received_at')->get()
+            ->map(fn (Ticket $t) => [
+                'ticket' => $t->reference, 'subject' => $t->subject, 'category' => $t->category->value, 'status' => $t->status->value,
+                'received_at' => $t->received_at->toIso8601String(), 'closed_at' => $t->closed_at?->toIso8601String(),
+                'messages' => $t->messages->map(fn (TicketMessage $m) => [
+                    'type' => $m->direction->value, 'sent_at' => $m->sent_at->toIso8601String(),
+                    'from' => $m->author_id !== null ? 'LoopCasts staff' : $m->from_email, 'subject' => $m->subject, 'text' => $m->body,
+                ])->all(),
+            ])->values()->all();
     }
 }

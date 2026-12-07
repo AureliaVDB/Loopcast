@@ -6,6 +6,8 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentMatchStatus;
 use App\Enums\Role;
 use App\Enums\SubscriptionStatus;
+use App\Enums\TicketCategory;
+use App\Enums\TicketStatus;
 use App\Models\Course;
 use App\Models\Customer;
 use App\Models\Invoice;
@@ -14,9 +16,11 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\SubscriptionSeat;
+use App\Models\Ticket;
 use App\Models\User;
 use App\Models\Video;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\LegacyFixture;
@@ -174,9 +178,27 @@ it('changes nothing on a dry run', function () {
 it('writes one audit-log entry per import instead of one per row', function () {
     importAll($this->legacy)->assertSuccessful();
 
-    expect(Activity::count())->toBe(4)
+    expect(Activity::count())->toBe(5)
         ->and(Activity::where('log_name', 'import')->pluck('description')->all())
-        ->toBe(['import catalogue', 'import customers', 'import invoices', 'import bank']);
+        ->toBe(['import catalogue', 'import customers', 'import invoices', 'import bank', 'import support-mails']);
+});
+
+it('imports the old support mailbox as closed tickets, with the old answer times and the attacks flagged', function () {
+    Mail::fake();
+    importAll($this->legacy)->assertSuccessful()->expectsOutputToContain('old mailbox: answered twice or more');
+
+    $bram = Ticket::where('legacy_ref', 'support-inbox:1')->sole();
+    expect(Ticket::count())->toBe(3)
+        ->and(Ticket::where('status', '!=', TicketStatus::Closed)->exists())->toBeFalse()
+        ->and($bram->customer?->email)->toBe('bram@fixture-data.test')
+        ->and($bram->category)->toBe(TicketCategory::Password)
+        ->and($bram->legacy_answered_by)->toBe(['lotte', 'pieter'])
+        ->and($bram->first_responded_at->diffInHours($bram->received_at, true))->toEqual(30)
+        ->and(Ticket::where('legacy_ref', 'support-inbox:3')->value('risk_flags'))->toContain('impersonation');
+    Mail::assertNothingSent();   // no receipts for old mail
+
+    importAll($this->legacy)->assertSuccessful();
+    expect(Ticket::count())->toBe(3);
 });
 
 it('stops with a clear message when the legacy folder is missing', function () {

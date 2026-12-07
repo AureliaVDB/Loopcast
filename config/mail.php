@@ -115,4 +115,10 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    // Every mail we send: a reply goes to the support mailbox, and from there into a ticket.
+    'reply_to' => [
+        'address' => env('MAIL_REPLY_TO_ADDRESS', env('LOOPCAST_SUPPORT_EMAIL', 'support@loopcasts.test')),
+        'name' => env('MAIL_REPLY_TO_NAME', 'LoopCasts support'),
+    ],
+
 ];

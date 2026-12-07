@@ -10,6 +10,7 @@ use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Payments\PaymentResource;
 use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Resources\Subscriptions\SubscriptionResource;
+use App\Filament\Resources\Tickets\TicketResource;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\Customer;
 use App\Models\Invoice;
@@ -31,6 +32,7 @@ const PANEL_AREAS = [
     'users' => UserResource::class,
     'audit' => ActivityResource::class,
     'automation' => AutomationRunResource::class,
+    'support' => TicketResource::class,
 ];
 
 beforeEach(function () {

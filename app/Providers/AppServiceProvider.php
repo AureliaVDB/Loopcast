@@ -6,9 +6,14 @@ use App\Auth\LegacyPasswordUserProvider;
 use App\Events\OrderPaid;
 use App\Models\User;
 use App\Policies\ActivityPolicy;
+use App\Services\Ai\AiClient;
+use App\Services\Ai\FakeAiClient;
 use App\Services\Automation\Outbox;
 use App\Services\Payments\FakePaymentGateway;
 use App\Services\Payments\PaymentGateway;
+use App\Services\Support\AiTicketClassifier;
+use App\Services\Support\RuleClassifier;
+use App\Services\Support\TicketClassifier;
 use App\Services\Vat\CustomerVatCheck;
 use App\Services\Vat\FakeVatNumberChecker;
 use App\Services\Vat\VatNumberChecker;
@@ -46,6 +51,19 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PaymentGateway::class, fn () => match (config('loopcast.payment_driver')) {
             'fake' => new FakePaymentGateway,
             default => throw new InvalidArgumentException('PAYMENT_DRIVER: only "fake" is built so far.'),
+        });
+
+        // AI_DRIVER=fake (default, tests, CI). The Claude driver is added when the API key arrives (2026-12-13).
+        $this->app->singleton(AiClient::class, fn () => match (config('loopcast.ai_driver')) {
+            'fake' => new FakeAiClient,
+            default => throw new InvalidArgumentException('AI_DRIVER: only "fake" is built so far.'),
+        });
+
+        // SUPPORT_CLASSIFIER=rules (default) or ai (falls back to the rules on any problem)
+        $this->app->bind(TicketClassifier::class, fn (Application $app) => match (config('loopcast.support.classifier')) {
+            'rules' => $app->make(RuleClassifier::class),
+            'ai' => $app->make(AiTicketClassifier::class),
+            default => throw new InvalidArgumentException('SUPPORT_CLASSIFIER must be rules or ai.'),
         });
 
         $this->app->bind(CustomerVatCheck::class, fn (Application $app) => new CustomerVatCheck(

@@ -68,6 +68,7 @@ In `/admin` > Settings > Automation runs, the run shows as "success".
 | `GET /api/events/{uuid}` | `events:read` | workflow 1 |
 | `GET /api/courses?level=&limit=` | `courses:read` | workflow 1 |
 | `POST /api/automation-runs` | `runs:write` | workflows 1 and 8 |
+| `POST /api/support/inbound` | `tickets:ingest` | workflow 3, see [support.md](support.md) |
 
 - **One token per workflow**, with only its abilities (`AutomationTokens::WORKFLOWS`). The error workflow can only write run reports; the onboarding token cannot touch invoices.
 - **The tokens belong to the technical login `n8n@automation.loopcasts.internal`**, which has no role and no password: it can never open the panel or the website. Disable that login and every n8n token stops working.
@@ -95,10 +96,13 @@ In `/admin` > Settings > Automation runs, the run shows as "success".
 - The outbox and the run reports hold no personal data and are deleted after a year (`privacy:prune`).
 - Locally all mail goes to Mailpit; nothing leaves the machine.
 
+## Workflow 3: support mail → ticket
+
+Every minute, n8n hands unread mail to support@ to the Laravel API, which makes or updates a ticket. The flow, the risk check and the failure table are in [support.md](support.md). Its successful runs are not saved in n8n (they would hold customer mail); failed runs are, for 14 days.
+
 ## Next workflows
 
 - 2 renewals and dunning (cron)
-- 3 support triage
 - 5 bank import
 
 Each gets its own token line in `AutomationTokens::WORKFLOWS`, with only the abilities it needs, and names "8 · Error alerts" as its error workflow.

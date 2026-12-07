@@ -75,7 +75,7 @@ See what it would do without changing anything: `ddev artisan privacy:prune --dr
 | n8n execution data | 14 days (`EXECUTIONS_DATA_MAX_AGE`) | deleted by n8n |
 | Password-reset links | 60 minutes | `auth:clear-resets` |
 | Automation events and n8n run reports | 1 year (they hold no personal data) | deleted |
-| Support tickets | 2 years after closing | rule added with the ticket module |
+| Support tickets and their mails | 2 years after closing | deleted (also at once on a GDPR erasure) |
 
 Notes:
 - Imported customers count from the day of the import, so the first automatic warnings come 3 years after go-live, not on the first night.

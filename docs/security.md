@@ -41,11 +41,11 @@ Also built in: CSRF tokens on every form and on the player's progress calls, sig
 | Access and portability (art. 15, 20) | "Download my data" on the account page: a JSON file with everything about the customer, without password hashes. Each download is recorded as a GDPR request. |
 | Erasure (art. 17) | "Delete my account" (password needed) creates a request. Support gets a mail with only a link, no personal data. Admin carries it out in `/admin` > Customers > GDPR requests ("Anonymise now"); support can reject it with a reason. The customer gets a mail either way. |
 | Accountability | The GDPR requests list, with the date received, the "days open" (the legal limit is one month) and what was done. |
-| Storage limitation (art. 5(1)(e)) | `privacy:prune` runs every night: old invoices after 7 years; inactive customers after 3 years (with a warning mail 30 days ahead); audit log after 2 years; logs after 1 year; n8n run data after 14 days. The full table is in [operations.md](operations.md#data-retention-privacyprune). |
+| Storage limitation (art. 5(1)(e)) | `privacy:prune` runs every night: old invoices after 7 years; inactive customers after 3 years (with a warning mail 30 days ahead); audit log after 2 years; support tickets 2 years after closing; logs after 1 year; n8n run data after 14 days. The full table is in [operations.md](operations.md#data-retention-privacyprune). |
 
 What "Anonymise now" does (`App\Services\Privacy\Anonymiser`, one transaction):
 
-- erased: login, name, e-mail, address, company, VAT and PO number, team seats, viewing progress, sessions, reset links, staff remarks on orders
+- erased: login, name, e-mail, address, company, VAT and PO number, team seats, viewing progress, sessions, reset links, staff remarks on orders, support tickets
 - old values of those records in the audit log are replaced by `{"erased": true}`
 - active plans are cancelled, and the login is disabled with no role
 - **kept**: invoices (with their billing details) and the payments that settle them, for 7 years (Belgian accounting law, art. 17(3)(b))
@@ -55,7 +55,9 @@ Minimal data elsewhere:
 
 - the export and the account page show only the customer's own data
 - the staff mail about an erasure request contains no personal data
-- AI steps (later) get as little personal data as possible and never act on customer-written text
+- AI steps go through one interface (`App\Services\Ai\AiClient`): text in, text out, no tools. Customer text is masked first (`PiiMasker`), and mail flagged as an attack never goes there. See [support.md](support.md#the-ai-component-from-2026-12-13).
+- Support mail is stored as plain text only, and shown escaped: customer HTML is never rendered in the panel.
+- The support inbox is checked for phishing, account-takeover and prompt-injection attempts before anyone reads it ([support.md](support.md#the-risk-check-riskscanner)).
 
 ## Production checklist
 
