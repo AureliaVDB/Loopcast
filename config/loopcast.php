@@ -13,7 +13,7 @@
 return [
 
     // fake: deterministic canned output (default, tests, CI)
-    // claude: Anthropic API, needs ANTHROPIC_API_KEY (from 2026-12-13)
+    // claude: Anthropic API, needs ANTHROPIC_API_KEY
     'ai_driver' => env('AI_DRIVER', 'fake'),
     'ai' => [
         'models' => [

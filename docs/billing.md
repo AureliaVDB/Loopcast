@@ -7,7 +7,7 @@ Before (handbook):
 - About €4,000 outstanding (a guess: nobody could list it).
 - 210 monthly invoices made by hand on the first Friday of the month.
 
-Now Laravel decides every morning what is due, and n8n sends it. Nobody types a renewal mail, every reminder goes out on its day, access ends on the date it should, and finance gets a list every Friday.
+Now Laravel decides every morning what is due, and n8n sends it. Nobody types a renewal mail. Every reminder goes out on its day, access ends on the date it should, and finance gets a list every Friday.
 
 ```
  n8n workflow 2, every morning 07:00
@@ -24,7 +24,7 @@ Now Laravel decides every morning what is due, and n8n sends it. Nobody types a 
  any failure ──► workflow 8 (alert mail + "Automation runs" in the panel)
 ```
 
-## What happens when (decided with the user, 2026-12-07)
+## What happens when
 
 **Yearly and team plans**
 
@@ -37,24 +37,26 @@ Now Laravel decides every morning what is due, and n8n sends it. Nobody types a 
 | due + 7 / due + 21 | friendly reminder, then a firm one |
 | due + 30 | on finance's Friday list: a person calls, agrees a payment plan or credits the invoice |
 
-Paying (bank transfer with the reference, or "Pay online" on the account page) extends the plan to the invoiced period. Paying early costs no days; paying late gains none (the period does not move). An expired plan comes back at once.
+Those 14 extra days for a team are a grace period: time to pay before access stops.
 
-**Monthly plans**: on the 1st, one invoice for the month for every running monthly plan (a plan bought on the 10th keeps its own rhythm). The customer keeps watching while that invoice is within its 30-day term; unpaid after that, access stops. Reminders at 7 and 21 days overdue as above.
+Paying extends the plan to the invoiced period. The customer can pay by bank transfer with the reference, or with "Pay online" on the account page. Paying early costs no days, and paying late gains none, because the period does not move. An expired plan comes back at once.
 
-**Stopping**: the customer presses "Stop renewal" on the account page (or staff switch off "Renews automatically" on the subscription). Access continues until the paid end date; an open renewal invoice gets a credit note in the next round, so the books stay right and the number sequence stays gapless.
+**Monthly plans**: on the 1st, every running monthly plan gets one invoice for the month. A plan bought on the 10th keeps its own rhythm. The customer can keep watching while that invoice is within its 30-day term. If it is still unpaid after that, access stops. Reminders come at 7 and 21 days overdue, as above.
+
+**Stopping**: the customer presses "Stop renewal" on the account page, or staff switch off "Renews automatically" on the subscription. Access continues until the paid end date. An open renewal invoice gets a credit note in the next round, so the books stay right and the number sequence stays gapless.
 
 ## Why it is built like this
 
-- **Laravel decides, n8n delivers.** Invoices (gapless numbers, VAT) and access must be exact and atomic, so the rules are in tested PHP. n8n is the time trigger, the mail sender and the alarm. A rerun or retry of the round changes nothing: each step checks what was already done (and a database lock stops two rounds from making two invoices).
-- **No AI here, on purpose.** Dates and amounts follow fixed rules; a language model would only add risk. The AI component is in support triage ([support.md](support.md)).
-- **No payment link in the mails.** Mailed payment links are what phishing looks like. The mail has the bank details and the structured reference (matched automatically by the bank import), and a link to the account page, where "Pay online" is.
-- **The old register is left out of the reminders.** The old bank data is incomplete, so a reminder could go to a customer who paid. Those 221 invoices go to finance's list (marked "old register: check the bank first").
-- **One reminder at a time.** If a mail was not sent before the next one was due, only the newest goes out. No reminder comes on top of an invoice mailed in the past 7 days.
-- **Two reminders, then a person.** After 21 days nothing more is automatic: the Friday list is the human-in-the-loop step.
+- **Decision:** Laravel decides, n8n delivers. **Why:** invoices (gapless numbers, VAT) and access must be exact and atomic, so the rules are in tested PHP. n8n is the time trigger, the mail sender and the alarm. A rerun or retry of the round changes nothing: each step checks what was already done, and a database lock stops two rounds from making two invoices.
+- **Decision:** no AI here, on purpose. **Why:** dates and amounts follow fixed rules, and a language model would only add risk. The AI component is in support triage ([support.md](support.md)).
+- **Decision:** no payment link in the mails. **Why:** mailed payment links are what phishing looks like. The mail has the bank details and the structured reference, which the bank import matches automatically. It also links to the account page, where "Pay online" is.
+- **Decision:** the old register is left out of the reminders. **Why:** the old bank data is incomplete, so a reminder could go to a customer who already paid. Those 221 invoices go to finance's list instead, marked "old register: check the bank first".
+- **Decision:** one reminder at a time. If a mail was not sent before the next one was due, only the newest goes out, and no reminder comes on top of an invoice mailed in the past 7 days. **Why:** two mails about the same invoice in a few days look careless and confuse the customer.
+- **Decision:** two reminders, then a person. After 21 days nothing more is automatic; the Friday list is the human-in-the-loop step. **Why:** a third automatic mail rarely helps. A phone call, a payment plan or a credit note does, and those need a person.
 
 ## Where you see it
 
-- `/admin` > Finance > **Billing mails**: every mail the round decided on, sent or not, and why not (finance, admin and support can see it).
+- `/admin` > Finance > **Billing mails**: every mail the round decided on, sent or not, and why not. Finance, admin and support can see it.
 - `/admin` > Subscriptions: "Renews automatically", and the grace date when there is one.
 - The customer's account page: the renewal date, "Stop renewal" / "Keep renewing", and "Pay online" next to an open invoice.
 - `/admin` > Settings > Automation runs: one line per round with the counts. A morning without a line means the round did not run.
@@ -70,18 +72,18 @@ Paying (bank transfer with the reference, or "Pay online" on the account page) e
 | a bank payment has no reference | it is matched on amount and name as a suggestion; a person confirms it in `/admin` > Payments, which extends the plan | Payments review list |
 | a customer pays twice | both payments are kept on the invoice; finance refunds by hand | Payments |
 
-**Tested live (2026-12-07)** on the imported data:
+**Tested live** on the imported data:
 - 36 renewal invoices made, mailed through n8n and marked as sent.
 - 441 plans that were still active after their end date were marked expired. The handbook guessed 120 still working; the old users table shows far more.
 - The Friday list held 221 old-register invoices.
 
 ## Data and privacy
 
-- The mails hold the customer's first name, invoice number, amount and the account link; no address or VAT number.
-- The Friday list has invoice numbers, amounts and days overdue only, no names or addresses.
+- The mails hold the customer's first name, invoice number, amount and the account link. No address or VAT number.
+- The Friday list has invoice numbers, amounts and days overdue only. No names or addresses.
 - An erased customer gets no mail (the notice is marked "customer erased").
-- n8n keeps no data of successful runs (`saveDataSuccessExecution: none`); failed runs for 14 days.
-- The billing mail log is kept 2 years, pending mails never deleted (`privacy:prune`, see [operations.md](operations.md#data-retention-privacyprune)).
+- n8n keeps no data of successful runs (`saveDataSuccessExecution: none`). It keeps failed runs for 14 days.
+- The billing mail log is kept 2 years. Pending mails are never deleted (`privacy:prune`, see [operations.md](operations.md#data-retention-privacyprune)).
 
 ## Try it
 

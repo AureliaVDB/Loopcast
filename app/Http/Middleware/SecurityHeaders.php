@@ -10,8 +10,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Browser protections on every web response. Deliberately light: a full script CSP would
  * break Livewire and Filament (they use inline scripts), so the policy only closes the
  * common holes:
- * - nobody can show our pages in a frame on their site (clickjacking on "Pay" or "Delete")
- * - forms can only post to us, plugins are off, the <base> tag cannot be hijacked
+ * - no other site can show these pages in a frame on their site (clickjacking on "Pay" or "Delete")
+ * - forms can only post to this site, plugins are off, the <base> tag cannot be hijacked
  * - the browser does not guess file types, and full URLs (with tokens) are not sent to other sites
  * - camera, microphone and location are switched off
  * - over HTTPS: the browser remembers to use HTTPS only (HSTS)

@@ -11,7 +11,7 @@ namespace App\Services\Ai;
  * - nothing a model writes reaches a customer without a person approving it.
  *
  * Drivers (config loopcast.ai_driver): fake (default, tests, CI: no key, no network) and,
- * from 2026-12-13, claude.
+ * later, claude.
  */
 interface AiClient
 {

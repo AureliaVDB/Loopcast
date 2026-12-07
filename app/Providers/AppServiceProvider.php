@@ -53,7 +53,7 @@ class AppServiceProvider extends ServiceProvider
             default => throw new InvalidArgumentException('PAYMENT_DRIVER: only "fake" is built so far.'),
         });
 
-        // AI_DRIVER=fake (default, tests, CI). The Claude driver is added when the API key arrives (2026-12-13).
+        // AI_DRIVER=fake (default, tests, CI). The Claude driver is added when the API key is available.
         $this->app->singleton(AiClient::class, fn () => match (config('loopcast.ai_driver')) {
             'fake' => new FakeAiClient,
             default => throw new InvalidArgumentException('AI_DRIVER: only "fake" is built so far.'),
@@ -77,7 +77,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Models of our own find their policy by name (App\Models\X -> App\Policies\XPolicy);
+        // The app's own models find their policy by name (App\Models\X -> App\Policies\XPolicy);
         // the audit log model lives in the activitylog package, so it is registered here.
         Gate::policy(Activity::class, ActivityPolicy::class);
 

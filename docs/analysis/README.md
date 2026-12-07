@@ -6,7 +6,7 @@ Course *Automation Tools* (Thomas More), case company **LoopCasts BV**.
 
 LoopCasts (Ghent; 5 people, about 1,400 customers, 60 video courses) wants to grow to 3,000 customers without hiring more admin staff. Almost everything runs by hand: orders come in as free-text mail, the registers are Excel sheets where status is shown by cell colour, invoices are made in Word, payments are checked in the bank app, and accounts are created in phpMyAdmin.
 
-**Chosen process chain: order-to-cash, including renewal and expiry.** That runs from order to invoice, payment, login, and then renewal or switch-off. It takes the most admin time, holds the costliest mistakes and makes customers wait the longest. The reasons are in [scope.md](scope.md#1-the-process-chain-order-to-cash-including-renewal-and-expiry).
+**Decision:** I chose the order-to-cash chain, including renewal and expiry. It runs from order to invoice, payment and login, and then to renewal or switch-off. **Why:** it takes the most admin time, holds the costliest mistakes and makes customers wait the longest. The full reasons are in [scope.md](scope.md#1-the-process-chain-order-to-cash-including-renewal-and-expiry).
 
 ## Contents
 
@@ -16,7 +16,7 @@ LoopCasts (Ghent; 5 people, about 1,400 customers, 60 video courses) wants to gr
 | [as-is-order-to-cash.bpmn](as-is-order-to-cash.bpmn) / [img](img/as-is-order-to-cash.svg) | The as-is process model: order → invoice → payment → account |
 | [as-is-renewals.bpmn](as-is-renewals.bpmn) / [img](img/as-is-renewals.svg) | The as-is model for renewals and expiry |
 | [opportunity-log.md](opportunity-log.md) / [.csv](opportunity-log.csv) | Every automation candidate, scored, with a decision for each |
-| [scope.md](scope.md) | What we automate and what not, what we decided against, and the expected gain |
+| [scope.md](scope.md) | What is automated and what is not, what I decided against, and the expected gain |
 
 To edit a model: open the `.bpmn` file at [demo.bpmn.io](https://demo.bpmn.io) (drag and drop), change it, and download both the `.bpmn` and an SVG back into this folder.
 
@@ -30,5 +30,5 @@ To edit a model: open the `.bpmn` file at [demo.bpmn.io](https://demo.bpmn.io) (
 
 ## Method and sources
 
-- The handbook chapters (the "as-is" as the team describes it) were checked against the Dropbox export (Jan–Jun 2026): the orders sheet, invoice register, KBC bank export and users table. Where the two disagree, we say so ([as-is.md §3](as-is.md#handbook-against-data)).
-- The figures were computed with small one-off scripts that print only totals. No customer names, e-mail addresses or other personal data appear in these documents, and none of the company's files are stored in this repository.
+- I checked the handbook chapters (the "as-is" as the team describes it) against the Dropbox export (Jan–Jun 2026): the orders sheet, the invoice register, the KBC bank export and the users table. Where the two disagree, the docs say so ([as-is.md §3](as-is.md#handbook-against-data)).
+- The figures come from small one-off scripts that print only totals. No customer names, e-mail addresses or other personal data appear in these documents. None of the company's files are stored in this repository.

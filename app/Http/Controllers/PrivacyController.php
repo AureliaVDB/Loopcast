@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * The customer's GDPR rights, self-service:
- * - export: download everything we keep about me, right away (article 15 and 20)
+ * - export: download everything kept about me, right away (article 15 and 20)
  * - erasure: ask to delete my account; staff carry it out in /admin (article 17), because
  *   open invoices, refunds and the legal retention of invoices need a human look first.
  */

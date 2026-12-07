@@ -15,9 +15,9 @@ Laravel's scheduler runs them (`routes/console.php`). In DDEV it runs as a daemo
 | every minute | `automation:deliver` | sends events n8n has not received yet (retries, see [automation.md](automation.md)) |
 | daily 00:00 | `sanctum:prune-expired --hours=24` | removes expired API tokens |
 
-The billing round (renewals, reminders, expiry) is not in this list: n8n workflow 2 starts it every morning at 07:00 through the API. If n8n is down, run `ddev artisan billing:run` by hand; it is safe to run twice. See [billing.md](billing.md).
+The billing round (renewals, reminders, expiry) is not in this list. n8n workflow 2 starts it every morning at 07:00 through the API. If n8n is down, run `ddev artisan billing:run` by hand. It is safe to run twice. See [billing.md](billing.md).
 
-See the list and the next run times: `ddev artisan schedule:list`. A failed job writes an error to the log (`storage/logs/`). The n8n error workflow (8) will turn that into an alert.
+To see the list and the next run times: `ddev artisan schedule:list`. A failed job writes an error to the log (`storage/logs/`). The n8n error workflow (8) will turn that into an alert.
 
 ## Backups
 
@@ -61,7 +61,7 @@ Everything written since the backup is lost. Restore onto a fresh copy when you 
 5. If the code is newer than the backup: `ddev artisan migrate`.
 6. Check: log in to `/admin`, open an invoice PDF, play a video.
 
-**Tested:** 2026-12-07 on the local site. A backup of 12,522 rows was restored, and a row added after the backup was gone. Users, invoices and migrations matched, and the site worked right after. Repeat this drill before the defence, and in production every quarter.
+**Tested** on the local site. A backup of 12,522 rows was restored, and a row added after the backup was gone. Users, invoices and migrations matched, and the site worked right afterwards. Repeat this drill before the defence, and in production every quarter.
 
 ## Data retention (`privacy:prune`)
 
@@ -87,10 +87,10 @@ Notes:
 
 ## Staff two-factor login
 
-- **Admin and finance** must set it up: at the first login after the change, `/admin` sends them to the set-up page. They scan the QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, …) and store the recovery codes in the password manager.
+- **Admin and finance** must set it up. At their first login after it was switched on, `/admin` sends them to the set-up page. They scan the QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, …) and store the recovery codes in the password manager.
 - **Other staff** can turn it on under their profile (top right > Profile).
 - **Lost phone:** log in with a recovery code; each code works once. Then set up the new phone in the profile.
-- **No recovery codes left:** an admin clears the two-factor setting with `ddev artisan tinker`, but only after checking who is asking, in person or by phone:
+- **No recovery codes left:** an admin clears the two-factor setting with `ddev artisan tinker`. Only do this after checking who is asking, in person or by phone:
 
   ```php
   App\Models\User::where('email', '…')->first()->saveAppAuthenticationSecret(null);
