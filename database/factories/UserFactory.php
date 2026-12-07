@@ -33,6 +33,15 @@ class UserFactory extends Factory
         ];
     }
 
+    /** A staff member who has set up two-factor login (required for admin and finance). */
+    public function withTwoFactor(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'app_authentication_secret' => 'JBSWY3DPEHPK3PXP',   // a well-known example secret, test data only
+            'app_authentication_recovery_codes' => ['fixture-recovery-code'],
+        ]);
+    }
+
     /**
      * Indicate that the model's email address should be unverified.
      */

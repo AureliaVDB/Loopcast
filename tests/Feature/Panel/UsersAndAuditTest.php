@@ -12,7 +12,7 @@ use Spatie\Permission\Models\Role as RoleModel;
 
 beforeEach(function () {
     $this->seed(RoleSeeder::class);
-    $this->admin = User::factory()->create()->assignRole(Role::Admin->value);
+    $this->admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
     $this->actingAs($this->admin);
 });
 

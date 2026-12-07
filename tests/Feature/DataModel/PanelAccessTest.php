@@ -12,7 +12,7 @@ it('creates every platform role', function () {
 });
 
 it('lets staff into the admin panel', function (Role $role) {
-    $user = User::factory()->create()->assignRole($role->value);
+    $user = User::factory()->withTwoFactor()->create()->assignRole($role->value);   // required for admin and finance
 
     $this->actingAs($user)->get('/admin')->assertOk();
 })->with(Role::staff());

@@ -30,7 +30,7 @@ use Spatie\Activitylog\Models\Activity;
 /** Smoke test: every page of every resource renders with realistic records, for an admin. */
 it('renders every page of the staff panel', function () {
     $this->seed([RoleSeeder::class, ProductSeeder::class]);
-    $admin = User::factory()->create()->assignRole(Role::Admin->value);
+    $admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
     $this->actingAs($admin);
 
     $order = Order::factory()->create();

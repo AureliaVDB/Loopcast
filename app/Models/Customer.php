@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property ?string $postal_code
  * @property ?string $city
  * @property ?string $po_number
+ * @property ?Carbon $retention_warned_at
  * @property-read ?User $user
  */
 #[Fillable(['user_id', 'email', 'name', 'company', 'vat_number', 'vat_valid', 'vat_checked_at', 'country_code', 'street', 'postal_code', 'city', 'po_number'])]
@@ -52,6 +53,7 @@ class Customer extends Model
         return [
             'vat_valid' => 'boolean',
             'vat_checked_at' => 'datetime',
+            'retention_warned_at' => 'datetime',
         ];
     }
 

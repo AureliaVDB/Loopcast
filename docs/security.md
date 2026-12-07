@@ -1,6 +1,6 @@
 # Security and privacy
 
-What was unsafe in the old setup, what the platform does about it, and what is still open. Each measure is covered by a test (`tests/Feature/Site/SecurityTest.php`, `PrivacyTest.php`, `CustomerLoginTest.php`, `WatchAccessTest.php`, `tests/Feature/Panel/AccessMatrixTest.php`).
+What was unsafe in the old setup, what the platform does about it, and what is still open. Each measure is covered by a test (`tests/Feature/Site/SecurityTest.php`, `PrivacyTest.php`, `CustomerLoginTest.php`, `WatchAccessTest.php`, `tests/Feature/Panel/AccessMatrixTest.php`, `tests/Feature/Operations/`). How to run backups, restores and the retention job is in [operations.md](operations.md).
 
 ## Old problem → measure
 
@@ -13,6 +13,8 @@ What was unsafe in the old setup, what the platform does about it, and what is s
 | A wrong address, a wrong password and a disabled login gave different answers | All three get the same answer, so the login form does not reveal who is a customer. |
 | Expired accounts kept working (~120, some for over a year) | The end date is checked on every request (`Access::canWatch`). |
 | Shared logins; the ex-intern and freelancers still had access | One login per person with a role (least privilege, see [access.md](access.md)). A disabled login is logged out at its next click, not only at its next login. |
+| A stolen password was enough to see all customer and money data | Two-factor login (authenticator app) is required for admin and finance, and optional for other staff. The secret is encrypted in the database. |
+| Backups to a USB drive about 2 Fridays in 3, the database export often skipped, a restore never tested | Nightly encrypted backup of the database and files, thinned out to 7 daily, 4 weekly and 12 monthly. Every week a restore into a scratch database is checked automatically. A full restore was tested by hand. |
 | Passwords never rotated, not even after the 2023 laptop theft | A password reset ends every other session of that login. |
 | No record of who changed what | Audit log on every staff change. |
 | Video links could be shared forever (public Vimeo videos) | Private bucket, signed links valid for 15 minutes. |
@@ -38,6 +40,7 @@ Also built in: CSRF tokens on every form and on the player's progress calls, sig
 | Access and portability (art. 15, 20) | "Download my data" on the account page: a JSON file with everything about the customer, without password hashes. Each download is recorded as a GDPR request. |
 | Erasure (art. 17) | "Delete my account" (password needed) creates a request. Support gets a mail with only a link, no personal data. Admin carries it out in `/admin` > Customers > GDPR requests ("Anonymise now"); support can reject it with a reason. The customer gets a mail either way. |
 | Accountability | The GDPR requests list, with the date received, the "days open" (the legal limit is one month) and what was done. |
+| Storage limitation (art. 5(1)(e)) | `privacy:prune` runs every night: old invoices after 7 years; inactive customers after 3 years (with a warning mail 30 days ahead); audit log after 2 years; logs after 1 year; n8n run data after 14 days. The full table is in [operations.md](operations.md#data-retention-privacyprune). |
 
 What "Anonymise now" does (`App\Services\Privacy\Anonymiser`, one transaction):
 
@@ -62,7 +65,9 @@ Not needed on the local DDEV site, but required before going live:
 - a real mail server instead of Mailpit, with SPF and DKIM
 - rotate every credential from `paswoorden.xlsx`, the FTP password and the database password; then delete that file
 - remove the ex-intern's and freelancers' FTP and Dropbox access; switch off the old site and `members/login.php`
-- backups of the database and MinIO, and a restore test
+- `BACKUP_PASSWORD` set and stored in the password manager; `BACKUP_PATH` (or an S3 disk) on another machine; a restore drill every quarter
+- the scheduler's cron line (`php artisan schedule:run` every minute)
+- `LOG_STACK=daily` with `LOG_DAILY_DAYS=365`
 
 ## Known risks and trade-offs
 
@@ -70,4 +75,6 @@ Not needed on the local DDEV site, but required before going live:
 - **A login that never set a password** (bought, never clicked the welcome link) cannot request erasure itself: it must first set a password through "Forgot password", or mail support.
 - **Rate limits are per IP address.** Many attackers on many addresses get through slowly. That is acceptable at this size; a captcha or a WAF would be the next step.
 - **The light CSP** does not block injected scripts. Blade escaping is the main protection against XSS.
+- **Backups contain personal data** for up to 12 months, also of customers who were erased since. That is accepted (and should be in the GDPR register): the backups are encrypted, and a restore must be followed by `privacy:prune` and re-running the erasures done after the backup date (the GDPR requests list shows them).
+- **Supply chain:** `composer audit` and `npm audit` run in `composer ci` and fail on known vulnerabilities. They only know about published problems.
 - **Invoices keep a name and address for 7 years**, also after erasure. This is required by law and stated in the export and in the erasure mail.

@@ -114,7 +114,7 @@ function erasureRequest(User $user): DataRequest
 it('erases the personal data but keeps invoices and payments for the accountant', function () {
     $this->customer->update(['city' => 'Brugge']);   // leaves "Gent -> Brugge" in the audit log
     DB::table('sessions')->insert(['id' => 'sess-1', 'user_id' => $this->user->id, 'payload' => '', 'last_activity' => time()]);
-    $admin = User::factory()->create()->assignRole(Role::Admin->value);
+    $admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
     $request = erasureRequest($this->user);
 
     app(Anonymiser::class)->erase($request, $admin, 'Asked by mail too');
@@ -149,7 +149,7 @@ it('erases the personal data but keeps invoices and payments for the accountant'
 });
 
 it('refuses to erase a staff login or a request that is already handled', function () {
-    $admin = User::factory()->create()->assignRole(Role::Admin->value);
+    $admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
     $staffRequest = erasureRequest(User::factory()->create()->assignRole(Role::Support->value));
     $done = DataRequest::create(['user_id' => $this->user->id, 'type' => DataRequestType::Erasure, 'status' => DataRequestStatus::Rejected]);
 
@@ -163,7 +163,7 @@ it('refuses to erase a staff login or a request that is already handled', functi
 it('lets only admin erase; support can reject with a reason the customer receives', function () {
     $request = erasureRequest($this->user);
     $support = User::factory()->create()->assignRole(Role::Support->value);
-    $admin = User::factory()->create()->assignRole(Role::Admin->value);
+    $admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
 
     $this->actingAs($support);
     Livewire::test(ViewDataRequest::class, ['record' => $request->getRouteKey()])

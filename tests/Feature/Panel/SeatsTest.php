@@ -70,7 +70,7 @@ it('lets support add a seat from the licence page, and shows the limit when it i
 });
 
 it('does not let finance change seats', function () {
-    $this->actingAs(User::factory()->create()->assignRole(Role::Finance->value));
+    $this->actingAs(User::factory()->withTwoFactor()->create()->assignRole(Role::Finance->value));
 
     Livewire::test(SeatsRelationManager::class, ['ownerRecord' => $this->licence, 'pageClass' => EditSubscription::class])
         ->assertTableActionHidden('addSeat');

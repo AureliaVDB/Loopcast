@@ -36,6 +36,9 @@ services:
       - N8N_VERSION_NOTIFICATIONS_ENABLED=false
       # Workflows must use the credential store, not $env, for anything secret.
       - N8N_BLOCK_ENV_ACCESS_IN_NODE=true
+      # n8n stores the data of every run (payloads included): keep it 14 days at most.
+      - EXECUTIONS_DATA_PRUNE=true
+      - EXECUTIONS_DATA_MAX_AGE=336
     volumes:
       - n8n-data:/home/node/.n8n
       # Exported workflow JSON, versioned in git (see `ddev n8n-export`).

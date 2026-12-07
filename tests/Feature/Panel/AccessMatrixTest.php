@@ -37,7 +37,7 @@ beforeEach(function () {
 
 function staff(Role $role): User
 {
-    return User::factory()->create()->assignRole($role->value);
+    return User::factory()->withTwoFactor()->create()->assignRole($role->value);
 }
 
 it('shows each role exactly the parts of the panel in the access matrix', function (Role $role) {

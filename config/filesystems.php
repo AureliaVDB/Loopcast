@@ -47,6 +47,15 @@ return [
             'report' => false,
         ],
 
+        // Backups (backup:run). Locally a folder outside the app's own disks; in production point
+        // BACKUP_PATH at another machine, or swap this for an S3 disk at another provider.
+        'backups' => [
+            'driver' => 'local',
+            'root' => env('BACKUP_PATH', storage_path('backups')),
+            'throw' => true,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

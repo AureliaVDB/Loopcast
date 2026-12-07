@@ -58,9 +58,14 @@
         ],
         "lint": "pint --test",
         "analyse": "phpstan analyse --memory-limit=1G",
+        "audit-deps": [
+            "@composer audit --locked --no-interaction",
+            "npm audit --omit=dev --audit-level=high"
+        ],
         "ci": [
             "@lint",
             "@analyse",
+            "@audit-deps",
             "@test"
         ],
         "post-autoload-dump": [

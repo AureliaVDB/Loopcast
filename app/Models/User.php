@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\Role;
 use App\Models\Concerns\Audited;
 use Database\Factories\UserFactory;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasName;
 use Filament\Panel;
@@ -16,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use SensitiveParameter;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -24,10 +27,12 @@ use Spatie\Permission\Traits\HasRoles;
  *
  * @property ?Carbon $last_login_at
  * @property ?Carbon $disabled_at
+ * @property ?string $app_authentication_secret
+ * @property ?array<string> $app_authentication_recovery_codes
  */
 #[Fillable(['name', 'email', 'password', 'legacy_password_md5', 'last_login_at', 'disabled_at'])]
-#[Hidden(['password', 'legacy_password_md5', 'remember_token'])]
-class User extends Authenticatable implements FilamentUser, HasName
+#[Hidden(['password', 'legacy_password_md5', 'remember_token', 'app_authentication_secret', 'app_authentication_recovery_codes'])]
+class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, HasName
 {
     /** @use HasFactory<UserFactory> */
     use Audited, HasFactory, HasRoles, Notifiable;
@@ -39,6 +44,8 @@ class User extends Authenticatable implements FilamentUser, HasName
             'last_login_at' => 'datetime',
             'disabled_at' => 'datetime',
             'password' => 'hashed',
+            'app_authentication_secret' => 'encrypted',
+            'app_authentication_recovery_codes' => 'encrypted:array',
         ];
     }
 
@@ -66,5 +73,35 @@ class User extends Authenticatable implements FilamentUser, HasName
     public function getFilamentName(): string
     {
         return $this->name ?? $this->email;
+    }
+
+    // Two-factor login (Filament app authentication). Saved quietly: the secret never goes to the audit log.
+
+    public function getAppAuthenticationSecret(): ?string
+    {
+        return $this->app_authentication_secret;
+    }
+
+    public function saveAppAuthenticationSecret(#[SensitiveParameter] ?string $secret): void
+    {
+        $this->forceFill(['app_authentication_secret' => $secret])->saveQuietly();
+        activity('security')->performedOn($this)->causedBy($this)->log($secret === null ? 'two-factor login turned off' : 'two-factor login turned on');
+    }
+
+    public function getAppAuthenticationHolderName(): string
+    {
+        return $this->email;
+    }
+
+    /** @return ?array<string> */
+    public function getAppAuthenticationRecoveryCodes(): ?array
+    {
+        return $this->app_authentication_recovery_codes;
+    }
+
+    /** @param  ?array<string>  $codes */
+    public function saveAppAuthenticationRecoveryCodes(#[SensitiveParameter] ?array $codes): void
+    {
+        $this->forceFill(['app_authentication_recovery_codes' => $codes])->saveQuietly();
     }
 }

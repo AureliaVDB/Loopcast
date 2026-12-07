@@ -18,7 +18,7 @@ use Livewire\Livewire;
 beforeEach(function () {
     Storage::fake('local');
     $this->seed([RoleSeeder::class, ProductSeeder::class]);
-    $this->finance = User::factory()->create()->assignRole(Role::Finance->value);
+    $this->finance = User::factory()->withTwoFactor()->create()->assignRole(Role::Finance->value);
     $this->support = User::factory()->create()->assignRole(Role::Support->value);
 });
 
