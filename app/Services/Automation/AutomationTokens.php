@@ -24,6 +24,7 @@ final class AutomationTokens
         'billing' => ['billing:run', 'notices:read', 'notices:write', 'billing:read', 'runs:write'],   // workflow 2
         'support' => ['tickets:ingest'],                                  // workflow 3
         'bank' => ['bank:import', 'runs:write'],                         // workflow 5
+        'monitoring' => ['health:read'],                                  // workflow 7
         'errors' => ['runs:write'],                                       // workflow 8
     ];
 

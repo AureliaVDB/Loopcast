@@ -1,0 +1,4 @@
+{!! $body !!}
+
+--
+LoopCasts monitoring

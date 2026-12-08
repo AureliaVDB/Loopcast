@@ -80,6 +80,7 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 | NFR-03 | A mail is marked as read only after Laravel accepted it; the same mail twice never makes two tickets. | M | `Support/SupportApiTest`, `Support/TriageTest` | ✅ |
 | NFR-04 | The same bank line or export uploaded twice is counted once. | M | `Payments/BankStatementTest` | ✅ |
 | NFR-05 | A nightly encrypted backup of the database and the files, and a check that proves it restores. | M | `Operations/BackupTest` | ✅ |
+| NFR-06 | Every 5 minutes the platform's parts are checked (database, storage, video storage, scheduler, backup age, events to n8n), and Laravel checks n8n. The admin gets one mail when something is down for two checks in a row, and one when it is back. | S | `Operations/MonitoringTest`, live (MinIO stopped and started) | ✅ |
 
 ### Security
 

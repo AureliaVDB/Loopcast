@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Monitoring\HealthCheck;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -19,3 +20,8 @@ Schedule::command('auth:clear-resets')->daily();   // expired password-reset lin
 Schedule::command('automation:deliver')->everyMinute()->withoutOverlapping();   // events n8n has not received yet
 Schedule::command('sanctum:prune-expired --hours=24')->daily();   // expired API tokens
 Schedule::command('accountant:export')->quarterlyOn(1, '06:00');   // last quarter's ZIP, ready in Finance > Revenue
+
+// Uptime monitoring (docs/operations.md): the heartbeat proves the scheduler runs; Laravel watches n8n,
+// and n8n workflow 7 watches Laravel through GET /api/health.
+Schedule::call(fn () => HealthCheck::beat())->everyMinute()->name('monitor:heartbeat');
+Schedule::command('monitor:n8n')->everyFiveMinutes()->withoutOverlapping();

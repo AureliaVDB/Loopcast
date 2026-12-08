@@ -26,7 +26,7 @@ Laravel is the source of truth. It decides and stores everything that must be co
 | integrations | the Laravel API (HTTP + token), and SMTP (Mailpit locally) |
 | error handling | retries on every HTTP and mail step (3 tries); workflow 8 as the global error workflow; the outbox retries delivery from the Laravel side |
 | no secrets in workflows | the JSON in `n8n/workflows/` only names credentials; the secrets are in n8n's encrypted credential store |
-| time trigger (cron) | workflow 2 (every morning, and Fridays) and workflow 3 (every minute); Laravel's scheduler for `automation:deliver`, see [operations.md](operations.md) |
+| time trigger (cron) | workflow 2 (every morning, and Fridays), workflow 3 (every minute) and workflow 7 (every 5 minutes); Laravel's scheduler for `automation:deliver`, see [operations.md](operations.md) |
 
 ## Set up (once per machine, and to replace the tokens)
 
@@ -76,6 +76,7 @@ The outbox is a table of events that still have to reach n8n. Laravel writes to 
 | `POST /api/billing/notices/{id}/sent` | `notices:write` | workflow 2 |
 | `GET /api/billing/overdue` | `billing:read` | workflow 2 (finance's Friday list) |
 | `POST /api/bank/imports` | `bank:import` | workflow 5, see [payments.md](payments.md) |
+| `GET /api/health` | `health:read` | workflow 7, see [operations.md](operations.md#uptime-monitoring) |
 
 - **One token per workflow**, with only its own abilities (`AutomationTokens::WORKFLOWS`). The error workflow can only write run reports. The onboarding token cannot touch invoices.
 - **The tokens belong to the technical login `n8n@automation.loopcasts.internal`.** It has no role and no password, so it can never open the panel or the website. Disable that login and every n8n token stops working.
@@ -87,10 +88,10 @@ The outbox is a table of events that still have to reach n8n. Laravel writes to 
 
 | Failure | What happens | Who notices |
 |---|---|---|
-| n8n is down | Laravel keeps the event and retries for about 5 hours; payment and access are not affected | the failed badge in the panel; the warning in the log |
+| n8n is down | Laravel keeps the event and retries for about 5 hours; payment and access are not affected | the "n8n is down" mail from Laravel (`monitor:n8n`) within 10 minutes; the failed badge in the panel |
 | a token was revoked or expired | workflow 1 fails at "Fetch event details" after 3 tries → workflow 8 | alert mail, and "Automation runs" shows the step and the error |
 | Mailpit / the mail server is down | the mail step retries 3 times, then workflow 8 | the panel run report (the alert mail may fail too) |
-| Laravel is down | n8n's calls fail → workflow 8 → its report to Laravel fails quietly, the alert mail still goes | alert mail |
+| Laravel is down | n8n's calls fail → workflow 8 → its report to Laravel fails quietly, the alert mail still goes. Workflow 7 notices within 10 minutes, also when no other workflow runs | alert mail; the "DOWN" mail |
 | the same event arrives twice | the team gets two "new order" mails; access and invoices are never doubled (Laravel is idempotent) | — |
 
 Idempotent means that handling the same event twice has the same result as handling it once.
@@ -117,8 +118,12 @@ Finance uploads a KBC export in the panel. Laravel checks and stores it, and sen
 
 Every minute, n8n hands unread mail to support@ to the Laravel API, which makes or updates a ticket. The flow, the risk check and the failure table are in [support.md](support.md). Successful runs are not saved in n8n, because they would hold customer mail. Failed runs are kept for 14 days.
 
+## Workflow 7: uptime monitoring
+
+Every 5 minutes, n8n asks `GET /api/health` how the platform's parts are doing, and mails the admin only when the state changes. Laravel checks n8n in return. The checks, decisions and what to do on an alert are in [operations.md](operations.md#uptime-monitoring). Successful runs are not saved in n8n (288 a day, all the same).
+
 ## Adding a workflow
 
-The core workflows (1, 2, 3, 5 and 8) are built. A new workflow gets its own token line in `AutomationTokens::WORKFLOWS`, with only the abilities it needs, and names "8 · Error alerts" as its error workflow.
+The core workflows (1, 2, 3, 5 and 8) and workflow 7 are built. A new workflow gets its own token line in `AutomationTokens::WORKFLOWS`, with only the abilities it needs, and names "8 · Error alerts" as its error workflow.
 
 **After `ddev n8n-setup`** the scheduler and PHP-FPM are restarted. **Why:** long-running PHP processes keep the environment they started with, and Laravel never overwrites a variable that is already set. Without the restart they would keep sending the old webhook secret, and n8n would refuse every event.

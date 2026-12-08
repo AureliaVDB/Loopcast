@@ -1,0 +1,159 @@
+{
+  "id": "lcWfMonitor00007",
+  "name": "7 · Uptime monitoring",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "7a1c0e52-5b7d-4c11-8f00-000000000701",
+      "name": "Every 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7a1c0e52-5b7d-4c11-8f00-000000000702",
+      "name": "Ask the platform",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "url": "http://web/api/health",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "lcApiMonitor0001",
+          "name": "LoopCasts API (monitoring)"
+        }
+      },
+      "notes": "GET /api/health. A 503 (a part is down) is an answer, not an error. No answer at all (web server or PHP down) goes on as 'unreachable'."
+    },
+    {
+      "id": "7a1c0e52-5b7d-4c11-8f00-000000000703",
+      "name": "Changed since the last check?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Decides whether this check needs a mail. It remembers the last state between runs in the\n// workflow's static data. That only works in the published workflow, not in a manual test run.\nconst memory = $getWorkflowStaticData('global');\nconst res = $input.first().json;\nconst body = res.body && typeof res.body === 'object' && res.body.checks ? res.body : null;\nconst status = body ? body.status : 'unreachable';          // ok | degraded | down | unreachable\nconst bad = status === 'down' || status === 'unreachable';\nconst now = $now.toFormat('dd/MM/yyyy HH:mm');\n\nmemory.failures = bad ? (memory.failures ?? 0) + 1 : 0;\nif (status !== 'ok') memory.since = memory.since ?? now;\n\n// One failed check can be a blip: only two in a row (10 minutes) count as \"down\".\nlet want = memory.notified ?? null;\nif (bad && memory.failures >= 2) want = 'down';\nelse if (status === 'degraded') want = 'degraded';\nelse if (status === 'ok') want = null;\n\nconst details = body\n  ? Object.entries(body.checks).map(([name, c]) => `- ${name}: ${c.status} (${c.detail})`).join('\\n')\n  : `- the platform did not answer (${res.statusCode ? 'HTTP ' + res.statusCode : 'no connection'})`;\n\nconst before = memory.notified ?? null;\nmemory.notified = want;\nif (want === before) return [];\nif (want === null) {\n  const since = memory.since;\n  memory.since = null;\n  return [{ json: { subject: 'LoopCasts platform: back to normal', text: `Every check is ok again (problem since ${since}).\\n\\n${details}` } }];\n}\nif (want === 'down') {\n  return [{ json: { subject: 'LoopCasts platform is DOWN', text: `Since ${memory.since} (${memory.failures} checks in a row).\\n\\n${details}\\n\\nWhat to do: open docs/operations.md, \"Uptime monitoring\".\\nYou get one more mail when it is back.` } }];\n}\nreturn [{ json: { subject: 'LoopCasts platform: something needs a look', text: `The platform works, but:\\n\\n${details}\\n\\nNo more mails about this until it changes.` } }];\n"
+      },
+      "notes": "Mails only when the state changes: down (after 2 failed checks in a row), something needs a look, back to normal. Never a mail every 5 minutes."
+    },
+    {
+      "id": "7a1c0e52-5b7d-4c11-8f00-000000000704",
+      "name": "Mail the admin",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "fromEmail": "monitoring@loopcasts.test",
+        "toEmail": "admin@loopcasts.test",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}\n\nWhen: {{ $now.toFormat('dd/MM/yyyy HH:mm') }}\nRun the same checks by hand: ddev artisan monitor:check",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "lcMailpitSmtp001",
+          "name": "Mailpit SMTP"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 5 minutes": {
+      "main": [
+        [
+          {
+            "node": "Ask the platform",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the platform": {
+      "main": [
+        [
+          {
+            "node": "Changed since the last check?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Changed since the last check?": {
+      "main": [
+        [
+          {
+            "node": "Mail the admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "lcWfErrorAlert01",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "timezone": "Europe/Brussels"
+  },
+  "pinData": {},
+  "tags": []
+}
