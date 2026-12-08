@@ -18,3 +18,4 @@ Schedule::command('privacy:prune')->dailyAt('03:00')->withoutOverlapping();
 Schedule::command('auth:clear-resets')->daily();   // expired password-reset links
 Schedule::command('automation:deliver')->everyMinute()->withoutOverlapping();   // events n8n has not received yet
 Schedule::command('sanctum:prune-expired --hours=24')->daily();   // expired API tokens
+Schedule::command('accountant:export')->quarterlyOn(1, '06:00');   // last quarter's ZIP, ready in Finance > Revenue

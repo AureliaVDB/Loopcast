@@ -10,7 +10,7 @@ How the to-be process ([design](design/README.md)) scores on time, cost, reliabi
 
 | | Before | After |
 |---|---|---|
-| Manual work in the order-to-cash chain | ≈ 14 h a week (≈ 23 h at the handbook's volume) | ≈ 1.7 h a week **[A]** |
+| Manual work in the order-to-cash chain | ≈ 14 h a week (≈ 23 h at the handbook's volume) | ≈ 1.4 h a week **[A]** |
 | Invoice numbers used twice / missing | 2 / 3 in the old register | 0 / 0 (36 platform invoices; also tested with parallel requests) |
 | Bank payments that could be matched without a person | 21% (309 of 1,450 in the old export) | every new invoice carries a structured reference; a payment that uses it is matched by itself |
 | Waiting for a login after paying | up to a week | a new order: at once (paid online); a renewal paid by transfer: the day finance uploads the bank export (median 0 days in the test runs) |
@@ -19,9 +19,10 @@ How the to-be process ([design](design/README.md)) scores on time, cost, reliabi
 | Support mail never answered | 65 of 497 (13%) | each mail is a ticket with an owner, a deadline and an "overdue" filter |
 | Attack mails read by whoever opened them | 3 in the old mailbox | flagged before anyone reads them, never sent to the AI (3 of 3) |
 | Failed automation steps nobody notices | – (no automation) | 0 silent failures: every failure is retried, then reported by workflow 8 |
+| Revenue for a quarter | summed by hand from the green rows; two people got different totals | one page, the same figure every time; the accountant's ZIP is ready on the first day of the quarter |
 | Running cost of the AI component | – | well under €1 a month |
 
-Of the 36 functional requirements, 32 are met, 1 waits for the API key (the Claude driver is built; its live run is not done yet), and 3 are not built (the accountant export, a real payment provider, and direct debit, which was a "won't"). All 23 non-functional requirements are met. See [requirements.md](design/requirements.md).
+Of the 36 functional requirements, 33 are met, 1 waits for the API key (the Claude driver is built; its live run is not done yet), and 2 are not built (a real payment provider, and direct debit, which was a "won't"). All 23 non-functional requirements are met. See [requirements.md](design/requirements.md).
 
 ## Time saved
 
@@ -36,13 +37,13 @@ The "before" hours come from the analysis ([scope.md §5](analysis/scope.md#5-ex
 | Account creation (OPP-06) | 1.6 | 0 | access starts when the order is paid |
 | "Paid, where is my login?" (OPP-07) | 0.9 | 0.2 | logins are immediate; a draft with the payment reference for the rest **[A]** |
 | Invoice reminders (OPP-08) | 0.7 | 0.1 | two automatic reminders; the Friday list for the rest |
-| Revenue and accountant (OPP-09) | 0.3 | 0.3 | **not built**: no gain yet |
+| Revenue and accountant (OPP-09) | 0.3 | 0 | the revenue page; the ZIP is made on the first day of each quarter, and sending it takes a few minutes a quarter |
 | Renewal mails (OPP-10) | 1.9 | 0.1 | made and mailed by the daily round; exceptions only |
 | Team seats, invoice copies, VAT/PO (OPP-13/14) | 1.2 | 0.35 | self-service on the account page **[A]** |
-| **Total** | **≈ 14** | **≈ 1.7** | **≈ 12.3 h a week saved** |
+| **Total** | **≈ 14** | **≈ 1.4** | **≈ 12.6 h a week saved** |
 
-- The total is a little lower than the analysis expected (12.6 h), because the accountant export was not built.
-- Over 46 working weeks this is about **560 hours a year**. At the handbook's volume (35 orders a week) the same steps take ≈ 23 h now and ≈ 1.8 h after.
+- The total matches what the analysis expected (12.6 h).
+- Over 46 working weeks this is about **580 hours a year**. At the handbook's volume (35 orders a week) the same steps take ≈ 23 h now and ≈ 1.5 h after.
 - At 3,000 customers the manual chain would take about 30 h a week. With the platform it stays at about 3–4 h, without hiring more admin staff. That was the company's goal.
 
 **Payment matching, measured.** In the old export only 21% of the payments could be matched by rule, because the old invoices had no structured reference and most transfers said only "loopcasts". The demo bank export in the test run was built to include hard cases: 5 of 11 payments were matched by themselves, 4 became suggestions and 2 stayed unlinked. The real share depends on how many customers copy the reference from the invoice. That is the first figure to re-measure after a month (**[A]**: about 85%).
@@ -72,7 +73,7 @@ What it saves, apart from hours:
 
 **What makes it reliable:**
 - Everything that must be exact runs in Laravel, inside database transactions: invoice numbers, VAT, payments, access.
-- 393 automated tests run on every change (`ddev composer ci`). They include parallel invoice numbering, running every import and round twice, and the failure paths.
+- 400 automated tests run on every change (`ddev composer ci`). They include parallel invoice numbering, running every import and round twice, and the failure paths.
 - Every step can run twice without harm: an invoice per order, a ticket per mail (Message-ID), a bank line once, a reminder once.
 - Events to n8n are stored first and retried for about 5 hours (the outbox). Each n8n step retries 3 times, then workflow 8 alerts the admin and logs the run in the panel.
 
@@ -131,9 +132,9 @@ Where the customer's data goes:
 ## What I would do with two more weeks
 
 1. Run the Claude driver live once the API key is available: `support:compare-ai` on the old mailbox first, then check its labels against the corrections staff make in the panel.
-2. Build the accountant export and the revenue overview (OPP-09): the data is there, only the export is missing.
-3. Add uptime monitoring (workflow 7): the main reliability gap.
-4. Connect a real payment provider (Mollie, test mode first): the checkout already talks to a `PaymentGateway` interface.
+2. Add uptime monitoring (workflow 7): the main reliability gap.
+3. Connect a real payment provider (Mollie, test mode first): the checkout already talks to a `PaymentGateway` interface.
+4. Ask the accountant to check one quarterly ZIP, and adjust the columns to what her software imports.
 5. Re-measure after a month of real use: the share of payments matched by themselves, the hours with Lotte and Marieke, and the time from payment to access.
 
 ## Re-measuring
