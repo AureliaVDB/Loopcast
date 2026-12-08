@@ -79,6 +79,6 @@ Not needed on the local DDEV site, but required before going live:
 - **A login that never set a password** (bought, never clicked the welcome link) cannot request erasure itself. It must first set a password through "Forgot password", or mail support.
 - **Rate limits are per IP address.** Many attackers on many addresses get through slowly. **Decision:** acceptable for now. **Why:** the risk is small at this size; a captcha or a WAF would be the next step.
 - **The light CSP** does not block injected scripts. Blade escaping is the main protection against XSS.
-- **Backups contain personal data** for up to 12 months, also of customers who were erased since. **Decision:** accepted (and it should be in the GDPR register). **Why:** the backups are encrypted, and a restore must be followed by `privacy:prune` and re-running the erasures done after the backup date (the GDPR requests list shows them).
+- **Backups contain personal data** for up to 12 months, also of customers who were erased since. **Decision:** accepted, and recorded in the [GDPR register](gdpr-register.md#10-backups). **Why:** the backups are encrypted, and a restore must be followed by `privacy:prune` and re-running the erasures done after the backup date (the GDPR requests list shows them).
 - **Supply chain:** `composer audit` and `npm audit` run in `composer ci` and fail on known vulnerabilities. They only know about published problems.
 - **Invoices keep a name and address for 7 years**, also after erasure. This is required by law and stated in the export and in the erasure mail.

@@ -129,7 +129,7 @@ Where the customer's data goes:
 | backups | everything, encrypted | up to 12 months |
 
 - Customers can download their data and ask for erasure from the account page. Invoices stay for the accountant, as the law requires, and the erasure mail says so.
-- Before going live, three things are still needed: a GDPR register, a processing agreement with the AI provider, and one with the server host.
+- The [GDPR register](gdpr-register.md) lists every processing activity, its legal basis, how long the data is kept and who else gets it. Before going live, it still needs processing agreements (server host, mail provider, backup storage, AI provider) and a privacy notice on the website.
 
 ## What I would do with two more weeks
 
