@@ -37,6 +37,12 @@ class InvoicePolicy extends StaffPolicy
         return $this->canManage($user) && $order->legacy_ref === null && ! $order->invoices()->exists();
     }
 
+    /** The revenue page and the accountant export: totals and every invoice of a quarter, so finance and admin only. */
+    public function export(User $user): bool
+    {
+        return $this->canManage($user);
+    }
+
     public function credit(User $user, Invoice $invoice): bool
     {
         return $this->canManage($user) && $invoice->type === InvoiceType::Invoice && $invoice->status !== InvoiceStatus::Credited;

@@ -14,6 +14,7 @@ Laravel's scheduler runs them (`routes/console.php`). In DDEV it runs as a daemo
 | daily 00:00 | `auth:clear-resets` | removes expired password-reset links |
 | every minute | `automation:deliver` | sends events n8n has not received yet (retries, see [automation.md](automation.md)) |
 | daily 00:00 | `sanctum:prune-expired --hours=24` | removes expired API tokens |
+| 1 Jan, Apr, Jul, Oct 06:00 | `accountant:export` | last quarter's ZIP for the accountant (see [invoicing.md](invoicing.md#revenue-and-the-accountant-export-opp-09)) |
 
 The billing round (renewals, reminders, expiry) is not in this list. n8n workflow 2 starts it every morning at 07:00 through the API. If n8n is down, run `ddev artisan billing:run` by hand. It is safe to run twice. See [billing.md](billing.md).
 

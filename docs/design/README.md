@@ -87,6 +87,5 @@ The analysis ([scope.md](../analysis/scope.md)) was written before the build. Fi
 
 ## Not built
 
-- **Revenue overview and the quarterly export for the accountant (OPP-09).** The data is there (invoices, payments, credit notes); the export is not. It is the first thing on the list for two more weeks.
 - **The live AI run.** The Claude driver is built and tested against a fake API; it runs for real once the API key is available. Everything else in the chain works without it.
 - Phase 2 (video pipeline, newsletter, monitoring, KPI report), as planned in the analysis.

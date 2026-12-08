@@ -12,6 +12,7 @@ How the platform issues invoices, decides the VAT and moves old passwords to bcr
 | Issuing invoices and credit notes | `app/Services/Invoicing/InvoiceIssuer.php` |
 | Payment reference | `app/Services/Invoicing/StructuredReference.php` |
 | PDF | `app/Services/Invoicing/InvoicePdf.php`, template `resources/views/pdf/invoice.blade.php` |
+| Revenue overview and the accountant export | `app/Services/Reports/RevenueReport.php`, `AccountantExport.php`, page `app/Filament/Pages/Revenue.php` |
 | Old MD5 passwords | `app/Auth/LegacyPasswordUserProvider.php` |
 
 ## VAT rules
@@ -89,6 +90,46 @@ If the order was already paid (checkout first, invoice second), the invoice is i
 - marks the invoice "credited"; nothing else on it changes
 - can be done once per invoice, and never on a credit note
 - whether money goes back to the customer is Marieke's decision, outside the platform (refunds are not automated)
+
+## Revenue and the accountant export (OPP-09)
+
+Before: revenue was found by summing the green rows by hand (two people got different totals), and the PDFs for the accountant were collected by hand.
+
+**Finance > Revenue** (admin and finance only) shows, for the quarter you pick:
+- per month: invoices, invoiced, credit notes, revenue, VAT, total incl. VAT, and the money received for those invoices
+- the split per VAT rule, for the VAT return
+- today: what is still outstanding (and overdue), and the recurring revenue per month of the active subscriptions
+- the checks: invoice numbers used twice or missing
+
+The button **Download for the accountant** makes a ZIP for that quarter:
+
+| File | What is in it |
+|---|---|
+| `invoices.csv` | every invoice and credit note dated in the quarter, old register included |
+| `payments.csv` | every payment booked in the quarter, with the invoice it settles |
+| `summary.txt` | the totals, the split per VAT rule and the checks |
+| `pdf/` | the platform's invoice PDFs (a missing one is rendered first) |
+
+The CSVs use `;` and decimal commas, so Excel in Belgium opens them as columns.
+
+```bash
+ddev artisan accountant:export            # the last finished quarter
+ddev artisan accountant:export 2026-Q1    # a given quarter
+```
+
+The same command runs by itself at 06:00 on the first day of each quarter, so last quarter's ZIP is ready in `storage/app/private/exports/accountant/`. Making it again replaces it.
+
+**Decision:** revenue counts by invoice date, and a credit note takes its invoice back out in the month of the credit note. **Why:** the VAT return works by invoice date, so the page and the accountant see the same figures.
+
+**Decision:** the platform makes the ZIP, but a person sends it. **Why:** it holds customer names and VAT numbers. Finance reads the summary first, and the ZIP goes only to the accountant.
+
+**Decision:** the number check looks at the whole series between the lowest and highest number of the quarter, not only at the invoices dated in it. **Why:** the old register sometimes dated a number in the next month. That is out of order, not missing. On the imported data the check finds exactly the known problems: 0029 and 0071 used twice, 0023 and 0088 missing in Q1, and 0241 missing in Q2.
+
+Privacy and safety:
+- The ZIP has only what the accountant needs. It contains no addresses, account numbers (IBAN) or payment messages.
+- A text cell that starts with `=`, `+`, `-` or `@` gets a `'` in front, so a customer name can never run as a formula in Excel.
+- Every export is written to the audit log (who, which quarter, how many rows).
+- The old-register PDFs were made in Word and are not in the platform. The summary says so, and `invoices.csv` marks them "made in Word".
 
 ## Old MD5 passwords
 

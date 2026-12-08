@@ -21,7 +21,7 @@ Everything runs locally and offline by default:
 - [Design](docs/design/README.md): the to-be process models (BPMN), what changed since the analysis, and the requirements with how each one is checked
 - [Evaluation](docs/evaluation.md): time saved, running cost, reliability, security and privacy, measured with `report:evaluation`
 - [Data migration](docs/data-migration.md): how the old sheets, users table and bank export are imported, cleaned and checked
-- [Invoicing and VAT](docs/invoicing.md): VAT rules, VIES, gapless numbering, credit notes, invoice PDFs and old MD5 passwords
+- [Invoicing and VAT](docs/invoicing.md): VAT rules, VIES, gapless numbering, credit notes, invoice PDFs, the revenue page and the quarterly accountant export, and old MD5 passwords
 - [Customer side](docs/customer-side.md): catalogue, search, checkout and payment, who may watch what, the player, viewing progress, the account page
 - [Staff panel access](docs/access.md): which role may see and change what in `/admin`, and the rules every role follows
 - [Security and privacy](docs/security.md): the old security problems and what replaced them, GDPR export and erasure, the production checklist and known risks
