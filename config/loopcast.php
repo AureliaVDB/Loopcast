@@ -83,6 +83,16 @@ return [
         // what n8n uses to send mail (Mailpit in DDEV, reached from the n8n container)
         'smtp_host' => env('N8N_SMTP_HOST', 'web'),
         'smtp_port' => env('N8N_SMTP_PORT', 1025),
+        // Laravel checks that n8n is alive (monitor:n8n): n8n cannot report that it is down itself.
+        'health_url' => env('N8N_HEALTH_URL', 'http://n8n:5678/healthz'),
+    ],
+
+    // Uptime monitoring (docs/operations.md). n8n workflow 7 asks GET /api/health every 5 minutes;
+    // Laravel watches n8n in return. Alerts go to this address (Mailpit locally).
+    'monitoring' => [
+        'alert_to' => env('MONITOR_ALERT_TO', 'admin@loopcasts.test'),
+        'backup_max_age_hours' => 26,        // the backup runs every night at 02:00
+        'scheduler_max_age_minutes' => 5,    // the scheduler writes a heartbeat every minute
     ],
 
     // Backups (backup:run, backup:verify). The password encrypts every backup (AES-256):

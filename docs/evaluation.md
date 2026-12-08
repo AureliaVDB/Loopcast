@@ -19,10 +19,11 @@ How the to-be process ([design](design/README.md)) scores on time, cost, reliabi
 | Support mail never answered | 65 of 497 (13%) | each mail is a ticket with an owner, a deadline and an "overdue" filter |
 | Attack mails read by whoever opened them | 3 in the old mailbox | flagged before anyone reads them, never sent to the AI (3 of 3) |
 | Failed automation steps nobody notices | – (no automation) | 0 silent failures: every failure is retried, then reported by workflow 8 |
+| A part of the platform down | noticed when a customer mails | one mail to the admin within 10 minutes (workflow 7), and one when it is back |
 | Revenue for a quarter | summed by hand from the green rows; two people got different totals | one page, the same figure every time; the accountant's ZIP is ready on the first day of the quarter |
 | Running cost of the AI component | – | well under €1 a month |
 
-Of the 36 functional requirements, 33 are met, 1 waits for the API key (the Claude driver is built; its live run is not done yet), and 2 are not built (a real payment provider, and direct debit, which was a "won't"). All 23 non-functional requirements are met. See [requirements.md](design/requirements.md).
+Of the 36 functional requirements, 33 are met, 1 waits for the API key (the Claude driver is built; its live run is not done yet), and 2 are not built (a real payment provider, and direct debit, which was a "won't"). All 24 non-functional requirements are met. See [requirements.md](design/requirements.md).
 
 ## Time saved
 
@@ -73,7 +74,7 @@ What it saves, apart from hours:
 
 **What makes it reliable:**
 - Everything that must be exact runs in Laravel, inside database transactions: invoice numbers, VAT, payments, access.
-- 400 automated tests run on every change (`ddev composer ci`). They include parallel invoice numbering, running every import and round twice, and the failure paths.
+- 407 automated tests run on every change (`ddev composer ci`). They include parallel invoice numbering, running every import and round twice, and the failure paths.
 - Every step can run twice without harm: an invoice per order, a ticket per mail (Message-ID), a bank line once, a reminder once.
 - Events to n8n are stored first and retried for about 5 hours (the outbox). Each n8n step retries 3 times, then workflow 8 alerts the admin and logs the run in the panel.
 
@@ -90,9 +91,10 @@ What it saves, apart from hours:
 | the mail server is down | billing mails stay pending; receipts are skipped and logged | the alert mail (workflow 8) |
 | nobody checks the suggestions | bank payments without a reference wait; those customers wait for access | the count in finance's import mail |
 | the API tokens expire (after a year) | every workflow fails with "Authorization failed" | an alert mail every run |
-| the server itself is down | everything stops | **nobody, yet**: uptime monitoring is Phase 2 |
+| a part of the platform is down (database, storage, MinIO, the scheduler) or the newest backup is too old | depends on the part; customers notice first when the site is down | the "DOWN" mail from workflow 7 within 10 minutes |
+| the whole server is down | everything stops, both watchers included | **nobody, yet**: needs one outside check on `/up` |
 
-The last row is the main gap. A free uptime check that mails the admin would close it.
+The last row is the main gap left. Workflow 7 and `monitor:n8n` run on the same machine as the platform, so they cannot report its loss. A free outside uptime service that checks `/up` would close it.
 
 ## Security
 
@@ -109,7 +111,7 @@ The old setup's main problems, and what replaced them. Details in [security.md](
 | no record of who changed what | audit log on every staff change |
 
 What is still open:
-- No uptime monitoring (see above).
+- No outside uptime check yet: the monitoring runs on the same server (see above).
 - Rate limits are per IP address; a captcha or a firewall would be the next step.
 - The passwords sheet, the old FTP password and the ex-intern's Dropbox access are organisational. They are listed as recommendations (OPP-24), not automated.
 
@@ -132,7 +134,7 @@ Where the customer's data goes:
 ## What I would do with two more weeks
 
 1. Run the Claude driver live once the API key is available: `support:compare-ai` on the old mailbox first, then check its labels against the corrections staff make in the panel.
-2. Add uptime monitoring (workflow 7): the main reliability gap.
+2. Add an outside uptime check on `/up`, and move n8n to another machine, so a lost server is noticed too.
 3. Connect a real payment provider (Mollie, test mode first): the checkout already talks to a `PaymentGateway` interface.
 4. Ask the accountant to check one quarterly ZIP, and adjust the columns to what her software imports.
 5. Re-measure after a month of real use: the share of payments matched by themselves, the hours with Lotte and Marieke, and the time from payment to access.

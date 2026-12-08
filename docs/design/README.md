@@ -88,4 +88,4 @@ The analysis ([scope.md](../analysis/scope.md)) was written before the build. Fi
 ## Not built
 
 - **The live AI run.** The Claude driver is built and tested against a fake API; it runs for real once the API key is available. Everything else in the chain works without it.
-- Phase 2 (video pipeline, newsletter, monitoring, KPI report), as planned in the analysis.
+- Phase 2 (video pipeline, newsletter, KPI report), as planned in the analysis. Uptime monitoring (workflow 7) was built after the core was done.

@@ -14,6 +14,8 @@ Laravel's scheduler runs them (`routes/console.php`). In DDEV it runs as a daemo
 | daily 00:00 | `auth:clear-resets` | removes expired password-reset links |
 | every minute | `automation:deliver` | sends events n8n has not received yet (retries, see [automation.md](automation.md)) |
 | daily 00:00 | `sanctum:prune-expired --hours=24` | removes expired API tokens |
+| every minute | heartbeat | proves the scheduler runs (see [Uptime monitoring](#uptime-monitoring)) |
+| every 5 minutes | `monitor:n8n` | checks that n8n answers; mails the admin when it is down and when it is back |
 | 1 Jan, Apr, Jul, Oct 06:00 | `accountant:export` | last quarter's ZIP for the accountant (see [invoicing.md](invoicing.md#revenue-and-the-accountant-export-opp-09)) |
 
 The billing round (renewals, reminders, expiry) is not in this list. n8n workflow 2 starts it every morning at 07:00 through the API. If n8n is down, run `ddev artisan billing:run` by hand. It is safe to run twice. See [billing.md](billing.md).
@@ -21,6 +23,54 @@ The billing round (renewals, reminders, expiry) is not in this list. n8n workflo
 The bank import is not in the list either: it starts when finance uploads a statement (workflow 5). If n8n is down, `ddev artisan bank:import` imports every statement that waits or failed. See [payments.md](payments.md).
 
 To see the list and the next run times: `ddev artisan schedule:list`. A failed job writes an error to the log (`storage/logs/`). The n8n error workflow (8) will turn that into an alert.
+
+## Uptime monitoring
+
+Before, nobody noticed when the site was down until a customer mailed. Now two watchers check each other:
+
+```
+ n8n workflow 7 ── every 5 min ──► GET /api/health  (token "monitoring", ability health:read)
+       │                              database · storage · video storage · scheduler · backup · events to n8n
+       └─ state changed? ──► one mail to the admin
+
+ Laravel scheduler ── every 5 min ──► GET http://n8n:5678/healthz  (monitor:n8n)
+       └─ down twice in a row / back up ──► one mail to the admin
+```
+
+| Check | Fails when |
+|---|---|
+| database | Postgres does not answer (a warning above 1 second) |
+| storage | a file cannot be written and read back where the invoice PDFs live |
+| video storage | MinIO (S3) cannot be reached |
+| scheduler | no heartbeat for 5 minutes: nightly backups and clean-ups would not run |
+| backup | the newest backup is older than 26 hours, or there is none |
+| events to n8n | a warning when an event failed after every retry, or waits for more than an hour |
+
+The answer is `ok`, `degraded` (it works, but something needs a look) or `down` (HTTP 503). If the platform does not answer at all, n8n counts that as down too.
+
+The same checks:
+- in the terminal: `ddev artisan monitor:check` (exit code 1 when something is down)
+- on the dashboard in `/admin`: the "System health" block, for admin and the developer
+
+**Decision:** one mail when the state changes (down, needs a look, back to normal), never one every 5 minutes. A part only counts as down after two failed checks in a row. **Why:** an alert that arrives every 5 minutes gets filtered away, and one slow answer is not an outage. Ten minutes is short enough for a site where nobody watches at night.
+
+**Decision:** the detailed health answer needs a token; the public `GET /up` only says whether the web server answers. **Why:** the details tell how the platform is built (which storage, how old the backups are). That is useful for an attacker and nobody else.
+
+**Decision:** Laravel watches n8n, and n8n watches Laravel. **Why:** n8n cannot send a mail about itself being down. The two run in separate containers, so one is still there to report the other.
+
+**What it does not catch:** the whole server going down. Here both watchers run on the same machine. In production, add one outside check on `https://<site>/up`, for example a free uptime service that mails the admin, or run n8n on another machine.
+
+**When an alert comes:**
+
+| Mail | What to do |
+|---|---|
+| "LoopCasts platform is DOWN" | the mail lists which check failed. `ddev describe` shows which container stopped; `ddev restart` starts them all. A missing backup: `ddev artisan backup:run`. The scheduler: `ddev restart`. |
+| "something needs a look" | usually events that could not reach n8n: Settings > Automation events, then "Send again" |
+| "n8n is down" | `ddev restart`. Events wait in the outbox and go out by themselves afterwards. If the 07:00 billing round was missed: `ddev artisan billing:run`. |
+
+**Try it:** stop MinIO with `docker stop ddev-loopcast-minio`. Within about 10 minutes the "DOWN" mail is in Mailpit. Start it again with `docker start ddev-loopcast-minio`, and the "back to normal" mail follows within 5 minutes.
+
+The workflow remembers the last state in its own static data. That only works when the workflow is published, not in a manual test run in the editor.
 
 ## Backups
 
