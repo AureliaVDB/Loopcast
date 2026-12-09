@@ -130,3 +130,4 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 | NFR-32 | Code quality is checked on every change: tests (Pest), style (Pint) and static analysis (Larastan) in `ddev composer ci`. | S | `ddev composer ci` | ✅ |
 | NFR-33 | A support mail is a ticket within a minute; a bank export is imported within a minute of the upload. | S | live, see [support.md](../support.md) and [payments.md](../payments.md) | ✅ |
 | NFR-34 | Staff can see the state of the automation in the panel: automation runs, bank statements, billing mails. | S | `Panel/PagesRenderTest` | ✅ |
+| NFR-35 | One read-only page shows every n8n workflow (trigger, last seen, last report, today's counts, late or failed) and every scheduled job (last and next run). | S | `Operations/AutomationOverviewTest` | ✅ |
