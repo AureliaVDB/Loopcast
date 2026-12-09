@@ -28,6 +28,7 @@ class AutomationCredentialsCommand extends Command
         'billing' => 'lcApiBilling0001',
         'bank' => 'lcApiBank0000001',
         'support' => 'lcApiSupport0001',
+        'newsletter' => 'lcApiNewsletter1',
         'monitoring' => 'lcApiMonitor0001',
         'errors' => 'lcApiErrors00001',
         'webhook' => 'lcWebhookSecret1',

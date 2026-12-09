@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Controllers\Api\NewsletterController;
 use App\Http\Controllers\Api\SupportInboundController;
 use App\Http\Middleware\ApiGuard;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +29,9 @@ Route::middleware(['auth:sanctum', ApiGuard::class, 'throttle:api'])->group(func
 
     // Workflow 5: import an uploaded bank statement
     Route::post('/bank/imports', [BankImportController::class, 'store'])->middleware('abilities:bank:import')->name('api.bank.imports');
+
+    // Workflow 6: newsletter, one batch a minute
+    Route::post('/newsletters/send-batch', [NewsletterController::class, 'sendBatch'])->middleware('abilities:newsletter:send')->name('api.newsletters.send-batch');
 
     // Workflow 7: uptime monitoring
     Route::get('/health', [HealthController::class, 'show'])->middleware('abilities:health:read')->name('api.health');

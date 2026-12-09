@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogueController;
 use App\Http\Controllers\FakePaymentController;
+use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\PrivacyController;
 use App\Http\Controllers\ProgressController;
 use App\Http\Controllers\WatchController;
@@ -16,6 +17,16 @@ Route::get('/courses', [CatalogueController::class, 'index'])->name('courses.ind
 Route::get('/courses/{course:slug}', [CatalogueController::class, 'show'])->name('courses.show');
 Route::get('/pricing', [CatalogueController::class, 'pricing'])->name('pricing');
 Route::get('/search', [CatalogueController::class, 'search'])->name('search');
+
+// Newsletter: sign up (double opt-in), confirm, unsubscribe. The token in the link is the key: 40 random characters.
+Route::post('/newsletter', [NewsletterController::class, 'signup'])->middleware('throttle:5,1')->name('newsletter.signup');
+Route::middleware('throttle:30,1')->group(function () {
+    Route::get('/newsletter/confirm/{token}', [NewsletterController::class, 'showConfirm'])->name('newsletter.confirm');
+    Route::post('/newsletter/confirm/{token}', [NewsletterController::class, 'confirm'])->name('newsletter.confirm.store');
+    Route::get('/newsletter/unsubscribe/{token}', [NewsletterController::class, 'showUnsubscribe'])->name('newsletter.unsubscribe');
+    // no CSRF token on this one (bootstrap/app.php): the mail client's one-click button posts here
+    Route::post('/newsletter/unsubscribe/{token}', [NewsletterController::class, 'unsubscribe'])->name('newsletter.unsubscribe.store');
+});
 
 // Checkout: the form, then the payment provider (fake: signed demo pages)
 Route::get('/checkout/{product:code}', Checkout::class)->name('checkout');
@@ -41,6 +52,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/account/invoices/{invoice}/pdf', [AccountController::class, 'invoicePdf'])->name('account.invoice');
     Route::post('/account/invoices/{invoice}/pay', [AccountController::class, 'payInvoice'])->middleware('throttle:10,1')->name('account.invoice.pay');
     Route::post('/account/subscriptions/{subscription}/renewal', [AccountController::class, 'renewal'])->middleware('throttle:10,1')->name('account.renewal');
+    Route::post('/account/newsletter', [NewsletterController::class, 'account'])->middleware('throttle:10,1')->name('account.newsletter');
     Route::get('/watch/{course:slug}/{position}', [WatchController::class, 'show'])->whereNumber('position')->name('watch');
     Route::post('/watch/progress', [ProgressController::class, 'store'])->middleware('throttle:120,1')->name('progress.store');
 

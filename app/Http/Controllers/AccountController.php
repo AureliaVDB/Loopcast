@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Models\VideoProgress;
 use App\Services\Access\Access;
 use App\Services\Invoicing\InvoicePdf;
+use App\Services\Newsletter\SubscriberList;
 use App\Services\Payments\PaymentGateway;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,7 +28,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** "My account": what I can watch until when, my invoices, my details, my team seats. */
 class AccountController extends Controller
 {
-    public function show(Request $request, Access $access): View
+    public function show(Request $request, Access $access, SubscriberList $newsletter): View
     {
         /** @var User $user */
         $user = $request->user();
@@ -48,6 +49,7 @@ class AccountController extends Controller
             'continue' => VideoProgress::where('user_id', $user->id)->whereNull('completed_at')->where('position_seconds', '>', 0)
                 ->with('video.course')->latest('updated_at')->limit(3)->get()
                 ->filter(fn (VideoProgress $p) => $access->canWatch($user, $p->video->course)),
+            'newsletter' => $newsletter->isSubscribed($user),
             'erasurePending' => DataRequest::where('user_id', $user->id)->where('type', DataRequestType::Erasure)
                 ->where('status', DataRequestStatus::Open)->exists(),
         ]);

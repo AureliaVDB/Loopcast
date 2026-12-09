@@ -26,7 +26,7 @@ Laravel is the source of truth. It decides and stores everything that must be co
 | integrations | the Laravel API (HTTP + token), and SMTP (Mailpit locally) |
 | error handling | retries on every HTTP and mail step (3 tries); workflow 8 as the global error workflow; the outbox retries delivery from the Laravel side |
 | no secrets in workflows | the JSON in `n8n/workflows/` only names credentials; the secrets are in n8n's encrypted credential store |
-| time trigger (cron) | workflow 2 (every morning, and Fridays), workflow 3 (every minute) and workflow 7 (every 5 minutes); Laravel's scheduler for `automation:deliver`, see [operations.md](operations.md) |
+| time trigger (cron) | workflow 2 (every morning, and Fridays), workflows 3 and 6 (every minute) and workflow 7 (every 5 minutes); Laravel's scheduler for `automation:deliver`, see [operations.md](operations.md) |
 
 ## Set up (once per machine, and to replace the tokens)
 
@@ -69,13 +69,14 @@ The outbox is a table of events that still have to reach n8n. Laravel writes to 
 |---|---|---|
 | `GET /api/events/{uuid}` | `events:read` | workflow 1 |
 | `GET /api/courses?level=&limit=` | `courses:read` | workflow 1 |
-| `POST /api/automation-runs` | `runs:write` | workflows 1, 2, 3 and 8 |
+| `POST /api/automation-runs` | `runs:write` | workflows 1, 2, 3, 5, 6 and 8 |
 | `POST /api/support/inbound` | `tickets:ingest` | workflow 3, see [support.md](support.md) |
 | `POST /api/billing/run` | `billing:run` | workflow 2, see [billing.md](billing.md) |
 | `GET /api/billing/notices` | `notices:read` | workflow 2 |
 | `POST /api/billing/notices/{id}/sent` | `notices:write` | workflow 2 |
 | `GET /api/billing/overdue` | `billing:read` | workflow 2 (finance's Friday list) |
 | `POST /api/bank/imports` | `bank:import` | workflow 5, see [payments.md](payments.md) |
+| `POST /api/newsletters/send-batch` | `newsletter:send` | workflow 6, see [newsletter.md](newsletter.md) |
 | `GET /api/health` | `health:read` | workflow 7, see [operations.md](operations.md#uptime-monitoring) |
 
 - **One token per workflow**, with only its own abilities (`AutomationTokens::WORKFLOWS`). The error workflow can only write run reports. The onboarding token cannot touch invoices.
@@ -118,12 +119,16 @@ Finance uploads a KBC export in the panel. Laravel checks and stores it, and sen
 
 Every minute, n8n hands unread mail to support@ to the Laravel API, which makes or updates a ticket. The flow, the risk check and the failure table are in [support.md](support.md). Successful runs are not saved in n8n, because they would hold customer mail. Failed runs are kept for 14 days.
 
+## Workflow 6: newsletter
+
+Every minute, n8n asks Laravel to send the next batch of an approved newsletter (at most 90 mails). Laravel builds and sends each mail itself, with a personal one-click unsubscribe link and headers the n8n mail node cannot set. When the last batch is out, n8n mails marketing the counts and reports the run. Successful runs are not saved in n8n (most of them find nothing to send). The list, the decisions and the failure table are in [newsletter.md](newsletter.md).
+
 ## Workflow 7: uptime monitoring
 
 Every 5 minutes, n8n asks `GET /api/health` how the platform's parts are doing, and mails the admin only when the state changes. Laravel checks n8n in return. The checks, decisions and what to do on an alert are in [operations.md](operations.md#uptime-monitoring). Successful runs are not saved in n8n (288 a day, all the same).
 
 ## Adding a workflow
 
-The core workflows (1, 2, 3, 5 and 8) and workflow 7 are built. A new workflow gets its own token line in `AutomationTokens::WORKFLOWS`, with only the abilities it needs, and names "8 · Error alerts" as its error workflow.
+The core workflows (1, 2, 3, 5 and 8) and workflows 6 and 7 are built. A new workflow gets its own token line in `AutomationTokens::WORKFLOWS`, with only the abilities it needs, and names "8 · Error alerts" as its error workflow.
 
 **After `ddev n8n-setup`** the scheduler and PHP-FPM are restarted. **Why:** long-running PHP processes keep the environment they started with, and Laravel never overwrites a variable that is already set. Without the restart they would keep sending the old webhook secret, and n8n would refuse every event.

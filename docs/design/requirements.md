@@ -59,6 +59,16 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 | FR-33 | Nothing reaches a customer until a staff member presses "Send answer". | M | human-in-the-loop | `Support/TicketPanelTest` | ✅ |
 | FR-34 | Claude Haiku picks the category: one of 9, from masked text, without tools; on any error the rules decide. | M | the AI component | `Support/TriageTest`, `Ai/ClaudeAiClientTest` (fake API) | ⏳ built and tested against a fake API; the live run waits for the API key |
 
+### Newsletter (workflow 6)
+
+| ID | Requirement | Prio | Source | Checked by | Status |
+|---|---|---|---|---|---|
+| FR-47 | Marketing writes a newsletter, sends a test to themselves, and approves it with a send time; it cannot be approved without a test of the current text. | S | OPP-21 | `Newsletter/NewsletterTest` | ✅ |
+| FR-48 | The newsletter goes out one mail per person, in batches of at most 90 a minute, through n8n; marketing gets the counts when it is done. | S | OPP-21 | `Newsletter/NewsletterTest`, live, see [newsletter.md](../newsletter.md) | ✅ |
+| FR-49 | Every newsletter has a personal one-click unsubscribe link and the `List-Unsubscribe` headers. | M | OPP-21, GDPR | `Newsletter/NewsletterTest` | ✅ |
+| FR-50 | Visitors sign up with double opt-in; customers switch the newsletter on and off on the account page. | S | OPP-21, GDPR | `Newsletter/NewsletterTest` | ✅ |
+| FR-51 | The old list is imported: customers stay, the others get one confirm mail, and "unsubscribe" replies are taken off. | S | data migration | `Newsletter/NewsletterTest` | ✅ |
+
 ### Other
 
 | ID | Requirement | Prio | Source | Checked by | Status |
@@ -83,6 +93,7 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 | NFR-04 | The same bank line or export uploaded twice is counted once. | M | `Payments/BankStatementTest` | ✅ |
 | NFR-05 | A nightly encrypted backup of the database and the files, and a check that proves it restores. | M | `Operations/BackupTest` | ✅ |
 | NFR-06 | Every 5 minutes the platform's parts are checked (database, storage, video storage, scheduler, backup age, events to n8n), and Laravel checks n8n. The admin gets one mail when something is down for two checks in a row, and one when it is back. | S | `Operations/MonitoringTest`, live (MinIO stopped and started) | ✅ |
+| NFR-07 | A newsletter send can stop at any point and carry on without sending anyone a mail twice; a failed mail is tried 3 times; a mail server that refuses pauses the send. | M | `Newsletter/NewsletterTest` | ✅ |
 
 ### Security
 
@@ -108,6 +119,7 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 | NFR-23 | A customer can download their data and ask for erasure; invoices stay for the accountant. | M | `Site/PrivacyTest` | ✅ |
 | NFR-24 | An uploaded bank file is deleted after the import (30 days if it is never imported). | M | `Payments/BankStatementTest` | ✅ |
 | NFR-25 | The staff AI assistant returns masked e-mail addresses, no addresses, VAT numbers, IBANs or mail texts, and short lists only. | M | `Mcp/StaffAssistantTest` | ✅ |
+| NFR-26 | Every newsletter address has a recorded basis; an unconfirmed one is removed (7 days for a sign-up, 30 days for the old list); an unsubscribed one keeps only its hash. No open or click tracking. | M | `Newsletter/NewsletterTest` | ✅ |
 
 ### Operability
 

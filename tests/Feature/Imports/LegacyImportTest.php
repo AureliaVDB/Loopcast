@@ -178,9 +178,9 @@ it('changes nothing on a dry run', function () {
 it('writes one audit-log entry per import instead of one per row', function () {
     importAll($this->legacy)->assertSuccessful();
 
-    expect(Activity::count())->toBe(5)
+    expect(Activity::count())->toBe(6)
         ->and(Activity::where('log_name', 'import')->pluck('description')->all())
-        ->toBe(['import catalogue', 'import customers', 'import invoices', 'import bank', 'import support-mails']);
+        ->toBe(['import catalogue', 'import customers', 'import invoices', 'import bank', 'import support-mails', 'import subscribers']);
 });
 
 it('imports the old support mailbox as closed tickets, with the old answer times and the attacks flagged', function () {

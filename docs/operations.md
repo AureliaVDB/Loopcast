@@ -134,6 +134,9 @@ See what it would do without changing anything: `ddev artisan privacy:prune --dr
 | Billing mails log (which renewal or reminder went out when) | 2 years | deleted (pending ones never); with the invoice at the latest |
 | Uploaded bank files (names, account numbers) | until the import; 30 days if never imported | deleted |
 | List of bank uploads (counts only) | 1 year | deleted; the payments stay 7 years |
+| Newsletter sign-up not confirmed | 7 days after the confirm mail | address and name deleted; the hash stays ([newsletter.md](newsletter.md)) |
+| Old-list address not confirmed | 30 days after the confirm mail | address and name deleted; the hash stays |
+| Which newsletter went to whom | 1 year | deleted; the counts stay on the newsletter |
 
 Notes:
 - Imported customers count from the day of the import, so the first automatic warnings come 3 years after go-live, not on the first night.

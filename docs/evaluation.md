@@ -23,7 +23,7 @@ How the to-be process ([design](design/README.md)) scores on time, cost, reliabi
 | Revenue for a quarter | summed by hand from the green rows; two people got different totals | one page, the same figure every time; the accountant's ZIP is ready on the first day of the quarter |
 | Running cost of the AI component | – | well under €1 a month |
 
-Of the 38 functional requirements, 35 are met, 1 waits for the API key (the Claude driver is built; its live run is not done yet), and 2 are not built (a real payment provider, and direct debit, which was a "won't"). All 26 non-functional requirements are met. See [requirements.md](design/requirements.md).
+Of the 43 functional requirements, 40 are met, 1 waits for the API key (the Claude driver is built; its live run is not done yet), and 2 are not built (a real payment provider, and direct debit, which was a "won't"). All 28 non-functional requirements are met. See [requirements.md](design/requirements.md).
 
 ## Time saved
 
@@ -48,6 +48,8 @@ The "before" hours come from the analysis ([scope.md §5](analysis/scope.md#5-ex
 - At 3,000 customers the manual chain would take about 30 h a week. With the platform it stays at about 3–4 h, without hiring more admin staff. That was the company's goal.
 
 **Payment matching, measured.** In the old export only 21% of the payments could be matched by rule, because the old invoices had no structured reference and most transfers said only "loopcasts". The demo bank export in the test run was built to include hard cases: 5 of 11 payments were matched by themselves, 4 became suggestions and 2 stayed unlinked. The real share depends on how many customers copy the reference from the invoice. That is the first figure to re-measure after a month (**[A]**: about 85%).
+
+**Newsletter** (OPP-21, workflow 6) is outside the chain's total too. Before: about 3 h every Thursday for 69 BCC batches, plus unsubscribe replies by hand. After: writing stays the same; the test, the approval and reading the summary take about 10 minutes, and unsubscribes handle themselves. That is about **2.8 h a week** saved **[A]**. See [newsletter.md](newsletter.md).
 
 **Support mail** (OPP-16) is outside the chain's total, but it holds the AI component. Before: about 5.8 h a week for sorting, finding the customer and typing the answer. After: sorting, finding the customer and the first draft are done; reading, checking and sending remain, at about 2.5 h a week **[A]**. This gain grows once the Claude classifier sorts the mails the rules put in "Other".
 
@@ -127,6 +129,7 @@ Where the customer's data goes:
 | mails to finance | counts and amounts only, no names | – |
 | the AI (Anthropic) | the mail text with e-mail addresses, IBANs, VAT and phone numbers masked; nothing about the customer; never a flagged mail | per Anthropic's API terms |
 | the staff AI assistant (the staff member's AI client) | what one answer needs: names, masked e-mail, invoice and payment status, counts; never addresses, VAT numbers, IBANs or mail texts | per the AI provider's terms; each tool call is in the audit log |
+| newsletter list | e-mail, first name, the basis for each address; one mail per person, no tracking | while subscribed; unconfirmed 7 or 30 days; unsubscribed: only a hash |
 | bank files | names and account numbers | deleted after the import |
 | backups | everything, encrypted | up to 12 months |
 

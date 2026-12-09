@@ -11,9 +11,12 @@ use App\Models\BillingNotice;
 use App\Models\Customer;
 use App\Models\DataRequest;
 use App\Models\Invoice;
+use App\Models\NewsletterDelivery;
 use App\Models\Payment;
+use App\Models\Subscriber;
 use App\Models\Ticket;
 use App\Services\Invoicing\InvoicePdf;
+use App\Services\Newsletter\SubscriberList;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -62,6 +65,8 @@ final class RetentionPruner
             'bank_files_deleted' => $this->deleteStaleBankFiles($now, $dryRun),
             'bank_statements_deleted' => $this->deleteOldBankStatements($now, $dryRun),
             'tickets_deleted' => $this->deleteOldTickets($now, $dryRun),
+            'newsletter_addresses_expired' => $this->expireUnconfirmedSubscribers($now, $dryRun),
+            'newsletter_deliveries_deleted' => $this->deleteOldNewsletterDeliveries($now, $dryRun),
         ];
     }
 
@@ -205,6 +210,39 @@ final class RetentionPruner
     private function deleteOldBillingNotices(Carbon $now, bool $dryRun): int
     {
         $query = BillingNotice::where('status', '!=', BillingNotice::PENDING)->where('created_at', '<', $now->copy()->subYears(self::TICKET_YEARS));
+
+        return $dryRun ? $query->count() : (int) $query->delete();
+    }
+
+    /**
+     * Newsletter addresses that never confirmed: a sign-up after 7 days, the old list 30 days after its
+     * confirm mail. The address goes; only the hash stays, so a re-run of the import does not bring it back.
+     */
+    private function expireUnconfirmedSubscribers(Carbon $now, bool $dryRun): int
+    {
+        $query = Subscriber::where('status', Subscriber::PENDING)->where(fn ($q) => $q
+            ->where(fn ($q) => $q->where('source', Subscriber::FROM_SIGNUP)
+                ->where('confirm_sent_at', '<', $now->copy()->subDays((int) config('loopcast.newsletter.signup_confirm_days'))))
+            ->orWhere(fn ($q) => $q->where('source', Subscriber::FROM_IMPORT_RECONFIRM)
+                ->where('confirm_sent_at', '<', $now->copy()->subDays((int) config('loopcast.newsletter.reconfirm_days')))));
+
+        if ($dryRun) {
+            return $query->count();
+        }
+        $list = app(SubscriberList::class);
+        $count = 0;
+        foreach ($query->get() as $subscriber) {
+            $list->unsubscribe($subscriber, 'not confirmed');
+            $count++;
+        }
+
+        return $count;
+    }
+
+    /** Who got which newsletter: 1 year. The counts stay on the newsletter itself. */
+    private function deleteOldNewsletterDeliveries(Carbon $now, bool $dryRun): int
+    {
+        $query = NewsletterDelivery::where('created_at', '<', $now->copy()->subYear());
 
         return $dryRun ? $query->count() : (int) $query->delete();
     }

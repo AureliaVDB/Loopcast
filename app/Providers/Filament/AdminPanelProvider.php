@@ -45,7 +45,7 @@ class AdminPanelProvider extends PanelProvider
             // Every resource needs a policy method for every action; a missing one is an error,
             // never a silent "allowed". The rules per role are in App\Enums\Role::permissions().
             ->strictAuthorization()
-            ->navigationGroups(['Support', 'Customers', 'Sales', 'Finance', 'Content', 'Settings'])
+            ->navigationGroups(['Support', 'Customers', 'Sales', 'Finance', 'Content', 'Marketing', 'Settings'])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([

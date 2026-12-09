@@ -119,6 +119,18 @@
         <livewire:account-profile />
     </section>
 
+    <section class="mt-10">
+        <h2 class="text-lg font-semibold">Newsletter</h2>
+        <form method="POST" action="{{ route('account.newsletter') }}" class="mt-2 flex flex-wrap items-center gap-3 text-sm">
+            @csrf
+            <input type="hidden" name="wanted" value="{{ $newsletter ? '0' : '1' }}">
+            <span class="text-slate-600">
+                {{ $newsletter ? 'You get the weekly newsletter with the new videos.' : 'You do not get the newsletter. One mail a week with the new videos.' }}
+            </span>
+            <button class="rounded-md border border-slate-300 px-3 py-1.5">{{ $newsletter ? 'Stop the newsletter' : 'Send me the newsletter' }}</button>
+        </form>
+    </section>
+
     <section class="mt-10 border-t border-slate-200 pt-8">
         <h2 class="text-lg font-semibold">My data</h2>
         <p class="mt-2 text-sm text-slate-600">
