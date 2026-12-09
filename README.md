@@ -27,7 +27,7 @@ Everything runs locally and offline by default:
 - [Security and privacy](docs/security.md): the old security problems and what replaced them, GDPR export and erasure, the production checklist and known risks
 - [GDPR register](docs/gdpr-register.md): every processing activity with its legal basis, retention and recipients; processors; what is still open before going live
 - [Operations runbook](docs/operations.md): scheduled jobs, the automation overview page, uptime monitoring (workflow 7), backups and restore, data retention, staff two-factor login
-- [Automation (n8n)](docs/automation.md): the outbox, the API and its tokens, workflows 1, 2, 3, 5, 6, 7, 8 and 9 (the weekly KPI report), and what happens when something fails
+- [Automation (n8n)](docs/automation.md): the outbox, the API and its tokens, workflows 1 to 9 (including the social post drafts and the weekly KPI report), and what happens when something fails
 - [Bank statements and payment matching](docs/payments.md): workflow 5: upload the KBC export, automatic matching, completed orders, what a person still checks, before/after figures
 - [Renewals and payment reminders](docs/billing.md): workflow 2: renewal and monthly invoices, reminders, grace for teams, expiry, finance's Friday list, before/after figures
 - [Newsletter](docs/newsletter.md): workflow 6: the list and its consent basis, the old list, writing, testing and approving, sending in batches, one-click unsubscribe
@@ -119,6 +119,8 @@ Use `http://` for now. `https://` works only after you trust DDEV's local certif
 5. Try renewals: `ddev artisan billing:run` makes the renewal invoices and reminders that are due today. They are in `/admin` > Finance > Billing mails. Workflow 2 mails them every morning at 07:00. To run it now, press "Execute workflow" in the n8n editor. More in [docs/billing.md](docs/billing.md).
 6. Try the bank import: `ddev artisan bank:demo-statement` writes a demo KBC export to `storage/app/demo/`. Upload it in `/admin` > Finance > Payments > "Upload bank statement". Within seconds the payments are matched, and the mail to finance is in Mailpit. More in [docs/payments.md](docs/payments.md).
 7. Try the newsletter: log in to `/admin` as the marketing demo account, Marketing > Newsletters > "New newsletter". Press "Send me a test", then "Approve and schedule" with the current time. Workflow 6 sends 90 a minute to Mailpit; the summary for marketing arrives when it is done. More in [docs/newsletter.md](docs/newsletter.md).
+
+8. Try the social post drafts: as the content demo account, open a course in `/admin` > Courses and add a lesson with a few lines under "What the lesson shows". As the marketing demo account, the four drafts are under Marketing > Social posts, and the mail is in Mailpit. More in [docs/automation.md](docs/automation.md#workflow-4-new-lesson--social-post-drafts).
 
 How it works, and how it fails: [docs/automation.md](docs/automation.md).
 

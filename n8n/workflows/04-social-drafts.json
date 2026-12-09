@@ -1,0 +1,188 @@
+{
+  "id": "lcWfSocial000004",
+  "name": "4 · New lesson → social post drafts",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "4b2d9c31-7e45-4a10-8c00-000000000401",
+      "name": "video.uploaded received",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "webhookId": "4e1a2b3c-5d6e-4f70-8a9b-0c1d00000004",
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "video-uploaded",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "lcWebhookSecret1",
+          "name": "LoopCasts webhook secret"
+        }
+      },
+      "notes": "Event trigger: content staff added a lesson in the panel (or asked for new drafts). Laravel sends only {event, type} with the shared secret in X-Loopcast-Token."
+    },
+    {
+      "id": "4b2d9c31-7e45-4a10-8c00-000000000402",
+      "name": "Draft the posts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 30000,
+      "parameters": {
+        "method": "POST",
+        "url": "http://web/api/social/drafts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ event: $json.body.event }) }}",
+        "options": {
+          "timeout": 200000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "lcApiSocial00001",
+          "name": "LoopCasts API (social)"
+        }
+      },
+      "notes": "Integration 1: the Laravel API (token 'social'). Laravel asks the AI through AiClient (title, course and summary only: staff text, no personal data, no tools) and falls back to standard texts. Safe to repeat: a retry returns the drafts the event already made."
+    },
+    {
+      "id": "4b2d9c31-7e45-4a10-8c00-000000000403",
+      "name": "Mail marketing",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "fromEmail": "automation@loopcasts.test",
+        "toEmail": "marketing@loopcasts.test",
+        "subject": "={{ $json.mail.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.mail.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "lcMailpitSmtp001",
+          "name": "Mailpit SMTP"
+        }
+      },
+      "notes": "Integration 2: SMTP (Mailpit locally). Human in the loop: marketing reads, edits and copies each post by hand. Nothing is posted automatically."
+    },
+    {
+      "id": "4b2d9c31-7e45-4a10-8c00-000000000404",
+      "name": "Report success",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "http://web/api/automation-runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflow: $workflow.name, execution_id: $execution.id, status: 'success', message: 'lesson #' + $('Draft the posts').item.json.video_id + ': ' + $('Draft the posts').item.json.drafts + ' drafts, ' + $('Draft the posts').item.json.by_ai + ' by the AI' }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "lcApiSocial00001",
+          "name": "LoopCasts API (social)"
+        }
+      },
+      "notes": "The result appears in Settings > Automation runs."
+    }
+  ],
+  "connections": {
+    "video.uploaded received": {
+      "main": [
+        [
+          {
+            "node": "Draft the posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft the posts": {
+      "main": [
+        [
+          {
+            "node": "Mail marketing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mail marketing": {
+      "main": [
+        [
+          {
+            "node": "Report success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "lcWfErrorAlert01",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": true,
+    "timezone": "Europe/Brussels"
+  },
+  "pinData": {},
+  "tags": []
+}

@@ -23,6 +23,7 @@ final class AutomationTokens
         'onboarding' => ['events:read', 'courses:read', 'runs:write'],   // workflow 1
         'billing' => ['billing:run', 'notices:read', 'notices:write', 'billing:read', 'runs:write'],   // workflow 2
         'support' => ['tickets:ingest'],                                  // workflow 3
+        'social' => ['social:draft', 'runs:write'],                       // workflow 4
         'bank' => ['bank:import', 'runs:write'],                         // workflow 5
         'newsletter' => ['newsletter:send', 'runs:write'],               // workflow 6
         'monitoring' => ['health:read'],                                  // workflow 7

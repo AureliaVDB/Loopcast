@@ -13,6 +13,7 @@ use App\Models\BankStatement;
 use App\Models\BillingNotice;
 use App\Models\Newsletter;
 use App\Models\NewsletterDelivery;
+use App\Models\SocialPost;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Console\Scheduling\Event as ScheduledEvent;
@@ -210,6 +211,7 @@ final class AutomationOverview
             'onboarding' => AutomationEvent::where('type', 'order.paid')->where('processed_at', '>=', $since)->count().' orders onboarded',
             'billing' => BillingNotice::where('status', BillingNotice::SENT)->where('sent_at', '>=', $since)->count().' billing mails sent',
             'support' => Ticket::whereNull('legacy_ref')->where('created_at', '>=', $since)->count().' mails turned into tickets',
+            'social' => SocialPost::whereNotNull('automation_event_id')->where('created_at', '>=', $since)->distinct()->count('video_id').' lessons drafted for social media',
             'bank' => BankStatement::where('imported_at', '>=', $since)->count().' bank statements imported',
             'newsletter' => $this->newsletterToday($since),
             'kpi' => AutomationRun::where('workflow', 'like', '9 %')->where('status', AutomationRunStatus::Success)

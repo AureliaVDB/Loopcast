@@ -185,6 +185,8 @@ Only to Anthropic (United States), in two cases:
 - Support sorting, only when the AI is switched on (`AI_DRIVER=claude`). With the fake driver nothing leaves the server. The data is masked first, so it holds no e-mail address, IBAN, VAT or phone number. A name the sender typed in the mail text can still be in it.
 - The staff AI assistant (activity 11), only when a staff member connects Claude to it. The tool results hold customer names and payment status, with masked e-mail.
 
+The social post drafts (workflow 4) also go to Anthropic, but they hold no personal data: only a lesson's title, course and summary, written by staff.
+
 ## Security measures (art. 32)
 
 In short; the details are in [security.md](security.md) and [operations.md](operations.md).

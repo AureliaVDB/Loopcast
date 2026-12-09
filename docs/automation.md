@@ -22,7 +22,7 @@ Laravel is the source of truth. It decides and stores everything that must be co
 
 | Course concept | Where |
 |---|---|
-| event trigger (webhook) | workflow 1 starts when Laravel sends `order.paid` |
+| event trigger (webhook) | workflow 1 starts when Laravel sends `order.paid`, workflow 4 on `video.uploaded`, workflow 5 on `bank.uploaded` |
 | integrations | the Laravel API (HTTP + token), and SMTP (Mailpit locally) |
 | error handling | retries on every HTTP and mail step (3 tries); workflow 8 as the global error workflow; the outbox retries delivery from the Laravel side |
 | no secrets in workflows | the JSON in `n8n/workflows/` only names credentials; the secrets are in n8n's encrypted credential store |
@@ -69,12 +69,13 @@ The outbox is a table of events that still have to reach n8n. Laravel writes to 
 |---|---|---|
 | `GET /api/events/{uuid}` | `events:read` | workflow 1 |
 | `GET /api/courses?level=&limit=` | `courses:read` | workflow 1 |
-| `POST /api/automation-runs` | `runs:write` | workflows 1, 2, 3, 5, 6, 8 and 9 |
+| `POST /api/automation-runs` | `runs:write` | workflows 1, 2, 3, 4, 5, 6, 8 and 9 |
 | `POST /api/support/inbound` | `tickets:ingest` | workflow 3, see [support.md](support.md) |
 | `POST /api/billing/run` | `billing:run` | workflow 2, see [billing.md](billing.md) |
 | `GET /api/billing/notices` | `notices:read` | workflow 2 |
 | `POST /api/billing/notices/{id}/sent` | `notices:write` | workflow 2 |
 | `GET /api/billing/overdue` | `billing:read` | workflow 2 (finance's Friday list) |
+| `POST /api/social/drafts` | `social:draft` | workflow 4 |
 | `POST /api/bank/imports` | `bank:import` | workflow 5, see [payments.md](payments.md) |
 | `POST /api/newsletters/send-batch` | `newsletter:send` | workflow 6, see [newsletter.md](newsletter.md) |
 | `GET /api/health` | `health:read` | workflow 7, see [operations.md](operations.md#uptime-monitoring) |
@@ -111,6 +112,35 @@ Idempotent means that handling the same event twice has the same result as handl
 ## Workflow 2: renewals and payment reminders
 
 Every morning at 07:00, n8n starts the billing round in Laravel: renewal and monthly invoices, reminders and expiry. It then sends the mails Laravel returns and marks each one as sent. Every Friday at 08:00, finance gets the list of invoices unpaid for 30 days or more. The rules, decisions and failure table are in [billing.md](billing.md). Workflow 1 skips paid renewals (`is_renewal` in the `order.paid` event), so an existing customer gets no welcome mail.
+
+## Workflow 4: new lesson → social post drafts
+
+Content staff add a lesson on the course page in `/admin`, with a few lines on what it shows. Laravel sends `video.uploaded` through the outbox. Workflow 4 asks Laravel for the drafts, mails marketing that they are ready, and reports the run. Marketing finds one draft per platform (LinkedIn, X, Instagram, YouTube) under Marketing > Social posts: they edit it, click the text to copy it, paste it on the platform and mark it as posted. "Draft social posts" on a lesson asks for new drafts.
+
+```
+ content staff add a lesson ──► outbox "video.uploaded" ──► n8n workflow 4
+                                                              │
+                     POST /api/social/drafts (token "social") ◄┘
+                       Laravel: AiClient (title, course, summary) → 4 drafts, link added
+                                │   bad or missing answer → the standard text
+                     mail to marketing ──► Marketing > Social posts: edit, copy, "Mark as posted"
+```
+
+- **Decision:** drafts in the panel, no posting to the platforms. **Why:** posting needs a developer app and an approval per platform, and a paid API for X. It would also put login tokens in the system and make the demo depend on four outside services. A post is public at once and cannot be taken back, so a person reads every post first anyway. Copying it takes seconds.
+- **Decision:** Claude writes the drafts (the larger model), through `AiClient`. **Why:** the same news is written four times in a different length and tone. That is a language task: a template reads the same every week.
+- **Decision:** the input is the lesson's title, course and summary, written by our own staff. **Why:** no customer text means no prompt injection from outside, and no personal data goes to the AI. The model gets no tools.
+- **Decision:** Laravel adds the course link, never the model. **Why:** a link the model writes can be wrong or made up. A post with a link in it, or one that is too long for its platform, gets the standard text instead.
+- **Decision:** new drafts replace only drafts nobody touched. **Why:** an edited or posted text is someone's work.
+- **Not built:** the video files themselves (upload, transcript, subtitles, chapters). The demo lessons have no real video, so the drafts come from the summary, not a transcript.
+
+| Failure | What happens | Who notices |
+|---|---|---|
+| the AI is off (fake driver), times out or answers badly | every post, or the bad one, gets the standard text; the lesson is never blocked | "Written by: standard text" in the list; the run report counts the AI posts |
+| n8n is down when the lesson is added | the outbox retries for about 5 hours | the "n8n is down" mail; the failed badge |
+| Laravel is down | the call retries 3 times, then workflow 8 | the alert mail |
+| the event arrives twice | the second call returns the same drafts; no second AI call | – |
+
+**Tested by hand:** a lesson added to "n8n basics" gave 4 drafts in the panel (standard texts, the AI being on the fake driver), the mail to marketing and a success line in "Automation runs".
 
 ## Workflow 5: bank statement import
 
@@ -158,6 +188,6 @@ Every Friday at 08:00 (Marieke's admin day), n8n fetches `GET /api/reports/weekl
 
 ## Adding a workflow
 
-The core workflows (1, 2, 3, 5 and 8) and workflows 6, 7 and 9 are built. A new workflow gets its own token line in `AutomationTokens::WORKFLOWS`, with only the abilities it needs, and names "8 · Error alerts" as its error workflow.
+The core workflows (1, 2, 3, 5 and 8) and workflows 4, 6, 7 and 9 are built. A new workflow gets its own token line in `AutomationTokens::WORKFLOWS`, with only the abilities it needs, and names "8 · Error alerts" as its error workflow.
 
 **After `ddev n8n-setup`** the scheduler and PHP-FPM are restarted. **Why:** long-running PHP processes keep the environment they started with, and Laravel never overwrites a variable that is already set. Without the restart they would keep sending the old webhook secret, and n8n would refuse every event.

@@ -22,6 +22,8 @@ return [
         ],
         // A support mail waits for the answer: keep it short. One retry, then the rules decide.
         'timeout' => (float) env('AI_TIMEOUT', 10),   // seconds per attempt
+        // Writing (the larger model) takes longer and nobody waits for it: n8n calls it in the background.
+        'timeout_large' => (float) env('AI_TIMEOUT_LARGE', 90),
         'retries' => (int) env('AI_RETRIES', 1),
     ],
 
@@ -79,6 +81,7 @@ return [
         'webhooks' => [
             'order.paid' => 'order-paid',   // workflow 1
             'bank.uploaded' => 'bank-uploaded',   // workflow 5
+            'video.uploaded' => 'video-uploaded',   // workflow 4
         ],
         // what n8n uses to send mail (Mailpit in DDEV, reached from the n8n container)
         'smtp_host' => env('N8N_SMTP_HOST', 'web'),

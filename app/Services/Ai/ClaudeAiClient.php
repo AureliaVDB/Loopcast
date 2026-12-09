@@ -15,13 +15,14 @@ use RuntimeException;
  * - The instructions go in "system"; the input (maybe a customer's mail) only as the user
  *   message. It is data, never part of the instructions.
  * - No tools are ever sent, so a model answer cannot start an action.
- * - Short timeout and one retry: a support mail must not wait long. A failure throws, and
- *   every caller falls back to its rules.
+ * - Short timeout and one retry: a support mail must not wait long (writing steps get longer).
+ *   A failure throws, and every caller falls back to its rules.
  * - The log line has the purpose, the model and the token counts (for costs), never the text.
  */
 final class ClaudeAiClient implements AiClient
 {
-    public function __construct(private readonly Client $client) {}
+    /** @param  Client  $large  the same API with a longer timeout, for the writing steps */
+    public function __construct(private readonly Client $client, private readonly ?Client $large = null) {}
 
     /** @param  ClientInterface|null  $http  only for tests: a fake HTTP client */
     public static function fromConfig(?ClientInterface $http = null): self
@@ -31,17 +32,21 @@ final class ClaudeAiClient implements AiClient
             throw new RuntimeException('AI_DRIVER=claude needs ANTHROPIC_API_KEY in .env.');
         }
 
-        return new self(new Client(apiKey: $key, requestOptions: [
-            'transporter' => $http ?? new GuzzleClient(['timeout' => (float) config('loopcast.ai.timeout')]),
+        // The SDK leaves the timeout to the HTTP transport, so each timeout gets its own client.
+        $make = fn (float $timeout) => new Client(apiKey: $key, requestOptions: [
+            'transporter' => $http ?? new GuzzleClient(['timeout' => $timeout]),
             'maxRetries' => (int) config('loopcast.ai.retries'),
-        ]));
+        ]);
+
+        return new self($make((float) config('loopcast.ai.timeout')), $make((float) config('loopcast.ai.timeout_large')));
     }
 
     public function complete(AiPrompt $prompt): string
     {
         $started = hrtime(true);
 
-        $message = $this->client->messages->create(
+        $client = $prompt->model === AiModel::Large && $this->large !== null ? $this->large : $this->client;
+        $message = $client->messages->create(
             maxTokens: $prompt->maxTokens,
             messages: [['role' => 'user', 'content' => $prompt->input]],
             model: $prompt->model->id(),

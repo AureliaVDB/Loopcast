@@ -10,6 +10,7 @@ use App\Filament\Resources\Newsletters\NewsletterResource;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Payments\PaymentResource;
 use App\Filament\Resources\Products\ProductResource;
+use App\Filament\Resources\SocialPosts\SocialPostResource;
 use App\Filament\Resources\Subscriptions\SubscriptionResource;
 use App\Filament\Resources\Tickets\TicketResource;
 use App\Filament\Resources\Users\UserResource;
@@ -35,6 +36,7 @@ const PANEL_AREAS = [
     'automation' => AutomationRunResource::class,
     'support' => TicketResource::class,
     'newsletter' => NewsletterResource::class,
+    'social' => SocialPostResource::class,
 ];
 
 beforeEach(function () {
