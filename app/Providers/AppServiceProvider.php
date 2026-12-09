@@ -106,6 +106,9 @@ class AppServiceProvider extends ServiceProvider
         // after the response, so the customer never waits for n8n. Missed sends: automation:deliver.
         Event::listen(OrderPaid::class, fn () => DeliverOutboxEvents::dispatchAfterResponse());
 
+        // App\Listeners\RecordScheduledTask (found by Laravel's event discovery) remembers when each
+        // scheduled job last ran, for Settings > Automation overview.
+
         // The API: 120 calls a minute per token (per IP address without one).
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by(
             $request->user()?->currentAccessToken()?->getKey() ?? $request->ip()

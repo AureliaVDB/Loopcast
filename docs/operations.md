@@ -4,6 +4,8 @@ How the platform looks after itself, and what to do when something goes wrong. F
 
 ## Scheduled jobs
 
+The last and next run of each job are in `/admin` > Settings > [Automation overview](#automation-overview).
+
 Laravel's scheduler runs them (`routes/console.php`). In DDEV it runs as a daemon in the web container (`.ddev/config.scheduler.yaml`). In production one cron line does the same: `* * * * * php artisan schedule:run`.
 
 | When (UTC) | Command | What |
@@ -23,6 +25,28 @@ The billing round (renewals, reminders, expiry) is not in this list. n8n workflo
 The bank import is not in the list either: it starts when finance uploads a statement (workflow 5). If n8n is down, `ddev artisan bank:import` imports every statement that waits or failed. See [payments.md](payments.md).
 
 To see the list and the next run times: `ddev artisan schedule:list`. A failed job writes an error to the log (`storage/logs/`). The n8n error workflow (8) will turn that into an alert.
+
+## Automation overview
+
+`/admin` > Settings > Automation overview shows everything that runs by itself on one page, for admin and the developer. It refreshes every 30 seconds, and only reads what is already recorded.
+
+- **n8n workflows:** read from `n8n/workflows/*.json`, so the list always matches the workflows that are imported. Per workflow:
+  - **Runs:** its trigger.
+  - **Last seen:** the last call with its own API token, or its last run report.
+  - **Last report:** from Settings > Automation runs.
+  - **Today:** what it produced today (orders onboarded, mails sent, tickets made, …), as counts only.
+- **Scheduled jobs:** Laravel's own schedule, with the next run. The last run and its result come from `App\Listeners\RecordScheduledTask`, which writes one cache entry per job when the job finishes or fails.
+
+| Badge | Meaning |
+|---|---|
+| ok | ran within its normal gap |
+| late | no call for three times its normal gap (a daily workflow: 26 hours). Usually n8n or the scheduler was not running: `ddev describe` |
+| failed | the last report is an error, less than a day old: open Settings > Automation runs for the step and the message |
+| waiting | runs only on an event (an order, an upload, a failure), or has not been recorded yet |
+
+**Decision:** "late" is only shown for workflows whose first step after the timer calls the platform. **Why:** the support workflow (3) asks the mailbox every minute and only calls the platform when there is mail, so a quiet hour is not a missed run.
+
+**Decision:** "last seen" also counts the last run report. **Why:** `ddev n8n-setup` issues new tokens, and a new token starts unused.
 
 ## Uptime monitoring
 

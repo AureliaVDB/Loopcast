@@ -127,6 +127,10 @@ Every minute, n8n asks Laravel to send the next batch of an approved newsletter 
 
 Every 5 minutes, n8n asks `GET /api/health` how the platform's parts are doing, and mails the admin only when the state changes. Laravel checks n8n in return. The checks, decisions and what to do on an alert are in [operations.md](operations.md#uptime-monitoring). Successful runs are not saved in n8n (288 a day, all the same).
 
+## Seeing what runs
+
+`/admin` > Settings > Automation overview lists every workflow with its trigger, when it was last seen, its last report and what it did today, and every scheduled job with its last and next run. See [operations.md](operations.md#automation-overview).
+
 ## Adding a workflow
 
 The core workflows (1, 2, 3, 5 and 8) and workflows 6 and 7 are built. A new workflow gets its own token line in `AutomationTokens::WORKFLOWS`, with only the abilities it needs, and names "8 · Error alerts" as its error workflow.

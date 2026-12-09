@@ -26,7 +26,7 @@ Everything runs locally and offline by default:
 - [Staff panel access](docs/access.md): which role may see and change what in `/admin`, and the rules every role follows
 - [Security and privacy](docs/security.md): the old security problems and what replaced them, GDPR export and erasure, the production checklist and known risks
 - [GDPR register](docs/gdpr-register.md): every processing activity with its legal basis, retention and recipients; processors; what is still open before going live
-- [Operations runbook](docs/operations.md): scheduled jobs, uptime monitoring (workflow 7), backups and restore, data retention, staff two-factor login
+- [Operations runbook](docs/operations.md): scheduled jobs, the automation overview page, uptime monitoring (workflow 7), backups and restore, data retention, staff two-factor login
 - [Automation (n8n)](docs/automation.md): the outbox, the API and its tokens, workflows 1, 2, 3, 5, 6, 7 and 8, and what happens when something fails
 - [Bank statements and payment matching](docs/payments.md): workflow 5: upload the KBC export, automatic matching, completed orders, what a person still checks, before/after figures
 - [Renewals and payment reminders](docs/billing.md): workflow 2: renewal and monthly invoices, reminders, grace for teams, expiry, finance's Friday list, before/after figures
