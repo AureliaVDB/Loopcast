@@ -68,6 +68,8 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 | FR-42 | Automatic recurring payments (direct debit). | W | scope | – | ❌ needs a payment provider contract |
 | FR-44 | A real payment provider (Mollie in test mode) behind the same interface as the demo driver. | C | OPP-01 | – | ❌ needs an account and a public URL (`ddev share`) |
 | FR-43 | Workshop quotes and refund decisions stay with a person; a refund request is only routed to the admin. | W (automation) | OPP-25, OPP-26 | `Support/TriageTest` | ✅ |
+| FR-45 | Staff can ask questions about customers, payments, invoices, revenue, tickets and lessons in their own AI client, through an MCP server. See [mcp.md](../mcp.md). | S | course | `Mcp/StaffAssistantTest` | ✅ |
+| FR-46 | Each staff member makes and revokes their own assistant token (90 days, shown once). | S | course | `Mcp/StaffAssistantTest` | ✅ |
 
 ## Non-functional requirements
 
@@ -94,6 +96,7 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 | NFR-15 | Every staff change is in the audit log. | M | `DataModel/AuditLogTest`, `Panel/UsersAndAuditTest` | ✅ |
 | NFR-16 | Customer-written text never drives an action: the AI gets no tools and only returns a label. | M | `Support/TriageTest` | ✅ |
 | NFR-17 | Video links are signed and short-lived; drafts are closed to customers. | S | `Site/WatchAccessTest` | ✅ |
+| NFR-18 | The staff AI assistant is read-only, shows each person only the tools their role allows, accepts only a personal assistant token of active staff, and logs every tool call. | M | `Mcp/StaffAssistantTest` | ✅ |
 
 ### Privacy (GDPR)
 
@@ -104,6 +107,7 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 | NFR-22 | Data is deleted on a schedule: tickets 2 years after closing, the audit log 2 years, inactive customers after 3 years (with a warning first), invoices and payments after 7 years. | M | `Operations/RetentionTest`, `Support/TicketPanelTest` | ✅ |
 | NFR-23 | A customer can download their data and ask for erasure; invoices stay for the accountant. | M | `Site/PrivacyTest` | ✅ |
 | NFR-24 | An uploaded bank file is deleted after the import (30 days if it is never imported). | M | `Payments/BankStatementTest` | ✅ |
+| NFR-25 | The staff AI assistant returns masked e-mail addresses, no addresses, VAT numbers, IBANs or mail texts, and short lists only. | M | `Mcp/StaffAssistantTest` | ✅ |
 
 ### Operability
 

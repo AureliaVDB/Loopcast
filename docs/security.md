@@ -18,6 +18,7 @@ What was unsafe in the old setup, what the platform does about it, and what is s
 | Passwords never rotated, not even after the 2023 laptop theft | A password reset ends every other session of that login. |
 | No record of who changed what | Audit log on every staff change. |
 | Automation would need the passwords sheet or shared logins | n8n gets one API token per workflow with only the abilities it needs, through a technical login without roles or password. Webhooks carry ids only. No secret is in the workflow JSON (a test checks it). See [automation.md](automation.md). |
+| Customer data pasted into ChatGPT on private accounts | The staff AI assistant ([mcp.md](mcp.md)): read-only tools, only those the role allows, a personal token (90 days, revocable) that opens nothing else, masked e-mail, every tool call in the audit log. A browser session or an n8n token cannot use it. |
 | Video links could be shared forever (public Vimeo videos) | Private bucket, signed links valid for 15 minutes. |
 | Payment details sent by hand in free-text mails | **Decision:** billing mails come from one tested template, with the bank details and the structured reference, and **no payment link**; paying online starts from the account page after login. **Why:** mailed payment links are what phishing looks like. |
 | `paswoorden.xlsx` | Not used, not imported, not in git. Credentials belong in a password manager and in `.env` / the n8n credential store. |
