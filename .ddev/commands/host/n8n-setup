@@ -24,7 +24,7 @@ echo "3/4 Import the workflows from n8n/workflows/"
 ddev exec -s n8n "n8n import:workflow --separate --input=/home/node/workflows/"
 
 echo "4/4 Publish them and restart n8n"
-for id in lcWfErrorAlert01 lcWfOnboarding01 lcWfBilling00002 lcWfSupport00003 lcWfBank00000005 lcWfNewslet00006 lcWfMonitor00007; do
+for id in lcWfErrorAlert01 lcWfOnboarding01 lcWfBilling00002 lcWfSupport00003 lcWfBank00000005 lcWfNewslet00006 lcWfMonitor00007 lcWfKpiRepor0009; do
   ddev exec -s n8n "n8n publish:workflow --id=$id"
 done
 docker restart "ddev-${DDEV_SITENAME}-n8n" >/dev/null

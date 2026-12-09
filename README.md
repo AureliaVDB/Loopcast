@@ -27,7 +27,7 @@ Everything runs locally and offline by default:
 - [Security and privacy](docs/security.md): the old security problems and what replaced them, GDPR export and erasure, the production checklist and known risks
 - [GDPR register](docs/gdpr-register.md): every processing activity with its legal basis, retention and recipients; processors; what is still open before going live
 - [Operations runbook](docs/operations.md): scheduled jobs, the automation overview page, uptime monitoring (workflow 7), backups and restore, data retention, staff two-factor login
-- [Automation (n8n)](docs/automation.md): the outbox, the API and its tokens, workflows 1, 2, 3, 5, 6, 7 and 8, and what happens when something fails
+- [Automation (n8n)](docs/automation.md): the outbox, the API and its tokens, workflows 1, 2, 3, 5, 6, 7, 8 and 9 (the weekly KPI report), and what happens when something fails
 - [Bank statements and payment matching](docs/payments.md): workflow 5: upload the KBC export, automatic matching, completed orders, what a person still checks, before/after figures
 - [Renewals and payment reminders](docs/billing.md): workflow 2: renewal and monthly invoices, reminders, grace for teams, expiry, finance's Friday list, before/after figures
 - [Newsletter](docs/newsletter.md): workflow 6: the list and its consent basis, the old list, writing, testing and approving, sending in batches, one-click unsubscribe
@@ -179,6 +179,7 @@ ddev mailpit                               # open Mailpit
 ddev n8n-export | ddev n8n-import          # workflows <-> n8n/workflows/*.json
 ddev artisan invoices:render-pdfs          # make invoice PDFs that are missing
 ddev artisan report:evaluation             # the measured figures for docs/evaluation.md (counts only)
+ddev artisan report:weekly                 # the weekly KPI report that workflow 9 mails on Fridays
 
 ddev composer lint                         # Pint, check only (fix: ddev exec vendor/bin/pint)
 ddev composer analyse                      # Larastan

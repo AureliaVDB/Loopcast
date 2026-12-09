@@ -119,7 +119,7 @@ How the rights of the customer work in practice (download my data, delete my acc
 | Legal basis | legitimate interest (art. 6(1)(f): keeping the platform safe) |
 | Kept | application logs: 1 year |
 
-Uptime monitoring (workflow 7) processes no personal data: it only checks counts and ages.
+Uptime monitoring (workflow 7) processes no personal data: it only checks counts and ages. The weekly KPI report (workflow 9) holds counts and amounts only, no names, addresses or invoice lines.
 
 ### 10. Backups
 

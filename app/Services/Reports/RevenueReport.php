@@ -32,9 +32,9 @@ final class RevenueReport
     {
         $rows = [];
         foreach ($this->quarter->months() as $month) {
-            $rows[$month->format('F Y')] = $this->period($month, $month->endOfMonth()->startOfDay());
+            $rows[$month->format('F Y')] = self::period($month, $month->endOfMonth()->startOfDay());
         }
-        $rows['Total '.$this->quarter->label()] = $this->period($this->quarter->start(), $this->quarter->end());
+        $rows['Total '.$this->quarter->label()] = self::period($this->quarter->start(), $this->quarter->end());
 
         return $rows;
     }
@@ -46,7 +46,7 @@ final class RevenueReport
      */
     public function byVatRule(): array
     {
-        $sums = $this->invoices($this->quarter->start(), $this->quarter->end())
+        $sums = self::invoices($this->quarter->start(), $this->quarter->end())
             ->selectRaw('vat_scheme, count(*) as n, sum(amount_excl_cents) as net, sum(vat_cents) as vat')
             ->groupBy('vat_scheme')->get()->keyBy('vat_scheme');
 
@@ -115,7 +115,7 @@ final class RevenueReport
      */
     public function numberChecks(): array
     {
-        $ranges = $this->invoices($this->quarter->start(), $this->quarter->end())->whereNotNull('sequence')
+        $ranges = self::invoices($this->quarter->start(), $this->quarter->end())->whereNotNull('sequence')
             ->selectRaw('series, min(sequence) as low, max(sequence) as high')->groupBy('series')->orderBy('series')->get();
 
         $duplicates = [];
@@ -143,10 +143,14 @@ final class RevenueReport
         return ['duplicates' => $duplicates, 'missing' => $missing];
     }
 
-    /** @return array{invoices: int, invoiced: int, credited: int, net: int, vat: int, total: int, received: int} */
-    private function period(CarbonImmutable $from, CarbonImmutable $to): array
+    /**
+     * Any period, also outside a quarter (the weekly report uses it for one week).
+     *
+     * @return array{invoices: int, invoiced: int, credited: int, net: int, vat: int, total: int, received: int}
+     */
+    public static function period(CarbonImmutable $from, CarbonImmutable $to): array
     {
-        $row = $this->invoices($from, $to)->selectRaw(
+        $row = self::invoices($from, $to)->selectRaw(
             'count(*) filter (where type = ?) as n,
              coalesce(sum(amount_excl_cents) filter (where type = ?), 0) as invoiced,
              coalesce(sum(amount_excl_cents) filter (where type = ?), 0) as credited,
@@ -171,7 +175,7 @@ final class RevenueReport
         ];
     }
 
-    private function invoices(CarbonImmutable $from, CarbonImmutable $to): Builder
+    private static function invoices(CarbonImmutable $from, CarbonImmutable $to): Builder
     {
         return DB::table('invoices')->whereBetween('issued_on', [$from->toDateString(), $to->toDateString()]);
     }

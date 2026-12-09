@@ -46,6 +46,16 @@ it('is on time while the workflow calls with its token, and late when it stops',
     expect(workflowRow('7 · Uptime monitoring')['state'])->toBe(AutomationOverview::LATE);
 });
 
+it('gives a weekly workflow a week and two hours before it is late', function () {
+    $token = app(AutomationTokens::class)->issue('kpi')->accessToken;
+
+    $token->forceFill(['last_used_at' => now()->subDays(6)])->save();
+    expect(workflowRow('9 · Weekly KPI report')['state'])->toBe(AutomationOverview::OK);
+
+    $token->forceFill(['last_used_at' => now()->subDays(7)->subHours(3)])->save();
+    expect(workflowRow('9 · Weekly KPI report')['state'])->toBe(AutomationOverview::LATE);
+});
+
 it('never calls the support workflow late: it only calls the platform when there is mail', function () {
     expect(workflowRow('3 · Support mail → ticket')['state'])->toBe(AutomationOverview::WAITING);
 });

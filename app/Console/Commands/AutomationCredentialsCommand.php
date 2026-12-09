@@ -31,6 +31,7 @@ class AutomationCredentialsCommand extends Command
         'newsletter' => 'lcApiNewsletter1',
         'monitoring' => 'lcApiMonitor0001',
         'errors' => 'lcApiErrors00001',
+        'kpi' => 'lcApiKpiReport01',
         'webhook' => 'lcWebhookSecret1',
         'smtp' => 'lcMailpitSmtp001',
     ];
