@@ -23,7 +23,7 @@ How the to-be process ([design](design/README.md)) scores on time, cost, reliabi
 | Revenue for a quarter | summed by hand from the green rows; two people got different totals | one page, the same figure every time; the accountant's ZIP is ready on the first day of the quarter |
 | Running cost of the AI component | – | well under €1 a month |
 
-Of the 44 functional requirements, 41 are met, 1 waits for the API key (the Claude driver is built; its live run is not done yet), and 2 are not built (a real payment provider, and direct debit, which was a "won't"). All 29 non-functional requirements are met. See [requirements.md](design/requirements.md).
+Of the 47 functional requirements, 43 are met, 2 wait for the API key (the Claude driver is built; its live runs are not done yet), and 2 are not built (a real payment provider, and direct debit, which was a "won't"). All 29 non-functional requirements are met. See [requirements.md](design/requirements.md).
 
 ## Time saved
 
@@ -52,6 +52,8 @@ The "before" hours come from the analysis ([scope.md §5](analysis/scope.md#5-ex
 **Newsletter** (OPP-21, workflow 6) is outside the chain's total too. Before: about 3 h every Thursday for 69 BCC batches, plus unsubscribe replies by hand. After: writing stays the same; the test, the approval and reading the summary take about 10 minutes, and unsubscribes handle themselves. That is about **2.8 h a week** saved **[A]**. See [newsletter.md](newsletter.md).
 
 **Weekly KPI report** (workflow 9) saves no hours the analysis counted: nobody made a weekly report before. What it adds is the same figures every Friday, from the same queries as the panel, instead of a total summed by hand once in a while. See [automation.md](automation.md#workflow-9-weekly-kpi-report).
+
+**Social posts** (OPP-22, workflow 4) are outside the chain's total too. Before: about 1.5 h per lesson to write the same news four times, two lessons a week. After: reading, editing and copying four drafts, about 15 minutes per lesson. That is about **2.5 h a week** saved **[A]**, once Claude writes the drafts; with the standard texts the gain is smaller. See [automation.md](automation.md#workflow-4-new-lesson--social-post-drafts).
 
 **Support mail** (OPP-16) is outside the chain's total, but it holds the AI component. Before: about 5.8 h a week for sorting, finding the customer and typing the answer. After: sorting, finding the customer and the first draft are done; reading, checking and sending remain, at about 2.5 h a week **[A]**. This gain grows once the Claude classifier sorts the mails the rules put in "Other".
 
@@ -130,6 +132,7 @@ Where the customer's data goes:
 | n8n | an event id, and only the fields a workflow needs; successful runs are not saved | failed runs 14 days |
 | mails to finance | counts and amounts only, no names | – |
 | the AI (Anthropic) | the mail text with e-mail addresses, IBANs, VAT and phone numbers masked; nothing about the customer; never a flagged mail | per Anthropic's API terms |
+| the AI for social drafts (Anthropic) | a lesson's title, course and summary, written by staff; no personal data | per Anthropic's API terms |
 | the staff AI assistant (the staff member's AI client) | what one answer needs: names, masked e-mail, invoice and payment status, counts; never addresses, VAT numbers, IBANs or mail texts | per the AI provider's terms; each tool call is in the audit log |
 | newsletter list | e-mail, first name, the basis for each address; one mail per person, no tracking | while subscribed; unconfirmed 7 or 30 days; unsubscribed: only a hash |
 | bank files | names and account numbers | deleted after the import |

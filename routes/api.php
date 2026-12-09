@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\NewsletterController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\SocialDraftController;
 use App\Http\Controllers\Api\SupportInboundController;
 use App\Http\Middleware\ApiGuard;
 use Illuminate\Support\Facades\Route;
@@ -27,6 +28,9 @@ Route::middleware(['auth:sanctum', ApiGuard::class, 'throttle:api'])->group(func
     Route::get('/billing/notices', [BillingController::class, 'notices'])->middleware('abilities:notices:read')->name('api.billing.notices');
     Route::post('/billing/notices/{notice}/sent', [BillingController::class, 'sent'])->middleware('abilities:notices:write')->name('api.billing.notices.sent');
     Route::get('/billing/overdue', [BillingController::class, 'overdue'])->middleware('abilities:billing:read')->name('api.billing.overdue');
+
+    // Workflow 4: draft the social posts for a new lesson
+    Route::post('/social/drafts', [SocialDraftController::class, 'store'])->middleware('abilities:social:draft')->name('api.social.drafts');
 
     // Workflow 5: import an uploaded bank statement
     Route::post('/bank/imports', [BankImportController::class, 'store'])->middleware('abilities:bank:import')->name('api.bank.imports');

@@ -69,6 +69,14 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 | FR-50 | Visitors sign up with double opt-in; customers switch the newsletter on and off on the account page. | S | OPP-21, GDPR | `Newsletter/NewsletterTest` | ✅ |
 | FR-51 | The old list is imported: customers stay, the others get one confirm mail, and "unsubscribe" replies are taken off. | S | data migration | `Newsletter/NewsletterTest` | ✅ |
 
+### Social post drafts (workflow 4)
+
+| ID | Requirement | Prio | Source | Checked by | Status |
+|---|---|---|---|---|---|
+| FR-53 | A lesson added in the panel gives marketing one draft post per platform (LinkedIn, X, Instagram, YouTube) with the course link, and a mail that they are ready. | S | OPP-22 | `Social/SocialDraftsTest`, live, see [automation.md](../automation.md#workflow-4-new-lesson--social-post-drafts) | ✅ |
+| FR-54 | Claude writes the drafts from the lesson's title, course and summary only, without tools; a missing, too long or link-holding post gets the standard text. | S | OPP-22 | `Social/SocialDraftsTest` (fake driver) | ⏳ built and tested with the fake driver; the live run waits for the API key |
+| FR-55 | Nothing is posted by the platform: marketing edits, copies and marks each post as posted; edited and posted posts are never replaced. | M | human in the loop | `Social/SocialDraftsTest` | ✅ |
+
 ### Other
 
 | ID | Requirement | Prio | Source | Checked by | Status |
