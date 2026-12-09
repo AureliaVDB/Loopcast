@@ -88,4 +88,4 @@ The analysis ([scope.md](../analysis/scope.md)) was written before the build. Fi
 ## Not built
 
 - **The live AI run.** The Claude driver is built and tested against a fake API; it runs for real once the API key is available. Everything else in the chain works without it.
-- The video pipeline and the weekly KPI report (Phase 2 in the analysis). After the core was done, the scope widened from the order chain to the rest of the company's routine work: uptime monitoring (workflow 7), the staff AI assistant ([mcp.md](../mcp.md)) and the newsletter (workflow 6, [newsletter.md](../newsletter.md)) are built.
+- The video pipeline (Phase 2 in the analysis). After the core was done, the scope widened from the order chain to the rest of the company's routine work: uptime monitoring (workflow 7), the staff AI assistant ([mcp.md](../mcp.md)), the newsletter (workflow 6, [newsletter.md](../newsletter.md)) and the weekly KPI report (workflow 9, [automation.md](../automation.md#workflow-9-weekly-kpi-report)) are built.

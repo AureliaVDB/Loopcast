@@ -23,7 +23,7 @@ How the to-be process ([design](design/README.md)) scores on time, cost, reliabi
 | Revenue for a quarter | summed by hand from the green rows; two people got different totals | one page, the same figure every time; the accountant's ZIP is ready on the first day of the quarter |
 | Running cost of the AI component | – | well under €1 a month |
 
-Of the 43 functional requirements, 40 are met, 1 waits for the API key (the Claude driver is built; its live run is not done yet), and 2 are not built (a real payment provider, and direct debit, which was a "won't"). All 29 non-functional requirements are met. See [requirements.md](design/requirements.md).
+Of the 44 functional requirements, 41 are met, 1 waits for the API key (the Claude driver is built; its live run is not done yet), and 2 are not built (a real payment provider, and direct debit, which was a "won't"). All 29 non-functional requirements are met. See [requirements.md](design/requirements.md).
 
 ## Time saved
 
@@ -50,6 +50,8 @@ The "before" hours come from the analysis ([scope.md §5](analysis/scope.md#5-ex
 **Payment matching, measured.** In the old export only 21% of the payments could be matched by rule, because the old invoices had no structured reference and most transfers said only "loopcasts". The demo bank export in the test run was built to include hard cases: 5 of 11 payments were matched by themselves, 4 became suggestions and 2 stayed unlinked. The real share depends on how many customers copy the reference from the invoice. That is the first figure to re-measure after a month (**[A]**: about 85%).
 
 **Newsletter** (OPP-21, workflow 6) is outside the chain's total too. Before: about 3 h every Thursday for 69 BCC batches, plus unsubscribe replies by hand. After: writing stays the same; the test, the approval and reading the summary take about 10 minutes, and unsubscribes handle themselves. That is about **2.8 h a week** saved **[A]**. See [newsletter.md](newsletter.md).
+
+**Weekly KPI report** (workflow 9) saves no hours the analysis counted: nobody made a weekly report before. What it adds is the same figures every Friday, from the same queries as the panel, instead of a total summed by hand once in a while. See [automation.md](automation.md#workflow-9-weekly-kpi-report).
 
 **Support mail** (OPP-16) is outside the chain's total, but it holds the AI component. Before: about 5.8 h a week for sorting, finding the customer and typing the answer. After: sorting, finding the customer and the first draft are done; reading, checking and sending remain, at about 2.5 h a week **[A]**. This gain grows once the Claude classifier sorts the mails the rules put in "Other".
 

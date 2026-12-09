@@ -158,7 +158,11 @@ final class AutomationOverview
             if ($type === 'n8n-nodes-base.scheduleTrigger') {
                 $names[] = (string) $node['name'];
                 foreach ($node['parameters']['rule']['interval'] ?? [] as $interval) {
-                    $minutes = ($interval['field'] ?? null) === 'minutes' ? (int) ($interval['minutesInterval'] ?? 1) : 24 * 60;
+                    $minutes = match ($interval['field'] ?? null) {
+                        'minutes' => (int) ($interval['minutesInterval'] ?? 1),
+                        'weeks' => 7 * 24 * 60,
+                        default => 24 * 60,
+                    };
                     $gap = min($gap ?? PHP_INT_MAX, $minutes);
                 }
             } elseif ($type === 'n8n-nodes-base.webhook') {
@@ -168,8 +172,9 @@ final class AutomationOverview
             }
         }
 
-        // Late = three times the normal gap missed (every minute: after 3 minutes), a daily one after 26 hours.
-        $late = $gap === null ? null : ($gap >= 24 * 60 ? 26 * 60 : max(3, $gap * 3));
+        // Late = three times the normal gap missed (every minute: after 3 minutes); a daily or weekly one
+        // two hours after its run was due (daily: 26 hours, weekly: 7 days and 2 hours).
+        $late = $gap === null ? null : ($gap >= 24 * 60 ? $gap + 120 : max(3, $gap * 3));
 
         return [implode(', ', $names) ?: '?', $late];
     }
@@ -207,6 +212,8 @@ final class AutomationOverview
             'support' => Ticket::whereNull('legacy_ref')->where('created_at', '>=', $since)->count().' mails turned into tickets',
             'bank' => BankStatement::where('imported_at', '>=', $since)->count().' bank statements imported',
             'newsletter' => $this->newsletterToday($since),
+            'kpi' => AutomationRun::where('workflow', 'like', '9 %')->where('status', AutomationRunStatus::Success)
+                ->where('created_at', '>=', $since)->exists() ? 'week report sent' : 'no report today',
             'errors' => AutomationRun::where('status', AutomationRunStatus::Error)->where('created_at', '>=', $since)->count().' failures reported',
             default => null,
         };

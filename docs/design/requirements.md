@@ -75,6 +75,7 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 |---|---|---|---|---|---|
 | FR-40 | The old orders, invoices, users and bank export can be imported; every import can run twice and prints what it skipped or fixed. | S | data migration | `Imports/LegacyImportTest` | ✅ |
 | FR-41 | A revenue overview and a quarterly export for the accountant. | C | OPP-09 | `Reports/AccountantExportTest` | ✅ |
+| FR-52 | Every Friday the admin gets the week's figures (money, orders, subscriptions, support, newsletter, automation) by mail, compared with the week before, without customer data. | C | OPP-09 | `Reports/WeeklyReportTest`, live, see [automation.md](../automation.md#workflow-9-weekly-kpi-report) | ✅ |
 | FR-42 | Automatic recurring payments (direct debit). | W | scope | – | ❌ needs a payment provider contract |
 | FR-44 | A real payment provider (Mollie in test mode) behind the same interface as the demo driver. | C | OPP-01 | – | ❌ needs an account and a public URL (`ddev share`) |
 | FR-43 | Workshop quotes and refund decisions stay with a person; a refund request is only routed to the admin. | W (automation) | OPP-25, OPP-26 | `Support/TriageTest` | ✅ |

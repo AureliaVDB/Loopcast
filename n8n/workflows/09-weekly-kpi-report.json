@@ -1,0 +1,180 @@
+{
+  "id": "lcWfKpiRepor0009",
+  "name": "9 · Weekly KPI report",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "9c4e2b10-6a3d-4f21-9b00-000000000901",
+      "name": "Friday 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                5
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "notes": "Friday is Marieke's admin day: the week's figures are in her mailbox when she starts."
+    },
+    {
+      "id": "9c4e2b10-6a3d-4f21-9b00-000000000902",
+      "name": "Fetch the report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "url": "http://web/api/reports/weekly",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "lcApiKpiReport01",
+          "name": "LoopCasts API (kpi)"
+        }
+      },
+      "notes": "Laravel counts (one source of truth); n8n only schedules and mails. Counts and amounts only, no customer data."
+    },
+    {
+      "id": "9c4e2b10-6a3d-4f21-9b00-000000000903",
+      "name": "Mail the founder",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "fromEmail": "automation@loopcasts.test",
+        "toEmail": "admin@loopcasts.test",
+        "subject": "={{ $json.mail.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.mail.text }}\n\nSee the same report any time: ddev artisan report:weekly",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "lcMailpitSmtp001",
+          "name": "Mailpit SMTP"
+        }
+      }
+    },
+    {
+      "id": "9c4e2b10-6a3d-4f21-9b00-000000000904",
+      "name": "Report success",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "http://web/api/automation-runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflow: $workflow.name, execution_id: $execution.id, status: 'success', message: 'week ' + $('Fetch the report').first().json.week.from + ' to ' + $('Fetch the report').first().json.week.to + ' mailed' }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "lcApiKpiReport01",
+          "name": "LoopCasts API (kpi)"
+        }
+      },
+      "notes": "A missing line on a Friday in Settings > Automation runs means the report did not go out."
+    }
+  ],
+  "connections": {
+    "Friday 08:00": {
+      "main": [
+        [
+          {
+            "node": "Fetch the report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch the report": {
+      "main": [
+        [
+          {
+            "node": "Mail the founder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mail the founder": {
+      "main": [
+        [
+          {
+            "node": "Report success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "lcWfErrorAlert01",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": true,
+    "timezone": "Europe/Brussels"
+  },
+  "pinData": {},
+  "tags": []
+}

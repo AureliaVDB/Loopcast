@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\NewsletterController;
+use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SupportInboundController;
 use App\Http\Middleware\ApiGuard;
 use Illuminate\Support\Facades\Route;
@@ -35,4 +36,7 @@ Route::middleware(['auth:sanctum', ApiGuard::class, 'throttle:api'])->group(func
 
     // Workflow 7: uptime monitoring
     Route::get('/health', [HealthController::class, 'show'])->middleware('abilities:health:read')->name('api.health');
+
+    // Workflow 9: the weekly KPI report
+    Route::get('/reports/weekly', [ReportController::class, 'weekly'])->middleware('abilities:reports:read')->name('api.reports.weekly');
 });

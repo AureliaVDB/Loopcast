@@ -27,6 +27,7 @@ final class AutomationTokens
         'newsletter' => ['newsletter:send', 'runs:write'],               // workflow 6
         'monitoring' => ['health:read'],                                  // workflow 7
         'errors' => ['runs:write'],                                       // workflow 8
+        'kpi' => ['reports:read', 'runs:write'],                         // workflow 9
     ];
 
     public static function user(): User
