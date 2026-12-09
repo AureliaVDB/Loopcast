@@ -95,6 +95,18 @@ return [
         'scheduler_max_age_minutes' => 5,    // the scheduler writes a heartbeat every minute
     ],
 
+    // Newsletter (docs/newsletter.md). n8n workflow 6 asks for one batch a minute; Laravel builds and sends it.
+    'newsletter' => [
+        'from' => env('NEWSLETTER_FROM', 'newsletter@loopcasts.test'),
+        // the old host allowed 100 recipients a mail and a few thousand mails an hour: 90 a minute stays under both
+        'batch_size' => (int) env('NEWSLETTER_BATCH_SIZE', 90),
+        'max_attempts' => 3,
+        'signup_confirm_days' => 7,      // a sign-up that is not confirmed is deleted after this
+        'reconfirm_days' => 30,          // the old list: no click on the confirm mail within this, and the address is deleted
+        'legacy_list' => 'Marketing/newsletter list MASTER.xlsx',               // under legacy.path (import:subscribers)
+        'legacy_replies' => 'Mail exports/yasmine-inbox (unsubscribe replies)',
+    ],
+
     // Backups (backup:run, backup:verify). The password encrypts every backup (AES-256):
     // keep it in the password manager, not only on this server, or the backups cannot be opened.
     'backup' => [

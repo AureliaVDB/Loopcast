@@ -20,6 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Sanctum token abilities: every API route names the ability it needs (routes/api.php).
         $middleware->alias(['abilities' => CheckAbilities::class, 'ability' => CheckForAnyAbility::class]);
 
+        // One-click unsubscribe (RFC 8058): the mail client posts without a CSRF token.
+        // Harmless: the 40-character token in the URL is the proof, and the only thing it can do is unsubscribe.
+        $middleware->validateCsrfTokens(except: ['newsletter/unsubscribe/*']);
+
         $middleware->web(append: [
             SecurityHeaders::class,     // browser protections on every page
             EnsureLoginEnabled::class,  // a disabled login is logged out at its next click

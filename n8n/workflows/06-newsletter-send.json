@@ -1,0 +1,217 @@
+{
+  "id": "lcWfNewslet00006",
+  "name": "6 · Newsletter send",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "6b2d1f63-6c8e-4d22-9f00-000000000601",
+      "name": "Every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "notes": "Most runs find nothing to do ('idle') and end at once. Marketing chooses the send time when approving a newsletter; this only paces the sending."
+    },
+    {
+      "id": "6b2d1f63-6c8e-4d22-9f00-000000000602",
+      "name": "Send the next batch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://web/api/newsletters/send-batch",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "lcApiNewsletter1",
+          "name": "LoopCasts API (newsletter)"
+        }
+      },
+      "notes": "Laravel sends at most 90 mails per call (each with its own unsubscribe link) and remembers which ones went out. No retry here: the next minute is the retry. A 503 means the mail server refused: the run fails, so the error workflow (8) records it."
+    },
+    {
+      "id": "6b2d1f63-6c8e-4d22-9f00-000000000603",
+      "name": "Finished?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c6a1b2c3-0000-4000-8000-000000000601",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "finished",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "notes": "Only the last batch of a newsletter goes on: one summary mail per newsletter, not one per minute."
+    },
+    {
+      "id": "6b2d1f63-6c8e-4d22-9f00-000000000604",
+      "name": "Mail marketing",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "fromEmail": "newsletter@loopcasts.test",
+        "toEmail": "marketing@loopcasts.test",
+        "subject": "={{ $json.mail.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.mail.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "lcMailpitSmtp001",
+          "name": "Mailpit SMTP"
+        }
+      },
+      "notes": "Counts only, no addresses."
+    },
+    {
+      "id": "6b2d1f63-6c8e-4d22-9f00-000000000605",
+      "name": "Report success",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        400
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "http://web/api/automation-runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflow: $workflow.name, execution_id: $execution.id, status: 'success', message: 'newsletter #' + $('Send the next batch').item.json.newsletter.id + ': ' + $('Send the next batch').item.json.totals.sent + ' sent, ' + $('Send the next batch').item.json.totals.skipped + ' skipped, ' + $('Send the next batch').item.json.totals.failed + ' failed' }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "lcApiNewsletter1",
+          "name": "LoopCasts API (newsletter)"
+        }
+      },
+      "notes": "One line per finished newsletter in Settings > Automation runs."
+    }
+  ],
+  "connections": {
+    "Every minute": {
+      "main": [
+        [
+          {
+            "node": "Send the next batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send the next batch": {
+      "main": [
+        [
+          {
+            "node": "Finished?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finished?": {
+      "main": [
+        [
+          {
+            "node": "Mail marketing",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Report success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "lcWfErrorAlert01",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "timezone": "Europe/Brussels"
+  },
+  "pinData": {},
+  "tags": []
+}

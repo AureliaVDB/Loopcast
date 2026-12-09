@@ -6,6 +6,7 @@ use App\Models\CoursePurchase;
 use App\Models\Invoice;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Subscriber;
 use App\Models\Subscription;
 use App\Models\SubscriptionSeat;
 use App\Models\Ticket;
@@ -62,6 +63,9 @@ final class DataExport
             'viewing_progress' => VideoProgress::where('user_id', $user->id)->with('video:id,title')->get()
                 ->map(fn (VideoProgress $p) => ['video' => $p->video->title, 'position_seconds' => $p->position_seconds, 'completed_at' => $p->completed_at?->toIso8601String()])->all(),
             'support_tickets' => $this->tickets($user->email, $customer?->id),
+            'newsletter' => Subscriber::findByEmail($user->email)?->only([
+                'email', 'first_name', 'status', 'source', 'consent_at', 'consent_note', 'legacy_added_on', 'confirm_sent_at', 'created_at',
+            ]),
             'retention' => 'Invoices and the payments that settle them are kept for 7 years (Belgian accounting law), also after an account is deleted.',
         ];
     }

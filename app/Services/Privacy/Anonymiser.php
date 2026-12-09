@@ -9,11 +9,13 @@ use App\Mail\DataRequestHandled;
 use App\Models\Customer;
 use App\Models\DataRequest;
 use App\Models\Order;
+use App\Models\Subscriber;
 use App\Models\Subscription;
 use App\Models\SubscriptionSeat;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Models\VideoProgress;
+use App\Services\Newsletter\SubscriberList;
 use DomainException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -142,6 +144,15 @@ final class Anonymiser
         $tickets = Ticket::query()
             ->where(fn ($query) => $query->whereIn('requester_email', $emails)->when($customer, fn ($query) => $query->orWhere('customer_id', $customer?->id)))
             ->delete();
+
+        // Off the newsletter list: the address and name go, the hash stays so it is never mailed again.
+        $newsletter = app(SubscriberList::class);
+        foreach ($emails as $email) {
+            $newsletter->unsubscribeEmail($email, 'erasure');
+        }
+        if ($customer !== null) {
+            Subscriber::where('customer_id', $customer->id)->get()->each(fn (Subscriber $s) => $newsletter->unsubscribe($s, 'erasure'));
+        }
 
         $progress = 0;
         DB::table('password_reset_tokens')->whereIn('email', $emails)->delete();

@@ -39,6 +39,16 @@
 </main>
 
 <footer class="border-t border-slate-200 py-6 text-center text-xs text-slate-500">
+    <form action="{{ route('newsletter.signup') }}" method="post" class="mx-auto mb-4 flex max-w-xl flex-wrap items-end justify-center gap-2">
+        @csrf
+        <span class="w-full text-sm text-slate-700">The newsletter: one mail a week with the new videos.</span>
+        <label class="sr-only" for="nl-first-name">First name</label>
+        <input id="nl-first-name" name="first_name" type="text" maxlength="100" placeholder="First name (optional)" class="w-40 rounded-md border border-slate-300 px-3 py-1.5 text-sm">
+        <label class="sr-only" for="nl-email">E-mail address</label>
+        <input id="nl-email" name="email" type="email" required maxlength="255" placeholder="you@example.org" class="w-56 rounded-md border border-slate-300 px-3 py-1.5 text-sm">
+        <button class="rounded-md bg-indigo-700 px-3 py-1.5 text-sm text-white">Sign up</button>
+        @error('email') <span class="w-full text-red-700">{{ $message }}</span> @enderror
+    </form>
     LoopCasts BV · Fietsstraat 12 bus 2, 9000 Gent · VAT BE 0712.345.678
 </footer>
 </body>

@@ -27,8 +27,12 @@ The tests in `tests/Feature/Panel/AccessMatrixTest.php` open every screen as eve
 | Products, prices and discount codes | C | S | – | – | – | S |
 | Logins and roles | C | – | – | – | – | – |
 | Audit log | S¹ | – | – | – | – | – |
+| Newsletters | C | – | – | – | C | – |
+| Newsletter list | C | C² | C² | – | C | – |
 
 ¹ "Change" on invoices means two buttons, never editing: **Issue invoice** on an order made on the platform, and **Cancel with credit note** on an invoice. The app picks the number, the VAT and the amounts (see [invoicing.md](invoicing.md)). Nobody types or edits an invoice. The audit log is read-only for everyone, admin included, because it is evidence.
+
+² Support and finance handle the support mailbox, where "please take me off the list" replies arrive. They can see the list and press **Unsubscribe**; nobody can add an address by hand (see [newsletter.md](newsletter.md)).
 
 A person can have more than one role and gets everything each role allows. For example, the founder is admin and finance.
 

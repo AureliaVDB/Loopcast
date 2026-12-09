@@ -148,6 +148,22 @@ Uptime monitoring (workflow 7) processes no personal data: it only checks counts
 
 **Decision:** read-only, the same rights as the panel, masked e-mail, no addresses, VAT numbers, IBANs or mail texts. **Why:** data minimisation (art. 5(1)(c)): an answer about a payment needs a status, not a postal address.
 
+### 12. Newsletter
+
+| | |
+|---|---|
+| Purpose | a weekly mail about new videos and offers |
+| People | subscribers: customers, and others who signed up |
+| Data | e-mail address, first name (optional), status, the basis and its date, the date on the old list; who got which newsletter; for an unsubscribed address only its hash and the date |
+| Legal basis | consent (art. 6(1)(a)) for sign-ups, by double opt-in, and for confirmed addresses from the old list; for customers the soft opt-in of the Belgian Code of Economic Law (similar products, with an unsubscribe link in every mail) |
+| Source | the person (sign-up form, account page); the old Excel list |
+| Recipients | the mail provider (Mailpit locally). n8n only gets counts. No tracking. |
+| Kept | while subscribed; an unconfirmed sign-up 7 days, an unconfirmed old-list address 30 days after its confirm mail; delivery records 1 year; the hash of an unsubscribed address as long as the list exists |
+
+**Decision:** the old list's customers stay; the others get one mail asking to confirm, and are removed without a click. **Why:** the old list has no record of consent. Asking once is common practice, but the confirm mail itself can be seen as marketing; deleting them without asking would be the safest choice. See [newsletter.md](newsletter.md#the-old-list).
+
+**Decision:** an unsubscribed address keeps its SHA-256 hash. **Why:** without it, a re-import or an old copy of the list would bring the address back. The hash is pseudonymous data (someone who knows the address can check it), kept only for this.
+
 ## Processors and other recipients
 
 | Who | What for | Data | Where | Agreement |
@@ -191,7 +207,7 @@ In short; the details are in [security.md](security.md) and [operations.md](oper
 | Ask the accountant whether invoices must be kept 7 or 10 years | Belgian law raised the period for accounting and VAT documents to 10 years. If that applies, change the period in `app/Services/Privacy/RetentionPruner.php` and in this register. |
 | The old Dropbox files (below): delete them once the import is checked | they hold the same personal data without any of the protection above |
 | Stop using ChatGPT with customer data on private accounts | a transfer without an agreement; the support AI replaces it |
-| The newsletter list: check consent before it is used again | about 6,195 addresses with no record of consent and no unsubscribe link |
+| Send the confirm mail to the old list (Marketing > Newsletters > "Confirm mail to the old list"), or decide to delete those addresses without asking | about 5,050 addresses of non-customers are imported as "pending": they wait, unused, until then. Customers and unsubscribes are already handled (activity 12) |
 
 ## Outside the platform: the old Dropbox
 

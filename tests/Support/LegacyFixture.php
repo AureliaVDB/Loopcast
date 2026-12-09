@@ -24,7 +24,7 @@ final class LegacyFixture
     {
         $dir = sys_get_temp_dir().'/loopcast-legacy-'.bin2hex(random_bytes(4));
 
-        foreach (['ADMIN', 'ADMIN (new)/bank', 'Courses', 'Website', 'Mail exports'] as $sub) {
+        foreach (['ADMIN', 'ADMIN (new)/bank', 'Courses', 'Website', 'Mail exports/yasmine-inbox (unsubscribe replies)', 'Marketing'] as $sub) {
             mkdir("{$dir}/{$sub}", 0777, true);
         }
 
@@ -34,8 +34,33 @@ final class LegacyFixture
         self::invoices($dir);
         self::bank($dir);
         self::supportInbox($dir);
+        self::newsletter($dir);
 
         return $dir;
+    }
+
+    /**
+     * The newsletter list: a customer (upper case), a non-customer, one who replied "uitschrijven",
+     * an unreadable address and a duplicate. Plus a reply that does not clearly ask to unsubscribe.
+     */
+    private static function newsletter(string $dir): void
+    {
+        self::xlsx("{$dir}/Marketing/newsletter list MASTER.xlsx", ['list' => [
+            'headers' => ['email', 'first name', 'added', 'sent?'],
+            'rows' => [
+                [['ALICE@example.test ', 'Alice', 45407, 'x']],
+                [['nina@reader.test', 'Nina', 45548, '']],
+                [['olaf@reader.test', 'Olaf', null, 'x']],
+                [['not-an-address', 'Bad', null, '']],
+                [['nina@reader.test', 'Nina', 45548, '']],
+            ],
+        ]]);
+
+        $replies = "{$dir}/Mail exports/yasmine-inbox (unsubscribe replies)";
+        $eml = fn (string $from, string $body) => "From: {$from}\r\nTo: yasmine@loopcasts.example\r\nSubject: RE: LoopCasts weekly\r\n"
+            ."Date: Fri, 19 Jun 2026 10:30:00 -0000\r\nContent-Type: text/plain; charset=\"utf-8\"\r\nContent-Transfer-Encoding: 7bit\r\n\r\n{$body}\r\n";
+        file_put_contents("{$replies}/0001 re-loopcasts-weekly.eml", $eml('olaf <olaf@reader.test>', "Graag uitschrijven. Mvg\n\nAlso remove nina@reader.test please"));
+        file_put_contents("{$replies}/0002 re-loopcasts-weekly.eml", $eml('Pia <pia@reader.test>', 'Thanks, great tips this week!'));
     }
 
     /** Three old support mails: answered twice, never answered, and an attack. */

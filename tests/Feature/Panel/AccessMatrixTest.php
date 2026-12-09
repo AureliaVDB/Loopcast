@@ -6,6 +6,7 @@ use App\Filament\Resources\AutomationRuns\AutomationRunResource;
 use App\Filament\Resources\Courses\CourseResource;
 use App\Filament\Resources\Customers\CustomerResource;
 use App\Filament\Resources\Invoices\InvoiceResource;
+use App\Filament\Resources\Newsletters\NewsletterResource;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Payments\PaymentResource;
 use App\Filament\Resources\Products\ProductResource;
@@ -33,6 +34,7 @@ const PANEL_AREAS = [
     'audit' => ActivityResource::class,
     'automation' => AutomationRunResource::class,
     'support' => TicketResource::class,
+    'newsletter' => NewsletterResource::class,
 ];
 
 beforeEach(function () {
