@@ -23,7 +23,7 @@ How the to-be process ([design](design/README.md)) scores on time, cost, reliabi
 | Revenue for a quarter | summed by hand from the green rows; two people got different totals | one page, the same figure every time; the accountant's ZIP is ready on the first day of the quarter |
 | Running cost of the AI component | – | well under €1 a month |
 
-Of the 36 functional requirements, 33 are met, 1 waits for the API key (the Claude driver is built; its live run is not done yet), and 2 are not built (a real payment provider, and direct debit, which was a "won't"). All 24 non-functional requirements are met. See [requirements.md](design/requirements.md).
+Of the 38 functional requirements, 35 are met, 1 waits for the API key (the Claude driver is built; its live run is not done yet), and 2 are not built (a real payment provider, and direct debit, which was a "won't"). All 26 non-functional requirements are met. See [requirements.md](design/requirements.md).
 
 ## Time saved
 
@@ -109,6 +109,7 @@ The old setup's main problems, and what replaced them. Details in [security.md](
 | backups to a USB drive about 2 Fridays in 3, never restored | nightly encrypted backups; a weekly automatic restore check |
 | phishing read and pasted into ChatGPT | attack mails flagged before anyone reads them; the AI only sees masked text and has no tools |
 | no record of who changed what | audit log on every staff change |
+| customer data pasted into ChatGPT on private accounts to answer questions | the staff AI assistant: read-only, per-role tools, own token, masked e-mail, every call logged ([mcp.md](mcp.md)) |
 
 What is still open:
 - No outside uptime check yet: the monitoring runs on the same server (see above).
@@ -125,6 +126,7 @@ Where the customer's data goes:
 | n8n | an event id, and only the fields a workflow needs; successful runs are not saved | failed runs 14 days |
 | mails to finance | counts and amounts only, no names | – |
 | the AI (Anthropic) | the mail text with e-mail addresses, IBANs, VAT and phone numbers masked; nothing about the customer; never a flagged mail | per Anthropic's API terms |
+| the staff AI assistant (the staff member's AI client) | what one answer needs: names, masked e-mail, invoice and payment status, counts; never addresses, VAT numbers, IBANs or mail texts | per the AI provider's terms; each tool call is in the audit log |
 | bank files | names and account numbers | deleted after the import |
 | backups | everything, encrypted | up to 12 months |
 

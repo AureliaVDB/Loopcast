@@ -134,6 +134,20 @@ Uptime monitoring (workflow 7) processes no personal data: it only checks counts
 
 **Decision:** an erased customer stays in older backups for up to 12 months. **Why:** a backup cannot be edited without breaking it, and it is encrypted. After a restore, `privacy:prune` runs and the erasures done since the backup date are done again (the GDPR requests list shows them).
 
+### 11. Staff AI assistant
+
+| | |
+|---|---|
+| Purpose | let staff answer business questions ("did this customer pay?") without opening several screens or pasting data into a private AI account |
+| People | customers a staff member asks about |
+| Data | name, company, masked e-mail, country, plans, invoice numbers, amounts and status, payments, the number of open tickets |
+| Legal basis | legitimate interest (art. 6(1)(f): running the business; the same data staff already see in the panel) |
+| Source | the platform |
+| Recipients | the staff member's AI client and its provider (for Claude: Anthropic). See [mcp.md](mcp.md#privacy). |
+| Kept | the platform stores no questions or answers; the audit log keeps who called which tool for which customer id (2 years); the provider per its API terms |
+
+**Decision:** read-only, the same rights as the panel, masked e-mail, no addresses, VAT numbers, IBANs or mail texts. **Why:** data minimisation (art. 5(1)(c)): an answer about a payment needs a status, not a postal address.
+
 ## Processors and other recipients
 
 | Who | What for | Data | Where | Agreement |
@@ -141,7 +155,7 @@ Uptime monitoring (workflow 7) processes no personal data: it only checks counts
 | Server host | runs the platform | everything | to choose: an EU host | processing agreement needed |
 | Mail provider | sends and receives mail (Mailpit locally) | e-mail addresses and mail content | to choose: an EU provider | processing agreement needed |
 | Backup storage | the off-site copy | everything, encrypted | to choose: another EU provider | processing agreement needed |
-| Anthropic | sorts support mail (AI), only when switched on | masked mail text | United States | processing agreement needed, with the standard contractual clauses for the transfer |
+| Anthropic | sorts support mail (AI), only when switched on; the staff AI assistant, when a staff member uses Claude as their client | masked mail text; the assistant's tool results (activity 11) | United States | processing agreement needed, with the standard contractual clauses for the transfer; staff use a business account, never a private one |
 | Accountant | the accounts and the VAT return | invoices, payer names and amounts | Belgium | check whether the engagement letter covers processing; otherwise a processing agreement |
 | EU VIES service | checks VAT numbers | the VAT number only | EU | none: a public service |
 | KBC | the bank account | payments | Belgium | none: the bank is a controller itself |
@@ -150,7 +164,10 @@ A payment provider (Mollie) is not connected. If it is, it joins this list.
 
 ## Transfers outside the EU
 
-Only to Anthropic (United States), and only when the AI is switched on (`AI_DRIVER=claude`). With the fake driver nothing leaves the server. The data is masked first, so it holds no e-mail address, IBAN, VAT or phone number. A name the sender typed in the mail text can still be in it.
+Only to Anthropic (United States), in two cases:
+
+- Support sorting, only when the AI is switched on (`AI_DRIVER=claude`). With the fake driver nothing leaves the server. The data is masked first, so it holds no e-mail address, IBAN, VAT or phone number. A name the sender typed in the mail text can still be in it.
+- The staff AI assistant (activity 11), only when a staff member connects Claude to it. The tool results hold customer names and payment status, with masked e-mail.
 
 ## Security measures (art. 32)
 
