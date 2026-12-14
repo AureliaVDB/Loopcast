@@ -7,6 +7,7 @@ use App\Http\Controllers\FakePaymentController;
 use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\PrivacyController;
 use App\Http\Controllers\ProgressController;
+use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\WatchController;
 use App\Livewire\AskLoopcasts;
 use App\Livewire\Checkout;
@@ -36,6 +37,8 @@ Route::middleware('signed')->group(function () {
     Route::post('/checkout/orders/{order}/pay', [FakePaymentController::class, 'pay'])->name('checkout.pay.confirm');
     Route::get('/checkout/orders/{order}/done', [FakePaymentController::class, 'done'])->name('checkout.done');
 });
+// PAYMENT_DRIVER=stripe: Stripe reports paid Checkout Sessions here (signed, no CSRF token: bootstrap/app.php)
+Route::post('/stripe/webhook', StripeWebhookController::class)->middleware('throttle:120,1')->name('stripe.webhook');
 
 // Customer login
 Route::middleware('guest')->group(function () {

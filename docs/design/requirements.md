@@ -25,7 +25,7 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 
 | ID | Requirement | Prio | Source | Checked by | Status |
 |---|---|---|---|---|---|
-| FR-10 | A new order is paid online. Offline, a demo driver stands in; a real provider (Mollie) plugs into the same interface later. | M | OPP-01 | `Site/CheckoutTest`, `OfflineDefaultsTest` | ✅ |
+| FR-10 | A new order is paid online. Offline, a demo driver stands in; Stripe (test mode) uses the same interface. | M | OPP-01 | `Site/CheckoutTest`, `OfflineDefaultsTest` | ✅ |
 | FR-11 | Finance can upload a KBC export in the panel. A file with the wrong columns, another account or one uploaded before is refused, and nothing is stored. | M | OPP-05 | `Payments/BankStatementTest` | ✅ |
 | FR-12 | A payment with the structured reference or the invoice number and the right amount is matched without a person. | M | OPP-05 | `Payments/PaymentMatcherTest`, `Payments/BankStatementTest` | ✅ |
 | FR-13 | A match on amount + name is only a suggestion; a person confirms it, links it to another invoice or ignores it. | M | OPP-05, human-in-the-loop | `Panel/PaymentReviewTest` | ✅ |
@@ -95,7 +95,7 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 | FR-41 | A revenue overview and a quarterly export for the accountant. | C | OPP-09 | `Reports/AccountantExportTest` | ✅ |
 | FR-52 | Every Friday the admin gets the week's figures (money, orders, subscriptions, support, newsletter, automation) by mail, compared with the week before, without customer data. | C | OPP-09 | `Reports/WeeklyReportTest`, live, see [automation.md](../automation.md#workflow-9-weekly-kpi-report) | ✅ |
 | FR-42 | Automatic recurring payments (direct debit). | W | scope | – | ❌ needs a payment provider contract |
-| FR-44 | A real payment provider (Mollie in test mode) behind the same interface as the demo driver. | C | OPP-01 | – | ❌ needs an account and a public URL (`ddev share`) |
+| FR-44 | A real payment provider (Stripe in test mode) behind the same interface as the demo driver; only a signed webhook with the right amount marks an order paid. See [customer-side.md](../customer-side.md#paying-with-stripe-test-mode). | C | OPP-01 | `Site/StripePaymentTest`, live: a monthly plan paid with the test card; the webhook arrived in 2 s, gave invoice M26-12-002 and the welcome mail, and n8n ran workflow 1 | ✅ |
 | FR-43 | Workshop quotes and refund decisions stay with a person; a refund request is only routed to the admin. | W (automation) | OPP-25, OPP-26 | `Support/TriageTest` | ✅ |
 | FR-45 | Staff can ask questions about customers, payments, invoices, revenue, tickets and lessons in their own AI client, through an MCP server. See [mcp.md](../mcp.md). | S | course | `Mcp/StaffAssistantTest` | ✅ |
 | FR-46 | Each staff member makes and revokes their own assistant token (90 days, shown once). | S | course | `Mcp/StaffAssistantTest` | ✅ |

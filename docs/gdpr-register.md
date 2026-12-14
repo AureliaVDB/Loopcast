@@ -49,8 +49,8 @@ How the rights of the customer work in practice (download my data, delete my acc
 | People | people and companies who paid (or were paid) through the KBC account |
 | Data | payer name, IBAN, payment message, amount, date |
 | Legal basis | contract (art. 6(1)(b)); legal obligation (accounting) |
-| Source | the KBC export, uploaded by finance |
-| Recipients | the accountant (payer name and amount only, no IBAN or message) |
+| Source | the KBC export, uploaded by finance; with `PAYMENT_DRIVER=stripe` also Stripe's webhook (session id and amount) |
+| Recipients | the accountant (payer name and amount only, no IBAN or message); Stripe, for online payments: e-mail address, product name, amount, order id (card details are typed on Stripe's page and never reach the platform) |
 | Kept | payments: 7 years, with their invoice; the uploaded bank file: deleted right after the import, or after 30 days if never imported |
 
 ### 4. Renewal and payment reminder mails
@@ -191,8 +191,7 @@ See [ask-loopcasts.md](ask-loopcasts.md#privacy).
 | Accountant | the accounts and the VAT return | invoices, payer names and amounts | Belgium | check whether the engagement letter covers processing; otherwise a processing agreement |
 | EU VIES service | checks VAT numbers | the VAT number only | EU | none: a public service |
 | KBC | the bank account | payments | Belgium | none: the bank is a controller itself |
-
-A payment provider (Mollie) is not connected. If it is, it joins this list.
+| Stripe | online payments, only with `PAYMENT_DRIVER=stripe` (test mode in this project) | e-mail address, product name, amount, order id; the card details the buyer types on Stripe's page | Ireland (Stripe Payments Europe); Stripe may transfer data to the United States under its own data processing terms | Stripe's data processing agreement, accepted with the account; check it before going live |
 
 ## Transfers outside the EU
 
@@ -203,6 +202,8 @@ Only to Anthropic (United States), in three cases:
 - The staff AI assistant (activity 11), only when a staff member connects Claude to it. The tool results hold customer names and payment status, with masked e-mail.
 
 The social post drafts (workflow 4) also go to Anthropic, but they hold no personal data: only a lesson's title, course and summary, written by staff.
+
+Stripe (online payments, only with ) contracts from Ireland, inside the EU. Stripe can pass payment data on to Stripe in the United States; its data processing terms cover that transfer.
 
 ## Security measures (art. 32)
 

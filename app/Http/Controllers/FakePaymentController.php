@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
- * PAYMENT_DRIVER=fake: the demo stand-in for Mollie's payment page. All routes are signed
+ * PAYMENT_DRIVER=fake: the demo stand-in for Stripe's payment page. All routes are signed
  * links, so nobody can pay or look at an order by guessing its number. With another
  * payment driver these routes do not exist (404).
  */

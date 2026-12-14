@@ -21,7 +21,7 @@
 | Order intake | A checkout form with required fields and a live VIES check replaces the free-text mailto link | Laravel |
 | Orders that still arrive by mail | Classified and turned into a draft order; a person confirms | n8n + **AI (Claude Haiku)**, human approval |
 | Invoicing | Generated when paid: gapless `YYYY-NNNN` number inside a database transaction, VAT rules with reverse charge, PDF; monthly invoices by schedule | Laravel (correctness) + n8n (schedule, mail) |
-| Payments | Online payment (fake driver / Mollie test) **or** bank transfer with a structured reference; the KBC CSV is imported and matched; uncertain matches go to a review queue | Laravel (matching) + n8n (import trigger) |
+| Payments | Online payment (fake driver / Stripe test mode) **or** bank transfer with a structured reference; the KBC CSV is imported and matched; uncertain matches go to a review queue | Laravel (matching) + n8n (import trigger) |
 | Onboarding | `order.paid` webhook: account (bcrypt), set-password link, welcome mail and invoice mail | Laravel event → n8n workflow |
 | Renewal and dunning | A daily schedule: reminders at 30/14/0 days, invoice reminders at +14/+30 days, automatic expiry | n8n cron → Laravel API |
 | Error handling | Every failed workflow alerts and is logged in the platform | n8n error workflow |
@@ -49,7 +49,7 @@ The platform around it (catalogue, video player, staff back office, self-service
 | Requirement | In this chain |
 |---|---|
 | Trigger | **Event**: the Laravel webhook `order.paid` → onboarding workflow. **Time**: a daily cron → renewals and dunning |
-| At least two integrations | Laravel API (Sanctum token), SMTP (Mailpit locally), payment provider (fake driver / Mollie test), bank CSV import, Claude API |
+| At least two integrations | Laravel API (Sanctum token), SMTP (Mailpit locally), payment provider (fake driver / Stripe test mode), bank CSV import, Claude API |
 | Error handling | A global n8n error workflow (alert + logged in the platform); retries on HTTP nodes; nothing fails silently |
 | No secrets in the workflow | Credentials live in the n8n credential store and `.env`; exported workflow JSON holds only credential names |
 | One AI component, and why AI | **Classifying incoming customer mail and extracting order data from free text.** The mails are unstructured, in Dutch and English, and phrased in endless ways. Keyword rules break on them; a language model handles them well. The output is a *suggestion* with a category and extracted fields, and a person approves it. Until the API key is available, a rule-based fake driver stands in, so the rest of the chain never depends on it |

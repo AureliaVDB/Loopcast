@@ -37,7 +37,7 @@ return [
     ],
 
     // fake: "Pay now" marks the order paid and fires order.paid (offline demo)
-    // mollie: not built yet; a Mollie driver would need MOLLIE_KEY and a public URL (`ddev share`)
+    // stripe: Stripe Checkout in test mode; needs STRIPE_SECRET and STRIPE_WEBHOOK_SECRET (docs/customer-side.md)
     'payment_driver' => env('PAYMENT_DRIVER', 'fake'),
 
     // Where the browser reaches MinIO (through the DDEV router). Video links are signed for this

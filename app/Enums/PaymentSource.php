@@ -8,7 +8,7 @@ use Filament\Support\Contracts\HasLabel;
 enum PaymentSource: string implements HasLabel
 {
     case KbcCsv = 'kbc_csv';
-    case Mollie = 'mollie';
+    case Stripe = 'stripe';
     case Fake = 'fake';
     case Manual = 'manual';
 
@@ -16,7 +16,7 @@ enum PaymentSource: string implements HasLabel
     {
         return match ($this) {
             self::KbcCsv => 'KBC bank export',
-            self::Mollie => 'Mollie',
+            self::Stripe => 'Stripe',
             self::Fake => 'Fake driver (demo)',
             self::Manual => 'Entered by staff',
         };

@@ -9,9 +9,10 @@ it('uses the fake AI driver without an API key', function () {
         ->and(config('services.anthropic.key'))->toBeEmpty();
 });
 
-it('uses the fake payment driver without a Mollie key', function () {
+it('uses the fake payment driver without Stripe keys', function () {
     expect(config('loopcast.payment_driver'))->toBe('fake')
-        ->and(config('services.mollie.key'))->toBeEmpty();
+        ->and(config('services.stripe.secret'))->toBeEmpty()
+        ->and(config('services.stripe.webhook_secret'))->toBeEmpty();
 });
 
 it('checks VAT numbers with the offline fake, never the real VIES', function () {

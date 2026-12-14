@@ -23,7 +23,7 @@ How the to-be process ([design](design/README.md)) scores on time, cost, reliabi
 | Revenue for a quarter | summed by hand from the green rows; two people got different totals | one page, the same figure every time; the accountant's ZIP is ready on the first day of the quarter |
 | Running cost of the AI component | – | measured: about 1.3 cents for the 497 old support mails, so about 1 cent a month at 60–80 mails a week; social drafts about half a cent per lesson |
 
-Of the 52 functional requirements, 50 are met and 2 are not built (a real payment provider, and direct debit, which was a "won't"). All 29 non-functional requirements are met. See [requirements.md](design/requirements.md).
+Of the 52 functional requirements, 51 are met and 1 is not built (direct debit, which was a "won't"). All 29 non-functional requirements are met. See [requirements.md](design/requirements.md).
 
 ## Time saved
 
@@ -148,7 +148,7 @@ Where the customer's data goes:
 
 1. Check the AI's labels against the corrections staff make in the panel after a month, starting with the 18 old mails where it disagreed with the rules.
 2. Add an outside uptime check on `/up`, and move n8n to another machine, so a lost server is noticed too.
-3. Connect a real payment provider (Mollie, test mode first): the checkout already talks to a `PaymentGateway` interface.
+3. Take Stripe out of test mode: a live key, a webhook endpoint in the Stripe dashboard on the public URL, and the processing agreement (the code is the same).
 4. Ask the accountant to check one quarterly ZIP, and adjust the columns to what her software imports.
 5. Re-measure after a month of real use: the share of payments matched by themselves, the hours with Lotte and Marieke, and the time from payment to access.
 
