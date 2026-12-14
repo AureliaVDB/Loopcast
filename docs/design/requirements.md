@@ -82,7 +82,7 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 | ID | Requirement | Prio | Source | Checked by | Status |
 |---|---|---|---|---|---|
 | FR-56 | A logged-in customer asks a question on the website and gets course links and the fixed answer for the common support questions at once. See [ask-loopcasts.md](../ask-loopcasts.md). | S | OPP-16, support mix | `Site/AskLoopcastsTest` | ✅ |
-| FR-57 | Claude picks the topic and up to 3 courses from the published catalogue and writes a short answer, from the masked question, without tools; a bad reply, an error or the daily limit gives the keyword rules and full-text search. | S | the AI component | `Site/AskLoopcastsTest` (fake driver) | ⏳ |
+| FR-57 | Claude picks the topic and up to 3 courses from the published catalogue and writes a short answer, from the masked question, without tools; a bad reply, an error or the daily limit gives the keyword rules and full-text search. | S | the AI component | `Site/AskLoopcastsTest` (fake driver), live: 6 questions, 6 of 6 answered by Claude, 0 errors, about 1 s each, see [ask-loopcasts.md](../ask-loopcasts.md#measured-with-claude) | ✅ |
 | FR-58 | Facts and links come from our own texts; questions about money, access, refunds or cancelling always offer "send to support". | M | human-in-the-loop | `Site/AskLoopcastsTest` | ✅ |
 | FR-59 | "Send to support" makes a normal ticket (attack check, receipt, approved answer) with the customer's own text, once. | S | OPP-16 | `Site/AskLoopcastsTest` | ✅ |
 

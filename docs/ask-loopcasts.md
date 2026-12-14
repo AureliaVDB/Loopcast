@@ -47,7 +47,28 @@ The button makes a ticket through the same intake as a mail (`SupportTriage`): t
 | AI answers for everyone together | 200 a day; after that the rules answer | `HELP_AI_DAILY_LIMIT` |
 | question length | 500 characters | |
 
-One answer with Haiku is about 1,500 input tokens (the catalogue) and 100 output tokens: about $0.0002, so 200 answers a day cost at most about 4 cents. With Sonnet (`HELP_AI_MODEL=large`) it is about 20 times more.
+Measured: one answer with Haiku is about 1,950 input tokens (mostly the catalogue) and 125 output tokens, about $0.00026. So 200 answers a day cost at most about 5 cents. With Sonnet (`HELP_AI_MODEL=large`) it is about 20 times more.
+
+## Measured with Claude
+
+Six questions, once, with Claude Haiku on the real catalogue:
+
+| Question | Without AI (rules and search) | With Claude |
+|---|---|---|
+| Which course explains webhooks? | 3 webhook courses | Webhooks from zero, Webhook security |
+| my site goes down at night, how do I get an alert? | nothing found | Monitoring your workflows |
+| the video stays black at work | playback text | playback text |
+| I need a copy of my invoice with our PO number | invoice text | invoice text, support offered |
+| I want a refund | refund text, support offered | the same |
+| Hoe stuur ik automatisch een mail vanuit Google Sheets? (Dutch) | nothing found | Google Sheets as a database, E-mail parsing, n8n basics; answered in Dutch |
+
+- 6 of 6 answered by Claude, 0 errors, 0.9 to 1.6 seconds each.
+- 11,708 input and 761 output tokens in total, about $0.0016.
+- The gain is in the questions that do not use the course's words: the problem described in a sentence, and Dutch.
+
+Two answers said "I'm passing your request to them now" and "they'll get back to you", while nothing is sent until the customer presses the button. The prompt now says the assistant cannot send anything, and an answer that claims it did is dropped (the rules answer instead). Both replies are test cases now. The Dutch answer translated a course title; the prompt now asks for the exact titles.
+
+**Decision:** the demo runs with `AI_DRIVER=fake`, and the Claude driver is switched on only for the live part. **Why:** the offline answers already cover the common questions; the AI part is shown once on purpose, with the two questions where it makes the difference.
 
 ## Privacy
 
