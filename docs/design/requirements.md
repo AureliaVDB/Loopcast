@@ -57,7 +57,7 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 | FR-31 | A mail that looks like an attack is flagged: no receipt, no draft, never sent to the AI. | M | the inboxes hold phishing | `Support/TriageTest` | ✅ |
 | FR-32 | A draft answer is built from the customer's own data (open invoice, lessons); a weak match gives no suggestion. | S | OPP-07, OPP-16 | `Support/TriageTest` | ✅ |
 | FR-33 | Nothing reaches a customer until a staff member presses "Send answer". | M | human-in-the-loop | `Support/TicketPanelTest` | ✅ |
-| FR-34 | Claude Haiku picks the category: one of 9, from masked text, without tools; on any error the rules decide. | M | the AI component | `Support/TriageTest`, `Ai/ClaudeAiClientTest` (fake API) | ⏳ built and tested against a fake API; the live run waits for the API key |
+| FR-34 | Claude Haiku picks the category: one of 9, from masked text, without tools; on any error the rules decide. | M | the AI component | `Support/TriageTest`, `Ai/ClaudeAiClientTest` (fake API), live: `support:compare-ai` on 494 old mails (0 errors, 96% the same as the rules), see [support.md](../support.md#the-ai-component) | ✅ |
 
 ### Newsletter (workflow 6)
 
@@ -74,7 +74,7 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 | ID | Requirement | Prio | Source | Checked by | Status |
 |---|---|---|---|---|---|
 | FR-53 | A lesson added in the panel gives marketing one draft post per platform (LinkedIn, X, Instagram, YouTube) with the course link, and a mail that they are ready. | S | OPP-22 | `Social/SocialDraftsTest`, live, see [automation.md](../automation.md#workflow-4-new-lesson--social-post-drafts) | ✅ |
-| FR-54 | Claude writes the drafts from the lesson's title, course and summary only, without tools; a missing, too long or link-holding post gets the standard text. | S | OPP-22 | `Social/SocialDraftsTest` (fake driver) | ⏳ built and tested with the fake driver; the live run waits for the API key |
+| FR-54 | Claude writes the drafts from the lesson's title, course and summary only, without tools; a missing, too long or link-holding post gets the standard text. | S | OPP-22 | `Social/SocialDraftsTest` (fake driver), live: one lesson, 4 of 4 drafts by Claude, see [automation.md](../automation.md#workflow-4-new-lesson--social-post-drafts) | ✅ |
 | FR-55 | Nothing is posted by the platform: marketing edits, copies and marks each post as posted; edited and posted posts are never replaced. | M | human in the loop | `Social/SocialDraftsTest` | ✅ |
 
 ### Other
