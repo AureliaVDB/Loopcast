@@ -1,0 +1,11 @@
+meta {
+  name: 3 Renewals (workflow 2)
+  seq: 3
+}
+
+docs {
+  Token: `ddev artisan automation:try-token billing`
+
+  Only the calls that read. The daily billing run (POST /api/billing/run) and "mark as sent" are left out:
+  they change invoices and mail customers, so they run from the workflow, not from a test tool.
+}

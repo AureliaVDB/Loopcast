@@ -1,0 +1,23 @@
+meta {
+  name: Made-up token
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/reports/weekly
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: 1|this-is-not-a-real-token
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Laravel keeps only a hash of each token, so a guessed or old token is refused the same way: 401.
+}

@@ -26,6 +26,7 @@ Laravel is the source of truth. It decides and stores everything that must be co
 | integrations | the Laravel API (HTTP + token), and SMTP (Mailpit locally) |
 | error handling | retries on every HTTP and mail step (3 tries); workflow 8 as the global error workflow; the outbox retries delivery from the Laravel side |
 | no secrets in workflows | the JSON in `n8n/workflows/` only names credentials; the secrets are in n8n's encrypted credential store |
+| API testing (Bruno) | `bruno/`: the API calls of each workflow, with checks; see [Trying the API by hand](#trying-the-api-by-hand-bruno) |
 | time trigger (cron) | workflow 2 (every morning, and Fridays), workflows 3 and 6 (every minute), workflow 7 (every 5 minutes) and workflow 9 (Fridays); Laravel's scheduler for `automation:deliver`, see [operations.md](operations.md) |
 
 ## Set up (once per machine, and to replace the tokens)
@@ -86,6 +87,38 @@ The outbox is a table of events that still have to reach n8n. Laravel writes to 
 - **Limits and logging:** 120 calls a minute per token. Every call is logged (token, route, answer), but never the body.
 - **The event data is minimal:** first name and e-mail, the product, the amount, the country and the invoice number. No address or VAT number. For an erased customer, `customer` is `null`, so workflow 1 sends no mail.
 - **Links in API answers use `APP_URL`**, even though n8n calls Laravel at `http://web` inside Docker.
+
+### Trying the API by hand (Bruno)
+
+The folder `bruno/` is a [Bruno](https://www.usebruno.com) collection with the calls the workflows make, one folder per workflow, plus the security checks and the staff assistant (MCP).
+
+1. Install Bruno (the desktop app) and open the folder `bruno/` as a collection. Pick the environment "Local".
+2. Make a token for one workflow:
+
+   ```bash
+   ddev artisan automation:try-token kpi      # or onboarding, billing, support, monitoring
+   ```
+
+3. Paste it in the environment as the secret variable `token`, and send the requests in that workflow's folder.
+4. For the staff assistant folder, make a personal token in `/admin` > Settings > AI assistant and paste it as `staffToken`.
+
+What to look at:
+
+- "Security checks": no token gives 401, a made-up token 401, and the KPI token on the health check 403. A token only opens its own workflow's routes.
+- "Staff assistant (MCP)": the same "list tools" call gives a support member fewer tools than finance, and "Revenue report" is refused for support.
+- Every request has checks (status code, the shape of the answer, and for the KPI report and the event: no extra personal data). Bruno shows them as passed or failed.
+
+The whole collection can also run from the command line, for example:
+
+```bash
+cd bruno && npx @usebruno/cli run "6 KPI report (workflow 9)" --env Local --env-var token=<token>
+```
+
+**Decision:** a separate try-out token (`try:<workflow>`) with the same abilities as the workflow's token, ending after an hour. **Why:** issuing a new n8n token would stop the running workflow, and a short life means a token left in Bruno is soon worthless. The automation overview ignores try-out tokens. `--revoke` ends them all; on production the command refuses.
+
+**Decision:** tokens are Bruno *secret* variables. **Why:** Bruno keeps those on the computer, outside the collection files, so they never end up in git. A test checks that no file in `bruno/` contains a token.
+
+**Decision:** only calls that read, plus the support mail, which makes one test ticket. The billing run, "mark as sent", the newsletter batch, the bank import, the social drafts and the run reports are left out. **Why:** those change invoices, send mail to customers, or fill the automation overview with fake runs. They run from their workflow.
 
 ## What breaks first, and what happens then
 

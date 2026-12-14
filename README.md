@@ -121,6 +121,8 @@ Use `http://` for now. `https://` works only after you trust DDEV's local certif
 
 How it works, and how it fails: [docs/automation.md](docs/automation.md).
 
+To send the same API calls by hand, open `bruno/` in [Bruno](https://www.usebruno.com) and make a token with `ddev artisan automation:try-token <workflow>`. See [Trying the API by hand](docs/automation.md#trying-the-api-by-hand-bruno).
+
 After you change a workflow in the editor, run `ddev n8n-export`, review the diff in `n8n/workflows/`, and commit it.
 
 How the containers reach each other:
@@ -179,6 +181,7 @@ ddev n8n-export | ddev n8n-import          # workflows <-> n8n/workflows/*.json
 ddev artisan invoices:render-pdfs          # make invoice PDFs that are missing
 ddev artisan report:evaluation             # the measured figures for docs/evaluation.md (counts only)
 ddev artisan report:weekly                 # the weekly KPI report that workflow 9 mails on Fridays
+ddev artisan automation:try-token kpi      # a one-hour API token for Bruno (bruno/), with one workflow's rights
 
 ddev composer lint                         # Pint, check only (fix: ddev exec vendor/bin/pint)
 ddev composer analyse                      # Larastan
@@ -205,6 +208,7 @@ ddev composer ci                           # all four checks, same as GitHub Act
 app/, config/, database/, routes/, resources/   Laravel application
 .ddev/                     DDEV config + extra services (docker-compose.n8n.yaml, docker-compose.minio.yaml)
 n8n/workflows/             exported n8n workflows (no credentials)
+bruno/                     Bruno collection: the API calls of the workflows and the staff assistant (no tokens)
 docs/                      analysis, evaluation, runbook
 tests/                     Pest tests (Postgres "testing" database)
 .github/workflows/ci.yml   CI: Pint, Larastan, Pest on Postgres 16
