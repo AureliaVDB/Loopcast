@@ -33,6 +33,10 @@
         <env name="DB_PORT" value="5432"/>
         <env name="DB_USERNAME" value="db"/>
         <env name="DB_PASSWORD" value="db"/>
+        <!-- The URLs the tests expect, whatever a developer's .env says (another DDEV project name, https) -->
+        <env name="APP_URL" value="http://loopcast.ddev.site" force="true"/>
+        <env name="AWS_URL" value="http://loopcast.ddev.site:9100/loopcast" force="true"/>
+        <env name="AWS_PUBLIC_ENDPOINT" value="http://loopcast.ddev.site:9100" force="true"/>
         <!-- Offline guarantee: tests never reach Claude or Mollie. -->
         <env name="AI_DRIVER" value="fake" force="true"/>
         <env name="ANTHROPIC_API_KEY" value="" force="true"/>
