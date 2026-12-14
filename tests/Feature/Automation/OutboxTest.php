@@ -49,6 +49,21 @@ it('sends only the event id and type, with the shared secret', function () {
     expect($event->fresh()->status)->toBe(AutomationEventStatus::Delivered);
 });
 
+it('posts an event once when two senders pick it up at the same time', function () {
+    Http::fake(['n8n.test/*' => Http::response(['message' => 'Workflow was started'])]);
+    $event = app(Outbox::class)->record('order.paid', Order::factory()->create());
+
+    // The job after a payment and the scheduled automation:deliver both loaded the pending event.
+    $byJob = AutomationEvent::findOrFail($event->id);
+    $byScheduler = AutomationEvent::findOrFail($event->id);
+
+    expect(app(Outbox::class)->deliver($byJob))->toBeTrue()
+        ->and(app(Outbox::class)->deliver($byScheduler))->toBeFalse();
+
+    Http::assertSentCount(1);
+    expect($event->fresh())->status->toBe(AutomationEventStatus::Delivered)->attempts->toBe(1);
+});
+
 it('retries with back-off when n8n is down, and gives up after the last step', function () {
     Http::fake(['n8n.test/*' => Http::response('down', 503)]);
     $event = app(Outbox::class)->record('order.paid', Order::factory()->create());
