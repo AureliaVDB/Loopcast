@@ -10,6 +10,7 @@ use App\Enums\PaymentSource;
 use App\Enums\SubscriptionStatus;
 use App\Models\Subscription;
 use App\Services\Access\Access;
+use App\Services\Simulation\CustomerSimulator;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -44,6 +45,7 @@ class EvaluationReport
             'Renewals and expiry' => $this->renewals(),
             'Support: old mailbox (imported)' => $this->tickets(legacy: true),
             'Support: platform tickets' => $this->tickets(legacy: false),
+            'Support: simulated customers (demo:simulate)' => $this->tickets(legacy: false, simulated: true),
             'Automation (n8n)' => $this->automation(),
         ];
     }
@@ -59,8 +61,10 @@ class EvaluationReport
                 $figures["orders: {$source->value}"] = $orders()->where('source', $source->value)->count();
             }
         }
-        $figures['paid'] = $orders()->whereNotNull('paid_at')->count();
-        $figures['waiting for payment'] = $orders()->whereNull('paid_at')->whereNull('cancelled_at')->count();
+        // The totals are real orders only: simulated ones are counted on their own line above.
+        $real = fn () => $orders()->where('source', '!=', OrderSource::Simulation->value);
+        $figures['paid'] = $real()->whereNotNull('paid_at')->count();
+        $figures['waiting for payment'] = $real()->whereNull('paid_at')->whereNull('cancelled_at')->count();
 
         return $figures;
     }
@@ -156,10 +160,14 @@ class EvaluationReport
     }
 
     /** @return array<string, int|string> */
-    private function tickets(bool $legacy): array
+    private function tickets(bool $legacy, bool $simulated = false): array
     {
+        // Mail from demo:simulate carries a Message-ID on the simulator's domain.
+        $fromSimulator = fn ($q) => $q->select(DB::raw(1))->from('ticket_messages')->whereColumn('ticket_messages.ticket_id', 'tickets.id')
+            ->where('ticket_messages.message_id', 'like', '%@'.CustomerSimulator::SIMULATED_MAIL_DOMAIN);
         $tickets = fn () => $this->since(
-            DB::table('tickets')->where(fn ($q) => $legacy ? $q->whereNotNull('legacy_ref') : $q->whereNull('legacy_ref')),
+            DB::table('tickets')->where(fn ($q) => $legacy ? $q->whereNotNull('legacy_ref') : $q->whereNull('legacy_ref'))
+                ->when(! $legacy, fn ($q) => $simulated ? $q->whereExists($fromSimulator) : $q->whereNotExists($fromSimulator)),
             'received_at',
         );
 
