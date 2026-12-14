@@ -63,6 +63,8 @@ The outbox is a table of events that still have to reach n8n. Laravel writes to 
   - **Decision:** a shared secret in a header, not an HMAC signature. **Why:** n8n blocks environment access in workflow code (`N8N_BLOCK_ENV_ACCESS_IN_NODE`, on purpose). Checking a signature in n8n would mean putting the key in the workflow JSON. The header secret lives in the credential store instead, and the fetch-back with a token makes a forged call useless.
 - **Retries when n8n is down or answers with an error:** after 1, 5, 15, 60 and 240 minutes (`automation:deliver`, every minute). After that the event is "failed". The panel shows a red badge, and admin can "Send again" once n8n is fixed.
 - **Nothing is lost:** an event that never got through stays in the table until someone acts on it.
+- **Sent once, also when two senders run at the same time.** The job after a payment and the scheduled `automation:deliver` can pick up the same event. A sender first claims the event with one atomic database update; only the winner posts it. If that process dies, the claim runs out after 2 minutes and the event is sent again.
+  - Found in the fresh-clone test: a bank import that settled a renewal gave the team two identical "new order" mails, because both senders posted the same event.
 
 ## n8n → Laravel: the API
 
@@ -128,7 +130,7 @@ cd bruno && npx @usebruno/cli run "6 KPI report (workflow 9)" --env Local --env-
 | a token was revoked or expired | workflow 1 fails at "Fetch event details" after 3 tries → workflow 8 | alert mail, and "Automation runs" shows the step and the error |
 | Mailpit / the mail server is down | the mail step retries 3 times, then workflow 8 | the panel run report (the alert mail may fail too) |
 | Laravel is down | n8n's calls fail → workflow 8 → its report to Laravel fails quietly, the alert mail still goes. Workflow 7 notices within 10 minutes, also when no other workflow runs | alert mail; the "DOWN" mail |
-| the same event arrives twice | the team gets two "new order" mails; access and invoices are never doubled (Laravel is idempotent) | — |
+| the same event arrives twice (n8n answered after the 5-second timeout, so Laravel sent it again later) | the team gets two "new order" mails; access and invoices are never doubled (Laravel is idempotent). Two senders at the same moment can no longer cause this: the claim above | — |
 
 Idempotent means that handling the same event twice has the same result as handling it once.
 

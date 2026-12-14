@@ -23,6 +23,9 @@ final class Outbox
     /** Minutes to wait after each failed try. One more failure after the last step = failed. */
     public const BACKOFF_MINUTES = [1, 5, 15, 60, 240];
 
+    /** How long a sender holds an event it is posting (the HTTP call itself times out after 5 s). */
+    public const CLAIM_MINUTES = 2;
+
     public function record(string $type, Model $subject): AutomationEvent
     {
         return AutomationEvent::create([
@@ -37,6 +40,19 @@ final class Outbox
     {
         if ($event->status !== AutomationEventStatus::Pending) {
             return $event->status === AutomationEventStatus::Delivered;
+        }
+
+        // Claim the event in one atomic update before sending. Two senders can run at the same
+        // moment (the job after a payment and the scheduled automation:deliver); only the one
+        // that wins the claim posts it, so n8n never runs a workflow twice for one event. If this
+        // process dies after the claim, the event is due again when the claim runs out.
+        $claimed = AutomationEvent::whereKey($event->id)
+            ->where('status', AutomationEventStatus::Pending)
+            ->where('attempts', $event->attempts)
+            ->where('next_attempt_at', '<=', now())
+            ->update(['next_attempt_at' => now()->addMinutes(self::CLAIM_MINUTES)]);
+        if ($claimed === 0) {
+            return false;   // another sender has it, or it is not due
         }
 
         $url = self::webhookUrl($event->type);
