@@ -1,0 +1,19 @@
+meta {
+  name: No token
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/reports/weekly
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Every API route needs a token. Without one: 401, and no data.
+}

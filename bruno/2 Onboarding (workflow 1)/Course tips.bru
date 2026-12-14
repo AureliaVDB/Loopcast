@@ -1,0 +1,25 @@
+meta {
+  name: Course tips
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/courses?level=beginner&limit=3
+  body: none
+  auth: inherit
+}
+
+params:query {
+  level: beginner
+  limit: 3
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isArray
+}
+
+docs {
+  The newest published beginner courses, for the welcome mail. `limit` is at most 20.
+}

@@ -1,0 +1,34 @@
+meta {
+  name: Revenue report
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/mcp/staff
+  body: json
+  auth: inherit
+}
+
+headers {
+  Accept: application/json, text/event-stream
+}
+
+body:json {
+  {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "revenue_report", "arguments": {}}}
+}
+
+tests {
+  test("admin and finance get the figures, other roles get 'not found'", function () {
+    const body = res.getBody();
+    if (body.result) {
+      expect(body.result.content).to.be.an("array");
+    } else {
+      expect(body.error.message).to.contain("not found");
+    }
+  });
+}
+
+docs {
+  Only admin and finance have this tool. With another role's token the answer is an error "Tool [revenue_report] not found": the tool is not listed and refused when called anyway.
+}

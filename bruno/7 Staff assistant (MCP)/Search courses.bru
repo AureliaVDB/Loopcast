@@ -1,0 +1,28 @@
+meta {
+  name: Search courses
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/mcp/staff
+  body: json
+  auth: inherit
+}
+
+headers {
+  Accept: application/json, text/event-stream
+}
+
+body:json {
+  {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "search_courses", "arguments": {"query": "webhook"}}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.result.content: isArray
+}
+
+docs {
+  What the AI client calls for "which video explains webhooks?". The answer is JSON inside a text block.
+}

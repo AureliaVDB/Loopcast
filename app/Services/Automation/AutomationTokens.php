@@ -49,6 +49,25 @@ final class AutomationTokens
         return $user->createToken("n8n:{$workflow}", $abilities, now()->addYear());
     }
 
+    /**
+     * A short-lived token with the same abilities as the workflow's, for calling the API by hand (Bruno).
+     * Named "try:<workflow>", so n8n's own token keeps working and the automation overview ignores it.
+     */
+    public function issueForTrying(string $workflow, int $minutes): NewAccessToken
+    {
+        $abilities = self::WORKFLOWS[$workflow] ?? throw new InvalidArgumentException("Unknown workflow {$workflow}.");
+        $user = self::user();
+        $user->tokens()->where('name', "try:{$workflow}")->delete();
+
+        return $user->createToken("try:{$workflow}", $abilities, now()->addMinutes($minutes));
+    }
+
+    /** Ends every try-out token at once. Returns how many there were. */
+    public function revokeTryTokens(): int
+    {
+        return self::user()->tokens()->where('name', 'like', 'try:%')->delete();
+    }
+
     public static function newWebhookSecret(): string
     {
         return Str::random(48);

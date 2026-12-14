@@ -1,0 +1,20 @@
+meta {
+  name: Long overdue
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/billing/overdue
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.count: isNumber
+}
+
+docs {
+  Invoices unpaid for 30 days or more, and the Friday mail to finance. Amounts are in cents.
+}

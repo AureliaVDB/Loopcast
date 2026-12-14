@@ -1,0 +1,28 @@
+meta {
+  name: List tools
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/mcp/staff
+  body: json
+  auth: inherit
+}
+
+headers {
+  Accept: application/json, text/event-stream
+}
+
+body:json {
+  {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.result.tools: isArray
+}
+
+docs {
+  The tools this person may use. Try it with a support token and with a finance token: the lists differ.
+}

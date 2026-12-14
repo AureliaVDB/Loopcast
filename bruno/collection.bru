@@ -1,0 +1,23 @@
+headers {
+  Accept: application/json
+}
+
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  # LoopCasts API
+
+  The same calls the n8n workflows make, to run by hand. See docs/automation.md, "Trying the API by hand".
+
+  1. Make a token for one workflow: `ddev artisan automation:try-token kpi` (it works for an hour).
+  2. Paste it in the environment "Local" as the secret variable `token`.
+  3. Open the folder of that workflow and send a request.
+
+  A token only opens what its workflow needs, so the other folders answer 403. That is the point.
+}

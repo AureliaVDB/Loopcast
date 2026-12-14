@@ -1,0 +1,22 @@
+meta {
+  name: Wrong workflow's token
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/health
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 403
+}
+
+docs {
+  Send this with a try-out token of any workflow except "monitoring" (for example `kpi`).
+
+  The token is real, but the health check needs the ability `health:read`, which only the monitoring token has: 403.
+  A leaked KPI token cannot read anything else.
+}

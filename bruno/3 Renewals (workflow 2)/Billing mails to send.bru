@@ -1,0 +1,20 @@
+meta {
+  name: Billing mails to send
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/billing/notices
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isArray
+}
+
+docs {
+  The renewal invoices and reminders that are waiting, each with its finished mail. n8n sends each one, then reports it as sent.
+}

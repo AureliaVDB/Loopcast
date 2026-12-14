@@ -1,0 +1,31 @@
+meta {
+  name: Order paid event
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/events/{{orderPaidEvent}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.type: eq order.paid
+}
+
+tests {
+  test("minimal customer data: first name and e-mail only", function () {
+    const customer = res.getBody().data.customer;
+    if (customer !== null) {
+      expect(Object.keys(customer).sort()).to.eql(["email", "first_name"]);
+    }
+  });
+}
+
+docs {
+  Put an event id in the environment variable `orderPaidEvent`: /admin > Settings > Automation events, an "order.paid" row, copy its id (a uuid).
+
+  The answer has the product, the amount and the invoice number, but no address and no VAT number.
+}

@@ -1,0 +1,26 @@
+meta {
+  name: Weekly report
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/reports/weekly
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.mail.subject: isString
+}
+
+tests {
+  test("counts only: no customer names or e-mail addresses", function () {
+    expect(JSON.stringify(res.getBody())).to.not.match(/@/);
+  });
+}
+
+docs {
+  Last week's figures next to the week before, and the finished mail that n8n sends on Friday.
+}

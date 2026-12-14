@@ -1,0 +1,19 @@
+meta {
+  name: 7 Staff assistant (MCP)
+  seq: 7
+}
+
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{staffToken}}
+}
+
+docs {
+  What an AI client sends to the staff assistant. These use the secret variable `staffToken`:
+  a personal token from /admin > Settings > AI assistant (not a try-out token).
+
+  MCP is JSON-RPC over HTTP: always POST, and the "method" says what to do. See docs/mcp.md.
+}
