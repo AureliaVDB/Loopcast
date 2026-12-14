@@ -20,6 +20,7 @@
                    class="w-64 rounded-md border border-slate-300 px-3 py-1.5 text-sm">
         </form>
         @auth
+            <a href="{{ route('ask') }}" class="text-sm font-medium hover:text-indigo-700">Ask</a>
             <a href="{{ route('account') }}" class="text-sm font-medium hover:text-indigo-700">My account</a>
             <form action="{{ route('logout') }}" method="post">
                 @csrf

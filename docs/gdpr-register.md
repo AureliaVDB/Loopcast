@@ -164,6 +164,22 @@ Uptime monitoring (workflow 7) processes no personal data: it only checks counts
 
 **Decision:** an unsubscribed address keeps its SHA-256 hash. **Why:** without it, a re-import or an old copy of the list would bring the address back. The hash is pseudonymous data (someone who knows the address can check it), kept only for this.
 
+### 13. Ask LoopCasts (help assistant)
+
+| | |
+|---|---|
+| Purpose | answer customers' questions on the website at once (which course explains something, common support questions), and send the rest to support |
+| People | logged-in customers who use it |
+| Data | the question, masked (no e-mail addresses, IBANs, phone or VAT numbers, links); the topic, the AI's answer, the courses shown, whether it helped, the ticket if one was made; the customer's login id |
+| Legal basis | contract (art. 6(1)(b)): support for the service the customer pays for |
+| Source | the customer |
+| Recipients | **Anthropic (AI), when the Claude driver is on**: the masked question and the course catalogue; never the name, e-mail address or account data. A question sent on to support becomes a ticket (activity 5). |
+| Kept | 1 year; deleted with the account; in the customer's data export |
+
+**Decision:** the question is stored masked, and the page asks not to type passwords or bank details. **Why:** staff only need the question to improve the answers, not who asked or their account numbers. The unmasked text only goes into a ticket, when the customer presses "send to support" themselves.
+
+See [ask-loopcasts.md](ask-loopcasts.md#privacy).
+
 ## Processors and other recipients
 
 | Who | What for | Data | Where | Agreement |
@@ -171,7 +187,7 @@ Uptime monitoring (workflow 7) processes no personal data: it only checks counts
 | Server host | runs the platform | everything | to choose: an EU host | processing agreement needed |
 | Mail provider | sends and receives mail (Mailpit locally) | e-mail addresses and mail content | to choose: an EU provider | processing agreement needed |
 | Backup storage | the off-site copy | everything, encrypted | to choose: another EU provider | processing agreement needed |
-| Anthropic | sorts support mail (AI), only when switched on; the staff AI assistant, when a staff member uses Claude as their client | masked mail text; the assistant's tool results (activity 11) | United States | processing agreement needed, with the standard contractual clauses for the transfer; staff use a business account, never a private one |
+| Anthropic | sorts support mail (AI), only when switched on; answers Ask LoopCasts questions when the Claude driver is on; the staff AI assistant, when a staff member uses Claude as their client | masked mail text; masked customer questions (activity 13); the assistant's tool results (activity 11) | United States | processing agreement needed, with the standard contractual clauses for the transfer; staff use a business account, never a private one |
 | Accountant | the accounts and the VAT return | invoices, payer names and amounts | Belgium | check whether the engagement letter covers processing; otherwise a processing agreement |
 | EU VIES service | checks VAT numbers | the VAT number only | EU | none: a public service |
 | KBC | the bank account | payments | Belgium | none: the bank is a controller itself |
@@ -180,9 +196,10 @@ A payment provider (Mollie) is not connected. If it is, it joins this list.
 
 ## Transfers outside the EU
 
-Only to Anthropic (United States), in two cases:
+Only to Anthropic (United States), in three cases:
 
 - Support sorting, only when the AI is switched on (`AI_DRIVER=claude`). With the fake driver nothing leaves the server. The data is masked first, so it holds no e-mail address, IBAN, VAT or phone number. A name the sender typed in the mail text can still be in it.
+- Ask LoopCasts (activity 13), only with the Claude driver: the customer's question, masked the same way, and the course catalogue. Never the name, e-mail address or account data.
 - The staff AI assistant (activity 11), only when a staff member connects Claude to it. The tool results hold customer names and payment status, with masked e-mail.
 
 The social post drafts (workflow 4) also go to Anthropic, but they hold no personal data: only a lesson's title, course and summary, written by staff.

@@ -27,6 +27,15 @@ return [
         'retries' => (int) env('AI_RETRIES', 1),
     ],
 
+    // "Ask LoopCasts", the help assistant on the website (docs/ask-loopcasts.md)
+    'help' => [
+        // small: the customer waits for the answer, so the fast model with the short timeout
+        'model' => env('HELP_AI_MODEL', 'small'),
+        // AI answers a day for all customers together; after that the keyword rules answer (cost ceiling)
+        'daily_ai_limit' => (int) env('HELP_AI_DAILY_LIMIT', 200),
+        'per_user_daily' => (int) env('HELP_PER_USER_DAILY', 20),
+    ],
+
     // fake: "Pay now" marks the order paid and fires order.paid (offline demo)
     // mollie: not built yet; a Mollie driver would need MOLLIE_KEY and a public URL (`ddev share`)
     'payment_driver' => env('PAYMENT_DRIVER', 'fake'),

@@ -8,6 +8,7 @@ use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\PrivacyController;
 use App\Http\Controllers\ProgressController;
 use App\Http\Controllers\WatchController;
+use App\Livewire\AskLoopcasts;
 use App\Livewire\Checkout;
 use Illuminate\Support\Facades\Route;
 
@@ -55,6 +56,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/account/newsletter', [NewsletterController::class, 'account'])->middleware('throttle:10,1')->name('account.newsletter');
     Route::get('/watch/{course:slug}/{position}', [WatchController::class, 'show'])->whereNumber('position')->name('watch');
     Route::post('/watch/progress', [ProgressController::class, 'store'])->middleware('throttle:120,1')->name('progress.store');
+
+    // Ask LoopCasts: the help assistant (rate limits per customer in the component)
+    Route::get('/ask', AskLoopcasts::class)->name('ask');
 
     // GDPR: download my data, ask to delete my account
     Route::get('/account/export', [PrivacyController::class, 'export'])->middleware('throttle:5,1')->name('account.export');

@@ -10,6 +10,7 @@ use App\Models\BankStatement;
 use App\Models\BillingNotice;
 use App\Models\Customer;
 use App\Models\DataRequest;
+use App\Models\HelpQuestion;
 use App\Models\Invoice;
 use App\Models\NewsletterDelivery;
 use App\Models\Payment;
@@ -65,6 +66,7 @@ final class RetentionPruner
             'bank_files_deleted' => $this->deleteStaleBankFiles($now, $dryRun),
             'bank_statements_deleted' => $this->deleteOldBankStatements($now, $dryRun),
             'tickets_deleted' => $this->deleteOldTickets($now, $dryRun),
+            'assistant_questions_deleted' => $this->deleteOldHelpQuestions($now, $dryRun),
             'newsletter_addresses_expired' => $this->expireUnconfirmedSubscribers($now, $dryRun),
             'newsletter_deliveries_deleted' => $this->deleteOldNewsletterDeliveries($now, $dryRun),
         ];
@@ -177,6 +179,14 @@ final class RetentionPruner
     private function deleteOldTickets(Carbon $now, bool $dryRun): int
     {
         $query = Ticket::where('status', 'closed')->where('closed_at', '<', $now->copy()->subYears(self::TICKET_YEARS));
+
+        return $dryRun ? $query->count() : (int) $query->delete();
+    }
+
+    /** Questions to Ask LoopCasts: a year, enough to see what customers look for and improve the answers. */
+    private function deleteOldHelpQuestions(Carbon $now, bool $dryRun): int
+    {
+        $query = HelpQuestion::where('created_at', '<', $now->copy()->subYear());
 
         return $dryRun ? $query->count() : (int) $query->delete();
     }

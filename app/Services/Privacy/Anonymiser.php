@@ -8,6 +8,7 @@ use App\Enums\SubscriptionStatus;
 use App\Mail\DataRequestHandled;
 use App\Models\Customer;
 use App\Models\DataRequest;
+use App\Models\HelpQuestion;
 use App\Models\Order;
 use App\Models\Subscriber;
 use App\Models\Subscription;
@@ -158,6 +159,7 @@ final class Anonymiser
         DB::table('password_reset_tokens')->whereIn('email', $emails)->delete();
         if ($user !== null) {
             $progress = VideoProgress::where('user_id', $user->id)->delete();
+            HelpQuestion::where('user_id', $user->id)->delete();   // questions to Ask LoopCasts
             DB::table('sessions')->where('user_id', $user->id)->delete();
 
             $user->syncRoles([]);

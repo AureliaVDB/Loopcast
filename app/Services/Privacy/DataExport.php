@@ -3,6 +3,7 @@
 namespace App\Services\Privacy;
 
 use App\Models\CoursePurchase;
+use App\Models\HelpQuestion;
 use App\Models\Invoice;
 use App\Models\Order;
 use App\Models\Payment;
@@ -63,6 +64,7 @@ final class DataExport
             'viewing_progress' => VideoProgress::where('user_id', $user->id)->with('video:id,title')->get()
                 ->map(fn (VideoProgress $p) => ['video' => $p->video->title, 'position_seconds' => $p->position_seconds, 'completed_at' => $p->completed_at?->toIso8601String()])->all(),
             'support_tickets' => $this->tickets($user->email, $customer?->id),
+            'assistant_questions' => HelpQuestion::where('user_id', $user->id)->orderBy('id')->get(['question', 'topic', 'answer', 'course_slugs', 'created_at'])->toArray(),
             'newsletter' => Subscriber::findByEmail($user->email)?->only([
                 'email', 'first_name', 'status', 'source', 'consent_at', 'consent_note', 'legacy_added_on', 'confirm_sent_at', 'created_at',
             ]),
