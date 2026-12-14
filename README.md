@@ -212,6 +212,7 @@ ddev composer ci                           # all four checks, same as GitHub Act
 
 ```
 app/, config/, database/, routes/, resources/   Laravel application
+app/Demo/                  demo and test tools (simulated customers, demo bank file, test mail, Bruno tokens): local only
 .ddev/                     DDEV config + extra services (docker-compose.n8n.yaml, docker-compose.minio.yaml)
 n8n/workflows/             exported n8n workflows (no credentials)
 bruno/                     Bruno collection: the API calls of the workflows and the staff assistant (no tokens)

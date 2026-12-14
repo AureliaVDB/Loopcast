@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Demo\Commands;
 
 use App\Services\Automation\AutomationTokens;
 use Illuminate\Console\Command;

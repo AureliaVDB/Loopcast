@@ -1,5 +1,6 @@
 <?php
 
+use App\Demo\CustomerSimulator;
 use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
 use App\Enums\Role;
@@ -16,7 +17,6 @@ use App\Models\SubscriptionSeat;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\Reports\EvaluationReport;
-use App\Services\Simulation\CustomerSimulator;
 use Database\Seeders\ProductSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Http;

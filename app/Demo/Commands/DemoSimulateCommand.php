@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Demo\Commands;
 
-use App\Services\Simulation\CustomerSimulator;
+use App\Demo\CustomerSimulator;
 use DomainException;
 use Illuminate\Console\Command;
 use Illuminate\Support\Sleep;

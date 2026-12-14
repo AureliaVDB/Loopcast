@@ -2,6 +2,7 @@
 
 namespace App\Services\Reports;
 
+use App\Demo\CustomerSimulator;
 use App\Enums\AutomationEventStatus;
 use App\Enums\AutomationRunStatus;
 use App\Enums\OrderSource;
@@ -10,7 +11,6 @@ use App\Enums\PaymentSource;
 use App\Enums\SubscriptionStatus;
 use App\Models\Subscription;
 use App\Services\Access\Access;
-use App\Services\Simulation\CustomerSimulator;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;

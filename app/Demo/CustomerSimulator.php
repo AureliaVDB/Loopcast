@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Simulation;
+namespace App\Demo;
 
 use App\Enums\CourseStatus;
 use App\Enums\InvoiceStatus;
