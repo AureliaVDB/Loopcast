@@ -110,3 +110,7 @@ The end date is checked on every request, not only by a nightly job. A subscript
 - **Team seats** (team owners): add and remove the named seats of their own licence, with the same rules as the staff panel (`SeatManager`). This replaces "mail the names to Lotte", which kept the names in Excel cell comments.
 - The e-mail address is the login. It is changed through support.
 - **My data**: "Download my data" gives a JSON file with everything LoopCasts keeps about the customer. "Delete my account" (password needed) sends a request to staff. See [security.md](security.md#privacy-gdpr).
+
+## Ask LoopCasts
+
+Logged-in customers ask questions at `/ask` and get course links and fixed answers for the common support questions, or send the question to support as a ticket. See [ask-loopcasts.md](ask-loopcasts.md).

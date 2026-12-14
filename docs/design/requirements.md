@@ -77,6 +77,15 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 | FR-54 | Claude writes the drafts from the lesson's title, course and summary only, without tools; a missing, too long or link-holding post gets the standard text. | S | OPP-22 | `Social/SocialDraftsTest` (fake driver), live: one lesson, 4 of 4 drafts by Claude, see [automation.md](../automation.md#workflow-4-new-lesson--social-post-drafts) | ✅ |
 | FR-55 | Nothing is posted by the platform: marketing edits, copies and marks each post as posted; edited and posted posts are never replaced. | M | human in the loop | `Social/SocialDraftsTest` | ✅ |
 
+### Ask LoopCasts (help assistant)
+
+| ID | Requirement | Prio | Source | Checked by | Status |
+|---|---|---|---|---|---|
+| FR-56 | A logged-in customer asks a question on the website and gets course links and the fixed answer for the common support questions at once. See [ask-loopcasts.md](../ask-loopcasts.md). | S | OPP-16, support mix | `Site/AskLoopcastsTest` | ✅ |
+| FR-57 | Claude picks the topic and up to 3 courses from the published catalogue and writes a short answer, from the masked question, without tools; a bad reply, an error or the daily limit gives the keyword rules and full-text search. | S | the AI component | `Site/AskLoopcastsTest` (fake driver) | ⏳ |
+| FR-58 | Facts and links come from our own texts; questions about money, access, refunds or cancelling always offer "send to support". | M | human-in-the-loop | `Site/AskLoopcastsTest` | ✅ |
+| FR-59 | "Send to support" makes a normal ticket (attack check, receipt, approved answer) with the customer's own text, once. | S | OPP-16 | `Site/AskLoopcastsTest` | ✅ |
+
 ### Other
 
 | ID | Requirement | Prio | Source | Checked by | Status |
