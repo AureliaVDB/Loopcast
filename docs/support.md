@@ -80,6 +80,17 @@ A flagged reply in an existing thread removes that ticket's draft.
 
 On the 497 old mails, exactly the three attacks are flagged. None of the ordinary mails is.
 
+### The spam folder
+
+Support > Tickets has a **Spam** tab with every flagged ticket, and a count. The "All" tab still shows them too, with the red shield, so a wrongly flagged customer mail is never hidden.
+
+"Delete all spam" on that tab deletes the flagged tickets and their mails, after a confirmation:
+- **Kept:** a flagged ticket that staff already answered. **Why:** an answer means a person decided it was a real conversation.
+- **Who:** whoever may work on tickets (support, finance, admin). A single ticket still has no delete button.
+- **Audit log:** one entry with who, how many and the ticket numbers. Never the mail text.
+
+**Decision:** spam is deleted by a person, not automatically. **Why:** the risk check can be wrong. Looking at the list before pressing the button is the human check.
+
 ## Sorting and drafts
 
 The keyword rules (`RuleClassifier`) are in English and Dutch. They look at the mail's own text, not the quoted history. On the old mailbox they give:

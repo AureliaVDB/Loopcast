@@ -40,7 +40,7 @@ Customers (`customer`, `team_owner`) have no staff permissions and can never ope
 
 ## Rules that apply to every role
 
-- **Nothing is deleted from the panel.** No record has a delete button, and the policies refuse a delete even when it is called directly. Invoices must be kept for 7 years. A customer who asks to be forgotten goes through the GDPR erasure process (see [security.md](security.md#privacy-gdpr)), not a delete button.
+- **Nothing is deleted from the panel**, with one exception: support can empty the spam folder (flagged tickets nobody answered, see [support.md](support.md#the-spam-folder)). No record has a delete button, and the policies refuse a delete even when it is called directly. Invoices must be kept for 7 years. A customer who asks to be forgotten goes through the GDPR erasure process (see [security.md](security.md#privacy-gdpr)), not a delete button.
 - **Invoices are never typed in or edited.** Orders from the old sheet get no new invoice, because they were already invoiced in Word. Everyone who may see invoices may download the PDF.
 - **Payments are never typed in.** They come only from the bank import. A person confirms, links or ignores them in the review queue. The app records who did it and when.
 - **Seats on a team licence** are added and removed with the buttons on the licence page. The app refuses a seat beyond the paid number, the same e-mail twice, and seats on a licence that is not active. A removed seat keeps its history (`removed_on`).
