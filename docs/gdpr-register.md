@@ -74,7 +74,7 @@ How the rights of the customer work in practice (download my data, delete my acc
 | Legal basis | contract for customers (art. 6(1)(b)); legitimate interest for others (art. 6(1)(f): answering a question someone asked) |
 | Source | the sender |
 | Recipients | the mail provider; **Anthropic (AI), only when it is switched on** (`SUPPORT_CLASSIFIER=ai`): the mail text with e-mail addresses, IBANs, VAT and phone numbers masked, never a mail flagged as an attack, never anything from the customer record. See [support.md](support.md#the-ai-component). |
-| Kept | 2 years after the ticket is closed; at once on an erasure request |
+| Kept | 2 years after the ticket is closed; at once on an erasure request; spam (flagged, never answered) when staff empty the spam folder |
 
 **Decision:** the AI only sorts the mail into a category; a person reads and sends every answer. **Why:** art. 22 (no decision with an effect on a person by a machine alone), and data minimisation: a category needs no name or address.
 
