@@ -22,7 +22,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // One-click unsubscribe (RFC 8058): the mail client posts without a CSRF token.
         // Harmless: the 40-character token in the URL is the proof, and the only thing it can do is unsubscribe.
-        $middleware->validateCsrfTokens(except: ['newsletter/unsubscribe/*']);
+        // Stripe's webhook has no CSRF token either: its signature (STRIPE_WEBHOOK_SECRET) is the proof.
+        $middleware->validateCsrfTokens(except: ['newsletter/unsubscribe/*', 'stripe/webhook']);
 
         $middleware->web(append: [
             SecurityHeaders::class,     // browser protections on every page

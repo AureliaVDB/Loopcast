@@ -35,7 +35,7 @@ The website customers use: http://loopcast.ddev.site. It replaces the static HTM
    - an e-mail that already has a login: **refused**. **Decision:** the buyer must log in first. **Why:** nobody can order into someone else's account or change their invoice details.
 5. **Payment**: with `PAYMENT_DRIVER=fake`, the buyer lands on a demo page with a "Pay now (demo)" button.
    - Every payment page is a **signed link** valid for one hour, so guessing an order number gives "403".
-   - A Mollie driver can implement the same `PaymentGateway` interface later (it needs a test key and `ddev share`).
+   - With `PAYMENT_DRIVER=stripe` the buyer pays on Stripe's own page instead (test mode, see [Paying with Stripe](#paying-with-stripe-test-mode)). Both drivers implement the same `PaymentGateway` interface; the rest of the flow is the same.
 6. **Fulfilment** (`FulfilOrder::markPaid`), in one transaction:
    - the order becomes paid
    - access is granted:
@@ -59,6 +59,49 @@ The website customers use: http://loopcast.ddev.site. It replaces the static HTM
    **Calling it twice changes nothing** (a retried webhook, a double click): no second invoice, no extra year.
 
 This removes "paid, where is my login?" (15% of all support mail). Access works the moment the payment is confirmed, not after the Friday payment check.
+
+## Paying with Stripe (test mode)
+
+`PAYMENT_DRIVER=stripe` sends the buyer to Stripe Checkout, Stripe's own payment page (card, Bancontact). In test mode no real money moves; Stripe's test card `4242 4242 4242 4242` (any future date, any CVC) pays.
+
+How it works:
+
+1. `StripePaymentGateway` creates a Checkout Session for the amount **with VAT**. `OrderAmount` calculates it the same way as the invoice, so the charge always equals the invoice total.
+2. The buyer pays on Stripe's page and comes back to the "Thank you" page. **Coming back is not proof of payment:** while the order is not paid yet, the page says "we are confirming your payment" and refreshes itself.
+3. Stripe posts `checkout.session.completed` to `POST /stripe/webhook`. Laravel checks the signature with `STRIPE_WEBHOOK_SECRET`, checks that the amount and currency match the order, and calls `FulfilOrder::markPaid` with the session id (`cs_...`) as payment reference. From there everything is the same as with the fake driver: access, invoice, welcome mail, `order.paid` for n8n.
+4. A Stripe retry or a double webhook changes nothing: `markPaid` is idempotent.
+
+"Pay now" on an open invoice in the account page goes to Stripe the same way, for the invoice total.
+
+**Decision:** Stripe only takes the money. Stripe's own invoices, tax calculation and subscriptions are not used.
+**Why:** Laravel is the source of truth for invoice numbers (gapless, one series for the accountant), VAT (VIES, reverse charge) and renewals. A second system would number and calculate the same things again, and the two could disagree.
+
+**Decision:** test keys only outside production. `StripeSdkCheckout` refuses a key that does not start with `sk_test_` unless `APP_ENV=production`.
+**Why:** a live key on a laptop would take real money for a test order.
+
+What goes to Stripe: the customer's e-mail address (for Stripe's receipt), the product name, the amount and the order id. Card details are typed on Stripe's page and never reach our server. See [GDPR register](gdpr-register.md), activity 3.
+
+What breaks first, and what happens then:
+
+| Failure | Result |
+|---|---|
+| Stripe's webhook does not arrive (internet down, `STRIPE_WEBHOOK_SECRET` missing) | the order stays pending; Stripe retries for up to 3 days, and a missing secret answers 503 so Stripe keeps trying |
+| Wrong signature (someone posts a fake "paid") | 400, nothing changes |
+| Paid amount differs from the order, or the order was cancelled | not fulfilled; the error is logged for finance, who refunds in the Stripe dashboard or fixes the order |
+| Stripe is down when the buyer clicks "pay" | the buyer sees an error; nothing is created yet, so they can try again |
+
+### Running it locally
+
+Stripe cannot reach `loopcast.ddev.site`. The Stripe CLI runs as a DDEV service (`.ddev/docker-compose.stripe.yaml`): it keeps an outgoing connection to Stripe and forwards the two events to the web container. No public URL is needed.
+
+1. Make a Stripe account and stay in test mode. Skip "Send invoices" and "Collect tax" in the onboarding (see the decision above).
+2. Copy the test secret key (Developers > API keys) into `.env`: `STRIPE_SECRET=sk_test_...`
+3. `ddev restart`. The Stripe service reads only `STRIPE_SECRET` from `.env`; without a test key it stays idle.
+4. `ddev logs -s stripe` shows "Your webhook signing secret is whsec_...". Put it in `.env` as `STRIPE_WEBHOOK_SECRET=whsec_...`
+5. Set `PAYMENT_DRIVER=stripe` in `.env`, then `ddev artisan config:clear`.
+6. Buy a plan on the site and pay with `4242 4242 4242 4242`. In Stripe's dashboard (Payments) the payment shows up; in Mailpit the welcome mail with the invoice.
+
+Back to the offline demo: `PAYMENT_DRIVER=fake`.
 
 ## Who may watch what
 

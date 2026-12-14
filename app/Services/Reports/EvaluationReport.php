@@ -27,7 +27,7 @@ class EvaluationReport
     private const PAYMENT_GROUPS = [
         'old bank export (imported)' => 'bank_statement_id is null and source = \'kbc_csv\'',
         'uploaded bank statements' => 'bank_statement_id is not null',
-        'online payments' => 'source in (\'mollie\', \'fake\')',
+        'online payments' => 'source in (\'stripe\', \'fake\')',
     ];
 
     public function __construct(private readonly ?CarbonInterface $since = null) {}

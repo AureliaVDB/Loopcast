@@ -12,7 +12,11 @@ use App\Services\Ai\AiClient;
 use App\Services\Ai\ClaudeAiClient;
 use App\Services\Ai\FakeAiClient;
 use App\Services\Payments\FakePaymentGateway;
+use App\Services\Payments\OrderAmount;
 use App\Services\Payments\PaymentGateway;
+use App\Services\Payments\StripeCheckout;
+use App\Services\Payments\StripePaymentGateway;
+use App\Services\Payments\StripeSdkCheckout;
 use App\Services\Support\AiTicketClassifier;
 use App\Services\Support\RuleClassifier;
 use App\Services\Support\TicketClassifier;
@@ -49,10 +53,15 @@ class AppServiceProvider extends ServiceProvider
             default => throw new InvalidArgumentException('VIES_DRIVER must be fake or vies.'),
         });
 
-        // PAYMENT_DRIVER=fake (default, offline demo). A Mollie driver is not built yet.
-        $this->app->bind(PaymentGateway::class, fn () => match (config('loopcast.payment_driver')) {
+        // PAYMENT_DRIVER=fake (default, offline demo) or stripe (Stripe Checkout, test mode).
+        $this->app->bind(StripeCheckout::class, fn (Application $app) => new StripeSdkCheckout(
+            (string) config('services.stripe.secret'),
+            (string) $app->environment(),
+        ));
+        $this->app->bind(PaymentGateway::class, fn (Application $app) => match (config('loopcast.payment_driver')) {
             'fake' => new FakePaymentGateway,
-            default => throw new InvalidArgumentException('PAYMENT_DRIVER: only "fake" is built so far.'),
+            'stripe' => new StripePaymentGateway($app->make(StripeCheckout::class), $app->make(OrderAmount::class)),
+            default => throw new InvalidArgumentException('PAYMENT_DRIVER must be fake or stripe.'),
         });
 
         // AI_DRIVER=fake (default, tests, CI) or claude (the Anthropic API, needs ANTHROPIC_API_KEY).

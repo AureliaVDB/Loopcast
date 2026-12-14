@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A received payment (bank line, Mollie, fake driver) and how it was matched to an invoice.
+ * A received payment (bank line, Stripe, fake driver) and how it was matched to an invoice.
  *
  * @property int $id
  * @property PaymentSource $source

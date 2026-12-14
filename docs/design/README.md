@@ -81,7 +81,7 @@ The analysis ([scope.md](../analysis/scope.md)) was written before the build. Fi
 - With an online payment, access starts at once. A new customer never waits for the next bank upload.
 - A first order by transfer needs an invoice before the money is there. Invoice numbers may have no gaps, so an order that is never paid would still need a credit note.
 - Companies that pay by transfer mostly do so for the yearly renewal and the team licence. Those invoices have a structured reference and are matched from the bank export.
-- The checkout uses a demo payment driver offline. A real payment provider (Mollie, for Bancontact and cards) plugs into the same `PaymentGateway` interface; it is not connected yet.
+- The checkout uses a demo payment driver offline. Stripe (test mode, for Bancontact and cards) plugs into the same `PaymentGateway` interface; Stripe only takes the money, Laravel still numbers the invoice and decides the VAT.
 
 **Decision:** the platform creates the account, the invoice and the confirmation mail when an order is paid; n8n only sends the team notice and the getting-started mail. **Why:** access and the invoice must happen together or not at all, so they belong in one database transaction. The mails that may come a minute later are n8n's work.
 

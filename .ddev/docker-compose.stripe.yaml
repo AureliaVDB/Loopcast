@@ -1,0 +1,28 @@
+# Stripe CLI: forwards Stripe test-mode webhooks to Laravel (only used with PAYMENT_DRIVER=stripe).
+# Stripe cannot reach loopcast.ddev.site; the CLI keeps an outgoing connection open to Stripe
+# and posts each event to http://web/stripe/webhook. No public URL or `ddev share` needed.
+#
+# No secrets in this file. The script reads only STRIPE_SECRET from the project .env (mounted
+# read-only). Without a sk_test_ key the container stays idle, so `ddev start` keeps working
+# offline and without a Stripe account. After changing the key: `ddev restart`.
+#
+# The webhook signing secret (whsec_...) for STRIPE_WEBHOOK_SECRET: `ddev logs -s stripe`.
+services:
+  stripe:
+    image: stripe/stripe-cli:v1.56.3
+    restart: "no"
+    labels:
+      com.ddev.site-name: ${DDEV_SITENAME}
+      com.ddev.approot: ${DDEV_APPROOT}
+    environment:
+      - STRIPE_CLI_TELEMETRY_OPTOUT=1
+    volumes:
+      - type: bind
+        source: ${DDEV_APPROOT}/.env
+        target: /project.env
+        read_only: true
+      - type: bind
+        source: ./stripe/listen.sh
+        target: /listen.sh
+        read_only: true
+    entrypoint: ["sh", "/listen.sh"]

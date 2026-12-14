@@ -6,7 +6,7 @@ use App\Models\Order;
 
 /**
  * Where the buyer goes to pay. PAYMENT_DRIVER=fake (default): a demo page with a "Pay now" button.
- * A Mollie driver can implement the same interface later (needs a test key and `ddev share`).
+ * PAYMENT_DRIVER=stripe: Stripe's Checkout page; the signed webhook marks the order paid.
  */
 interface PaymentGateway
 {

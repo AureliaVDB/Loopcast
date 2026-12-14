@@ -32,8 +32,10 @@ return [
         'key' => env('ANTHROPIC_API_KEY'),
     ],
 
-    'mollie' => [
-        'key' => env('MOLLIE_KEY'),
+    // PAYMENT_DRIVER=stripe. Both values only in .env, never in git.
+    'stripe' => [
+        'secret' => env('STRIPE_SECRET'),                  // sk_test_... from the Stripe dashboard
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),  // whsec_... from the Stripe CLI (local) or the dashboard
     ],
 
     'n8n' => [
