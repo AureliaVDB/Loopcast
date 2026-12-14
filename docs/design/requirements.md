@@ -90,6 +90,7 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 
 | ID | Requirement | Prio | Source | Checked by | Status |
 |---|---|---|---|---|---|
+| FR-60 | A local-only command simulates customers (orders, support mail, bank payments, seat changes, sign-ups, questions) through the normal code, without AI, kept apart in the evaluation figures. See [operations.md](../operations.md#simulated-customers-demo). | C | demo, course | `Operations/CustomerSimulatorTest`, live: 8 events, 2 mails became tickets with drafts through n8n, the order ran workflow 1 | ✅ |
 | FR-40 | The old orders, invoices, users and bank export can be imported; every import can run twice and prints what it skipped or fixed. | S | data migration | `Imports/LegacyImportTest` | ✅ |
 | FR-41 | A revenue overview and a quarterly export for the accountant. | C | OPP-09 | `Reports/AccountantExportTest` | ✅ |
 | FR-52 | Every Friday the admin gets the week's figures (money, orders, subscriptions, support, newsletter, automation) by mail, compared with the week before, without customer data. | C | OPP-09 | `Reports/WeeklyReportTest`, live, see [automation.md](../automation.md#workflow-9-weekly-kpi-report) | ✅ |

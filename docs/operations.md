@@ -96,6 +96,38 @@ The same checks:
 
 The workflow remembers the last state in its own static data. That only works when the workflow is published, not in a manual test run in the editor.
 
+## Simulated customers (demo)
+
+To see the platform work without clicking everything yourself, `demo:simulate` acts like the customers for a while:
+
+```bash
+ddev artisan demo:simulate                         # 20 minutes, an event about every 45 seconds
+ddev artisan demo:simulate --minutes=10 --every=30
+ddev artisan demo:simulate --events=10 --every=0   # a quick burst of 10 events
+ddev artisan demo:simulate --only=support          # one kind: order, support, ask, newsletter, bank or seat
+```
+
+Each event picks a random imported customer (or a new one) and goes through the normal code, so the automations run as for a real customer:
+
+| Event | Share | What runs by itself | What waits for a person |
+|---|---|---|---|
+| order (new or returning customer, demo payment) | 30% | invoice, access, welcome mail (workflow 1) | nothing |
+| support mail, in the handbook's mix, English and Dutch; 4% an attack | 35% | ticket, category, draft, receipt (workflow 3); an attack is flagged | approving each draft; refunds for Marieke |
+| question to Ask LoopCasts | 12% | answer by the keyword rules | a thumbs down shows in the staff list |
+| newsletter sign-up, half confirm | 8% | confirm mail | nothing |
+| bank transfer for 1 to 3 open invoices, a file uploaded as finance would | 8% | matching (workflow 5) | confirming the payments without a reference |
+| team owner adds or frees a seat | 7% | invite mail, access | nothing |
+
+The terminal shows one line per event. Meanwhile the work appears in `/admin`, the mails in Mailpit, and the runs on the automation overview. An event with nothing to work on (no open invoice, no team licence) becomes a support mail.
+
+**Decision:** a command that runs in the terminal and stops, not a background job. **Why:** nothing should place orders or send mail by surprise; the person giving the demo starts it and sees every event.
+
+**Decision:** it refuses outside a local copy, and refuses when `AI_DRIVER` is not `fake`. **Why:** it places orders and sends mail in customers' names, and with the AI on every simulated mail and question would cost money.
+
+**Decision:** simulated orders get the source "simulation", simulated support mail a Message-ID on `simulator.loopcasts.internal`. **Why:** `report:evaluation` counts them on their own lines, so a demo does not change the before and after figures. Other effects (renewal invoices it pays, seats, sign-ups) are not tagged; for clean figures, measure on a fresh import, or use `report:evaluation --since=` with a date after the last simulation.
+
+Simulated orders use the normal gapless invoice numbers of the local database.
+
 ## Backups
 
 **What is in a backup:** one zip in `storage/backups/` (or `BACKUP_PATH`), encrypted with AES-256 and `BACKUP_PASSWORD`. It contains:

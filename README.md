@@ -24,7 +24,7 @@ Everything runs locally and offline by default:
 - [Staff panel access](docs/access.md): which role may see and change what in `/admin`, and the rules every role follows
 - [Security and privacy](docs/security.md): the old security problems and what replaced them, GDPR export and erasure, the production checklist and known risks
 - [GDPR register](docs/gdpr-register.md): every processing activity with its legal basis, retention and recipients; processors; what is still open before going live
-- [Operations runbook](docs/operations.md): scheduled jobs, the automation overview page, uptime monitoring (workflow 7), backups and restore, data retention, staff two-factor login
+- [Operations runbook](docs/operations.md): scheduled jobs, the automation overview page, uptime monitoring (workflow 7), simulated customers for a demo, backups and restore, data retention, staff two-factor login
 - [Automation (n8n)](docs/automation.md): the outbox, the API and its tokens, workflows 1 to 9 (including the social post drafts and the weekly KPI report), and what happens when something fails
 - [Bank statements and payment matching](docs/payments.md): workflow 5: upload the KBC export, automatic matching, completed orders, what a person still checks, before/after figures
 - [Renewals and payment reminders](docs/billing.md): workflow 2: renewal and monthly invoices, reminders, grace for teams, expiry, finance's Friday list, before/after figures
@@ -122,6 +122,8 @@ Use `http://` for now. `https://` works only after you trust DDEV's local certif
 
 9. Try Ask LoopCasts: log in on the website as the customer demo account and press "Ask" in the menu. Ask "which course explains webhooks?" or "my video stays black". With `AI_DRIVER=fake` the keyword rules and search answer; with the Claude driver the AI suggests courses. "Send this question to support" makes a ticket. More in [docs/ask-loopcasts.md](docs/ask-loopcasts.md).
 
+10. See it all at once: `ddev artisan demo:simulate --minutes=10` lets simulated customers order, mail support, pay by transfer and ask questions, with a line per event in the terminal. Watch `/admin`, Mailpit and Settings > Automation overview. More in [docs/operations.md](docs/operations.md#simulated-customers-demo).
+
 How it works, and how it fails: [docs/automation.md](docs/automation.md).
 
 To send the same API calls by hand, open `bruno/` in [Bruno](https://www.usebruno.com) and make a token with `ddev artisan automation:try-token <workflow>`. See [Trying the API by hand](docs/automation.md#trying-the-api-by-hand-bruno).
@@ -185,6 +187,7 @@ ddev artisan invoices:render-pdfs          # make invoice PDFs that are missing
 ddev artisan report:evaluation             # the measured figures for docs/evaluation.md (counts only)
 ddev artisan report:weekly                 # the weekly KPI report that workflow 9 mails on Fridays
 ddev artisan automation:try-token kpi      # a one-hour API token for Bruno (bruno/), with one workflow's rights
+ddev artisan demo:simulate                 # simulated customers for 20 minutes: orders, support mail, payments (local, no AI)
 
 ddev composer lint                         # Pint, check only (fix: ddev exec vendor/bin/pint)
 ddev composer analyse                      # Larastan
