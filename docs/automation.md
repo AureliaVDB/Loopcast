@@ -140,7 +140,7 @@ Content staff add a lesson on the course page in `/admin`, with a few lines on w
 | Laravel is down | the call retries 3 times, then workflow 8 | the alert mail |
 | the event arrives twice | the second call returns the same drafts; no second AI call | – |
 
-**Tested by hand:** a lesson added to "n8n basics" gave 4 drafts in the panel (standard texts, the AI being on the fake driver), the mail to marketing and a success line in "Automation runs".
+**Tested by hand:** a lesson added to "n8n basics" gave 4 drafts in the panel (standard texts, the AI being on the fake driver), the mail to marketing and a success line in "Automation runs". With the API key, Claude wrote all four drafts in one call (365 tokens in, 383 out, about half a cent, 3.6 seconds). Each was within its length limit, and Laravel added the link.
 
 ## Workflow 5: bank statement import
 

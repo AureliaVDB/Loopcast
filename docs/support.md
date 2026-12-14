@@ -134,10 +134,25 @@ Then restart the workers that read `.env` (`ddev restart`). Tests and CI always 
 **Checking it against the rules:**
 
 ```bash
-ddev artisan support:compare-ai --limit=50   # asks first; the whole old mailbox costs a few cents
+ddev artisan support:compare-ai --limit=50   # asks first; the whole old mailbox cost about 1.3 cents
 ```
 
 It sorts the old mails twice, with the rules and with the AI, and prints how often they agree, and which categories the AI found for mails the rules left in "other". The attacks are skipped, nothing is saved, and only counts are printed.
+
+**Measured on the old mailbox** (one live run with Claude Haiku):
+
+| Figure | Value |
+|---|---|
+| mails compared (3 attacks skipped) | 494 |
+| answered by the AI | 494 (0 errors, 0 invalid labels) |
+| same category as the rules | 476 (96%) |
+| different category | 18 (4%), all mails the rules left in "other": 15 → "which video explains X", 3 → "video won't play" |
+| tokens | 120,086 in, 2,483 out for 497 calls: about 240 per mail |
+| cost | about $0.013 for the whole mailbox |
+
+- The AI never moved a mail out of a category the rules had found. It only sorted mails the rules could not place, which is where it was meant to help.
+- The comparison does not say which label is right. Whether the 18 are right is checked against the corrections staff make in the panel.
+- **Decision:** the demo runs with `AI_DRIVER=fake`, and the AI is switched on only for the live part. **Why:** workflow 3 checks the mailbox every minute, and the API key has a small spending cap.
 
 ## What breaks first
 

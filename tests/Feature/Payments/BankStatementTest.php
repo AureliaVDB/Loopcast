@@ -21,6 +21,7 @@ use App\Services\Privacy\RetentionPruner;
 use Database\Seeders\ProductSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -29,6 +30,9 @@ use Livewire\Livewire;
 const KBC_HEADER = 'Rekeningnummer;Datum;Bedrag;Munt;Naam tegenpartij;Rekening tegenpartij;Vrije mededeling;Saldo';
 
 beforeEach(function () {
+    // The bank lines are booked on 10/12/2026 (kbcCsv). The invoices must be older than that, or the matcher
+    // rightly never suggests them: a payment cannot be for an invoice that did not exist yet.
+    Carbon::setTestNow('2026-12-08 10:00');
     Storage::fake('local');
     Mail::fake();
     $this->seed([RoleSeeder::class, ProductSeeder::class]);
@@ -42,6 +46,10 @@ beforeEach(function () {
 
         return app(InvoiceIssuer::class)->forOrder($order);
     });
+});
+
+afterEach(function () {
+    Carbon::setTestNow();
 });
 
 /** A KBC export with the given lines: [amount, name, message]. */

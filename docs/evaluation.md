@@ -21,9 +21,9 @@ How the to-be process ([design](design/README.md)) scores on time, cost, reliabi
 | Failed automation steps nobody notices | – (no automation) | 0 silent failures: every failure is retried, then reported by workflow 8 |
 | A part of the platform down | noticed when a customer mails | one mail to the admin within 10 minutes (workflow 7), and one when it is back |
 | Revenue for a quarter | summed by hand from the green rows; two people got different totals | one page, the same figure every time; the accountant's ZIP is ready on the first day of the quarter |
-| Running cost of the AI component | – | well under €1 a month |
+| Running cost of the AI component | – | measured: about 1.3 cents for the 497 old support mails, so about 1 cent a month at 60–80 mails a week; social drafts about half a cent per lesson |
 
-Of the 47 functional requirements, 43 are met, 2 wait for the API key (the Claude driver is built; its live runs are not done yet), and 2 are not built (a real payment provider, and direct debit, which was a "won't"). All 29 non-functional requirements are met. See [requirements.md](design/requirements.md).
+Of the 47 functional requirements, 45 are met and 2 are not built (a real payment provider, and direct debit, which was a "won't"). All 29 non-functional requirements are met. See [requirements.md](design/requirements.md).
 
 ## Time saved
 
@@ -53,9 +53,9 @@ The "before" hours come from the analysis ([scope.md §5](analysis/scope.md#5-ex
 
 **Weekly KPI report** (workflow 9) saves no hours the analysis counted: nobody made a weekly report before. What it adds is the same figures every Friday, from the same queries as the panel, instead of a total summed by hand once in a while. See [automation.md](automation.md#workflow-9-weekly-kpi-report).
 
-**Social posts** (OPP-22, workflow 4) are outside the chain's total too. Before: about 1.5 h per lesson to write the same news four times, two lessons a week. After: reading, editing and copying four drafts, about 15 minutes per lesson. That is about **2.5 h a week** saved **[A]**, once Claude writes the drafts; with the standard texts the gain is smaller. See [automation.md](automation.md#workflow-4-new-lesson--social-post-drafts).
+**Social posts** (OPP-22, workflow 4) are outside the chain's total too. Before: about 1.5 h per lesson to write the same news four times, two lessons a week. After: reading, editing and copying four drafts, about 15 minutes per lesson. That is about **2.5 h a week** saved **[A]**. In the live run Claude wrote all four drafts for a lesson in one call. See [automation.md](automation.md#workflow-4-new-lesson--social-post-drafts).
 
-**Support mail** (OPP-16) is outside the chain's total, but it holds the AI component. Before: about 5.8 h a week for sorting, finding the customer and typing the answer. After: sorting, finding the customer and the first draft are done; reading, checking and sending remain, at about 2.5 h a week **[A]**. This gain grows once the Claude classifier sorts the mails the rules put in "Other".
+**Support mail** (OPP-16) is outside the chain's total, but it holds the AI component. Before: about 5.8 h a week for sorting, finding the customer and typing the answer. After: sorting, finding the customer and the first draft are done; reading, checking and sending remain, at about 2.5 h a week **[A]**. On the old mailbox, the Claude classifier gave a category to 18 mails the rules had left in "Other" (15 "which video explains X", 3 playback), so fewer mails wait for a person to sort them.
 
 ## Cost
 
@@ -143,7 +143,7 @@ Where the customer's data goes:
 
 ## What I would do with two more weeks
 
-1. Run the Claude driver live once the API key is available: `support:compare-ai` on the old mailbox first, then check its labels against the corrections staff make in the panel.
+1. Check the AI's labels against the corrections staff make in the panel after a month, starting with the 18 old mails where it disagreed with the rules.
 2. Add an outside uptime check on `/up`, and move n8n to another machine, so a lost server is noticed too.
 3. Connect a real payment provider (Mollie, test mode first): the checkout already talks to a `PaymentGateway` interface.
 4. Ask the accountant to check one quarterly ZIP, and adjust the columns to what her software imports.
