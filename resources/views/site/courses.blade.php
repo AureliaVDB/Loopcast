@@ -1,7 +1,7 @@
 <x-layouts.site title="Courses">
-    <h1 class="text-2xl font-bold">Courses</h1>
+    <h1 class="text-3xl font-bold tracking-tight text-slate-900">Courses</h1>
 
-    <form method="get" action="{{ route('courses.index') }}" class="mt-4 flex flex-wrap items-end gap-3">
+    <form method="get" action="{{ route('courses.index') }}" class="mt-4 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <div>
             <label for="q" class="block text-sm text-slate-600">Search</label>
             <input id="q" name="q" type="search" value="{{ $q }}" class="rounded-md border border-slate-300 px-3 py-1.5">
@@ -15,7 +15,7 @@
                 @endforeach
             </select>
         </div>
-        <button class="rounded-md bg-slate-800 px-4 py-1.5 text-white">Filter</button>
+        <button class="rounded-md bg-indigo-600 px-4 py-1.5 font-medium text-white hover:bg-indigo-700">Filter</button>
     </form>
 
     @if ($courses->isEmpty())

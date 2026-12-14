@@ -7,3 +7,26 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+/* Site-wide touches: visible focus for keyboard users, soft transitions, white form fields. */
+@layer base {
+    input:not([type='checkbox']):not([type='radio']),
+    select,
+    textarea {
+        background-color: var(--color-white);
+    }
+
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+        outline: 2px solid var(--color-indigo-200);
+        outline-offset: 0;
+        border-color: var(--color-indigo-500);
+    }
+
+    a,
+    button {
+        transition-property: color, background-color, border-color, box-shadow;
+        transition-duration: 150ms;
+    }
+}
