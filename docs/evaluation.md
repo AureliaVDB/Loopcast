@@ -23,7 +23,7 @@ How the to-be process ([design](design/README.md)) scores on time, cost, reliabi
 | Revenue for a quarter | summed by hand from the green rows; two people got different totals | one page, the same figure every time; the accountant's ZIP is ready on the first day of the quarter |
 | Running cost of the AI component | – | measured: about 1.3 cents for the 497 old support mails, so about 1 cent a month at 60–80 mails a week; social drafts about half a cent per lesson |
 
-Of the 51 functional requirements, 48 are met, 1 waits for a live run with the API key (Ask LoopCasts with Claude), and 2 are not built (a real payment provider, and direct debit, which was a "won't"). All 29 non-functional requirements are met. See [requirements.md](design/requirements.md).
+Of the 51 functional requirements, 49 are met and 2 are not built (a real payment provider, and direct debit, which was a "won't"). All 29 non-functional requirements are met. See [requirements.md](design/requirements.md).
 
 ## Time saved
 
@@ -65,7 +65,7 @@ Running costs per month:
 
 | Item | Cost | Note |
 |---|---|---|
-| Ask LoopCasts (Claude Haiku) | < €0.05 a day | about 1,500 input and 100 output tokens per answer, at most 200 AI answers a day (`HELP_AI_DAILY_LIMIT`); after that the free keyword rules answer |
+| Ask LoopCasts (Claude Haiku) | < €0.05 a day | measured: about 1,950 input and 125 output tokens per answer ($0.00026), at most 200 AI answers a day (`HELP_AI_DAILY_LIMIT`); after that the free keyword rules answer |
 | AI classification (Claude Haiku) | < €0.10 | about 300 mails a month × about 1,000 input and 300 output tokens, at $0.10 / $0.50 per million tokens. Even ten times more mail stays under €1 |
 | n8n | €0 | self-hosted, on the same server |
 | Server for Laravel, Postgres, n8n and MinIO | about €10–25 **[A]** | one small VPS; today's static host costs €10.89 |

@@ -48,6 +48,12 @@ final class HelpAssistant
 
     private const MAX_ANSWER = 600;
 
+    /**
+     * "I'm passing your request to support", "they will get back to you": not true, nothing is sent until the customer
+     * presses the button. Seen in the live run, so such an answer is dropped (English and Dutch).
+     */
+    private const CLAIMS_AN_ACTION = '/\b(i\'?m passing|i am passing|i(\'ve| have)? (passed|forwarded|sent)|i(\'ll| will) (pass|forward|send)|(they|we)(\'ll| will) get back to you|doorgestuurd|stuur ik (het|je vraag)? ?door|nemen contact met je op)\b/i';
+
     private const SYSTEM = <<<'TXT'
         You are the help assistant on the website of LoopCasts, a Belgian company that sells video courses about automation
         (n8n, scripting, APIs, AI tools) to small businesses. A logged-in customer asks one question.
@@ -61,6 +67,8 @@ final class HelpAssistant
         3. Write a short answer: at most 3 sentences, plain text, in the language of the question (English or Dutch).
            Never write a link or URL: links are added afterwards. You cannot see the customer's account: never say anything
            about their payments, invoices or access, and never promise refunds, discounts, prices or dates. Never invent courses.
+           Name courses exactly as in the catalogue, also in a Dutch answer. You cannot send, forward or pass on anything:
+           when a person is needed, say the customer can press the button "Send this question to support" below.
         4. send_to_support: true when a person has to help: anything about their own account, payments, refunds or cancelling,
            a complaint, or when you are not sure.
 
@@ -156,8 +164,9 @@ final class HelpAssistant
         $json = json_decode((string) Str::of($reply)->after('{')->beforeLast('}')->prepend('{')->append('}'), true);
         $topic = is_array($json) && is_string($json['topic'] ?? null) ? TicketCategory::tryFrom($json['topic']) : null;
         $answer = is_array($json) && is_string($json['answer'] ?? null) ? trim($json['answer']) : '';
-        // Anything off (no topic, an empty, long or linked answer) and the whole reply is dropped.
-        if ($topic === null || $answer === '' || mb_strlen($answer) > self::MAX_ANSWER || preg_match('~https?://|www\.|\[link\]~i', $answer) === 1) {
+        // Anything off (no topic, an empty, long or linked answer, or a claim that it passed the question on) and the whole reply is dropped.
+        if ($topic === null || $answer === '' || mb_strlen($answer) > self::MAX_ANSWER || preg_match('~https?://|www\.|\[link\]~i', $answer) === 1
+            || preg_match(self::CLAIMS_AN_ACTION, $answer) === 1) {
             if (trim($reply) !== '') {
                 Log::warning('Help assistant: unusable AI reply, the rules answered');
             }

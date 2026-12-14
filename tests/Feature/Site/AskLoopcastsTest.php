@@ -95,6 +95,9 @@ it('drops an AI reply with a link, or no reply at all, and answers with the rule
     'not JSON' => ['Sure! Here is my answer.'],
     'a topic that does not exist' => [helpReply(['topic' => 'give_discount'])],
     'offline (fake driver)' => [''],
+    // Both seen in the live run: nothing is sent until the customer presses the button.
+    'claims it passed the question on' => [helpReply(['answer' => 'Our support team can help you with this, so I\'m passing your request to them now.'])],
+    'promises an answer' => [helpReply(['answer' => 'A member of our support team needs to review it. They\'ll get back to you as soon as they can.'])],
 ]);
 
 it('takes facts and links from our own texts, and sends account and money questions to a person', function () {
