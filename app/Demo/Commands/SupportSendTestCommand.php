@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Demo\Commands;
 
 use App\Models\Ticket;
 use App\Services\Support\SupportConfig;

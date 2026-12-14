@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Auth\LegacyPasswordUserProvider;
+use App\Demo\DemoTools;
 use App\Events\OrderPaid;
 use App\Jobs\DeliverOutboxEvents;
 use App\Models\User;
@@ -79,6 +80,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Demo and test tools (app/Demo): only on a local copy and in the tests, never on a real server.
+        if ($this->app->runningInConsole() && DemoTools::allowedIn((string) $this->app->environment())) {
+            $this->commands(DemoTools::COMMANDS);
+        }
+
         // The app's own models find their policy by name (App\Models\X -> App\Policies\XPolicy);
         // the audit log model lives in the activitylog package, so it is registered here.
         Gate::policy(Activity::class, ActivityPolicy::class);

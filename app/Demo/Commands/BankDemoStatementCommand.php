@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Demo\Commands;
 
 use App\Enums\InvoiceStatus;
 use App\Enums\InvoiceType;
