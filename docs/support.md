@@ -138,7 +138,7 @@ Never answered automatically:
 
 **Decision:** when the AI sorts the mail (`SUPPORT_CLASSIFIER=ai`), the keyword rules must reach the same category before anything is sent. **Why:** a sorting mistake by the AI alone then never turns into a mail to a customer.
 
-Switch it off with `SUPPORT_AUTO_ANSWER=false`: every mail then gets the receipt and a draft for a person. In the panel the message shows as "Answer (automatic)".
+Switch it off with `SUPPORT_AUTO_ANSWER=false`: every mail then gets the receipt and a draft for a person. In the panel the message shows as "Answer (automatic)", and Support > Tickets has a tab **Answered automatically** with all those tickets. The "All" tab keeps its "New & Open" filter, so they do not show there: they need no work.
 
 On the old mailbox the keyword rules sort 114 mails as "forgot password" and 39 as "video won't play": 153 of 497 (31%) would be answered at once. The 67 "paid, no login" mails (13%) are answered only when the payment really arrived, so between 31% and 44% of support mail needs no person.
 

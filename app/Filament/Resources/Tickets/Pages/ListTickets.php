@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Tickets\Pages;
 
 use App\Filament\Resources\Tickets\TicketResource;
 use App\Models\Ticket;
+use App\Models\TicketMessage;
 use App\Models\User;
 use App\Services\Support\SpamTickets;
 use Filament\Actions\Action;
@@ -18,13 +19,20 @@ class ListTickets extends ListRecords
 {
     protected static string $resource = TicketResource::class;
 
-    /** "All" is the normal inbox (flagged tickets show there too, with the shield). "Spam" holds only the flagged ones. */
+    /**
+     * "All" is the normal inbox (flagged tickets show there too, with the shield). "Answered
+     * automatically" holds the tickets the platform answered itself (AutoAnswer), whatever their
+     * status. "Spam" holds only the flagged ones.
+     */
     public function getTabs(): array
     {
         $spam = SpamTickets::all()->count();
 
         return [
             'all' => Tab::make('All'),
+            'auto' => Tab::make('Answered automatically')
+                ->icon(Heroicon::OutlinedBolt)
+                ->modifyQueryUsing(fn (Builder $query) => $query->whereHas('messages', fn (Builder $q) => $q->where('kind', TicketMessage::KIND_AUTO_ANSWER))),
             'spam' => Tab::make('Spam')
                 ->icon(Heroicon::OutlinedShieldExclamation)
                 ->badge($spam > 0 ? $spam : null)
