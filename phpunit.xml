@@ -44,6 +44,7 @@
         <env name="STRIPE_SECRET" value="" force="true"/>
         <env name="STRIPE_WEBHOOK_SECRET" value="" force="true"/>
         <env name="VIES_DRIVER" value="fake" force="true"/>
+        <env name="SUPPORT_AUTO_ANSWER" value="false" force="true"/>
         <env name="N8N_WEBHOOK_SECRET" value="" force="true"/>
         <env name="N8N_WEBHOOK_BASE_URL" value="http://n8n.invalid/webhook" force="true"/>
         <env name="BACKUP_PASSWORD" value="" force="true"/>

@@ -76,6 +76,9 @@ return [
     'support' => [
         // rules: keyword rules (default). ai: Claude Haiku picks the category, the rules are the fallback.
         'classifier' => env('SUPPORT_CLASSIFIER', 'rules'),
+        // Answer forgot-password, video-won't-play and paid-no-login mails at once with the fixed
+        // text, instead of only a receipt (App\Services\Support\AutoAnswer). false: every answer waits for a person.
+        'auto_answer' => (bool) env('SUPPORT_AUTO_ANSWER', true),
         // extra domains that are really ours (besides the support, sender and app domains)
         'own_domains' => array_filter(explode(',', (string) env('SUPPORT_OWN_DOMAINS', ''))),
         'legacy_inbox' => 'Mail exports/support-inbox.json',   // under legacy.path (import:support-mails)

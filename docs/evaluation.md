@@ -23,7 +23,7 @@ How the to-be process ([design](design/README.md)) scores on time, cost, reliabi
 | Revenue for a quarter | summed by hand from the green rows; two people got different totals | one page, the same figure every time; the accountant's ZIP is ready on the first day of the quarter |
 | Running cost of the AI component | – | measured: about 1.3 cents for the 497 old support mails, so about 1 cent a month at 60–80 mails a week; social drafts about half a cent per lesson |
 
-Of the 53 functional requirements, 52 are met and 1 is not built (direct debit, which was a "won't"). All 29 non-functional requirements are met. See [requirements.md](design/requirements.md).
+Of the 54 functional requirements, 53 are met and 1 is not built (direct debit, which was a "won't"). All 29 non-functional requirements are met. See [requirements.md](design/requirements.md).
 
 ## Time saved
 
@@ -57,7 +57,7 @@ The "before" hours come from the analysis ([scope.md §5](analysis/scope.md#5-ex
 
 **Ask LoopCasts** answers on the website what half of the support mail asks (password, playback, which video, team seats, part of invoices), with links. No time saving is counted yet: it depends on how many customers use it instead of mailing. The staff list shows it (questions, thumbs up or down, how many went on to support), so after a month the drop in support mail can be measured. See [ask-loopcasts.md](ask-loopcasts.md).
 
-**Support mail** (OPP-16) is outside the chain's total, but it holds the AI component. Before: about 5.8 h a week for sorting, finding the customer and typing the answer. After: sorting, finding the customer and the first draft are done; reading, checking and sending remain, at about 2.5 h a week **[A]**. On the old mailbox, the Claude classifier gave a category to 18 mails the rules had left in "Other" (15 "which video explains X", 3 playback), so fewer mails wait for a person to sort them.
+**Support mail** (OPP-16) is outside the chain's total, but it holds the AI component. Before: about 5.8 h a week for sorting, finding the customer and typing the answer. After: sorting, finding the customer and the first draft are done; reading, checking and sending remain for the mails that are not answered automatically. Forgot password, video won't play and "paid, access works" (31% to 44% of the old mailbox) are answered within a minute without a person, which brings the remaining work to about 1.6 h a week **[A]**. On the old mailbox, the Claude classifier gave a category to 18 mails the rules had left in "Other" (15 "which video explains X", 3 playback), so fewer mails wait for a person to sort them.
 
 ## Cost
 

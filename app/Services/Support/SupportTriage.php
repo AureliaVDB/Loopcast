@@ -25,7 +25,8 @@ use Throwable;
  * 2. thread: a reply (In-Reply-To / References, or "[T-000123]" from the same sender) joins its ticket
  * 3. risk check (rules), then category (rules, or AI when switched on, never for risky mail)
  * 4. team, deadline (1 working day), customer link, a draft answer from the customer's data
- * 5. a fixed receipt with the ticket number, except for risky mail
+ * 5. a fixed receipt with the ticket number, except for risky mail; or, for a few simple
+ *    questions, the fixed answer at once instead (AutoAnswer)
  *
  * Nothing in the mail's text can trigger an action: it is only stored, scanned and sorted.
  */
@@ -36,6 +37,8 @@ final class SupportTriage
         private TicketClassifier $classifier,
         private RuleClassifier $rules,
         private DraftWriter $drafts,
+        private AutoAnswer $autoAnswer,
+        private TicketDesk $desk,
     ) {}
 
     public function ingest(InboundMail $mail, bool $sendReceipt = true): TriageResult
@@ -132,6 +135,19 @@ final class SupportTriage
 
             return $ticket;
         });
+
+        // A simple question with a fixed answer is answered at once, instead of the receipt.
+        // Only live mail ($sendReceipt): the import of old mail never answers anyone.
+        if ($sendReceipt && $flags === [] && $this->autoAnswer->allows($ticket, $question)) {
+            try {
+                $this->desk->answerAutomatically($ticket, (string) $ticket->draft);
+
+                return TriageResult::created($ticket->refresh());
+            } catch (Throwable $e) {
+                // Not sent: the draft stays for a person, and the customer still gets the receipt.
+                Log::warning("Automatic answer for {$ticket->reference} not sent", ['error' => $e->getMessage()]);
+            }
+        }
 
         if ($sendReceipt && $flags === []) {
             $this->sendReceipt($ticket, $mail->messageId);
