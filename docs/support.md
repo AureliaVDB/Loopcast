@@ -94,7 +94,7 @@ Support > Tickets has a **Spam** tab with every flagged ticket, whatever its sta
 
 ## Sorting and drafts
 
-The keyword rules (`RuleClassifier`) are in English and Dutch. They look at the mail's own text, not the quoted history. On the old mailbox they give:
+The keyword rules (`RuleClassifier`) are in English and Dutch, plus French for the questions that get an automatic answer. They look at the mail's own text, not the quoted history. On the old mailbox they give:
 
 | Category | Handbook | Old mailbox (rules) | Team | Draft |
 |---|---|---|---|---|
@@ -143,6 +143,14 @@ Never answered automatically:
 - "which video explains X": the search can pick the wrong lesson, so a person checks the draft;
 - "paid, no login" without a payment we can find: a person looks at it;
 - the old mail during the import.
+
+### In the customer's language
+
+The receipt and the automatic answers (with their greeting, sign-off and footer) exist in English, Dutch and French. `MailLanguage` picks the language when the ticket is made, from typical words in the mail ("ik", "wachtwoord", "bonjour", "mot de passe"); the ticket page shows it. Too short, mixed or unclear: English.
+
+- **Decision:** a local word count, not the AI. **Why:** it also works with the AI switched off, costs nothing, and gives the same answer every time; for a receipt that is enough.
+- **Decision:** only the texts that go out without a person are translated. **Why:** the other fixed drafts are read and edited by staff first, and with the Claude driver the AI draft is already in the customer's language.
+- The keyword rules know the French words for these three questions too, otherwise a French mail could never be answered automatically.
 
 **Decision:** the answer is the fixed template (`DraftWriter`), never text written by AI. **Why:** the same question always gets the same, checked answer, and the AI never writes to a customer.
 

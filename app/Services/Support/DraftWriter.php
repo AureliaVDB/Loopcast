@@ -21,10 +21,20 @@ use Illuminate\Support\Str;
  * presses "Send answer". It never contains a password (the old templates did).
  *
  * No draft for: suspicious mails, cancel/refund (Marieke decides), and "other".
+ *
+ * The texts that can go out automatically (AutoAnswer: password, playback, paid-no-login) exist
+ * in English, Dutch and French and follow the mail's language (MailLanguage). The others stay
+ * English: a person reads them first, and the AI draft writes them in the customer's language.
  */
 final class DraftWriter
 {
     public const SIGN_OFF = "Kind regards,\nThe LoopCasts team";
+
+    private const SIGN_OFFS = [
+        'en' => self::SIGN_OFF,
+        'nl' => "Vriendelijke groeten,\nHet LoopCasts-team",
+        'fr' => "Cordialement,\nL'équipe LoopCasts",
+    ];
 
     private const STOPWORDS = ['about', 'after', 'again', 'also', 'because', 'before', 'could', 'does', 'explain', 'explains',
         'find', 'from', 'have', 'hello', 'here', 'help', 'lesson', 'lessons', 'like', 'marieke', 'part', 'please', 'remember',
@@ -38,11 +48,12 @@ final class DraftWriter
             return null;
         }
 
+        $lang = self::language($ticket);
         $body = match ($ticket->category) {
-            TicketCategory::Password => $this->password(),
-            TicketCategory::AccessAfterPayment => $this->access($ticket->customer),
+            TicketCategory::Password => $this->password($lang),
+            TicketCategory::AccessAfterPayment => $this->access($ticket->customer, $lang),
             TicketCategory::Invoice => $this->invoice($ticket->customer),
-            TicketCategory::Playback => $this->playback(),
+            TicketCategory::Playback => $this->playback($lang),
             TicketCategory::FindVideo => $this->findVideo($question),
             TicketCategory::TeamSeats => $this->teamSeats(),
             TicketCategory::CourseRequest => $this->courseRequest(),
@@ -54,16 +65,25 @@ final class DraftWriter
         }
 
         return [
-            'text' => self::greeting($ticket)."\n\n".trim($body)."\n\n".self::SIGN_OFF,
+            'text' => self::greeting($ticket, $lang)."\n\n".trim($body)."\n\n".self::SIGN_OFFS[$lang],
             'source' => 'template:'.$ticket->category->value,
         ];
     }
 
-    public static function greeting(Ticket $ticket): string
+    /** The language of the fixed text: the mail's, for the texts that exist in it; otherwise English. */
+    public static function language(Ticket $ticket): string
+    {
+        $language = $ticket->language ?? 'en';
+
+        return in_array($ticket->category, AutoAnswer::CATEGORIES, true) && in_array($language, MailLanguage::LANGUAGES, true) ? $language : 'en';
+    }
+
+    public static function greeting(Ticket $ticket, string $lang = 'en'): string
     {
         $first = self::firstName($ticket);
+        $hello = ['en' => 'Hi', 'nl' => 'Dag', 'fr' => 'Bonjour'][$lang] ?? 'Hi';
 
-        return $first !== null ? "Hi {$first}," : 'Hi,';
+        return $first !== null ? "{$hello} {$first}," : "{$hello},";
     }
 
     public static function firstName(Ticket $ticket): ?string
@@ -74,37 +94,77 @@ final class DraftWriter
         return $first !== '' && ! str_contains($first, '@') ? $first : null;
     }
 
-    private function password(): string
+    private function password(string $lang): string
     {
         $forgot = route('password.request');
 
-        return <<<TXT
-            You can choose a new password yourself here:
-            {$forgot}
+        return match ($lang) {
+            'nl' => <<<TXT
+                Je kunt hier zelf een nieuw wachtwoord kiezen:
+                {$forgot}
 
-            Fill in the e-mail address of your account and you will get a link (valid for 60 minutes).
-            For your safety we never send passwords by mail, and the link only goes to the address on the account.
-            TXT;
+                Vul het e-mailadres van je account in en je krijgt een link (60 minuten geldig).
+                Voor je veiligheid sturen we nooit wachtwoorden per mail, en de link gaat alleen naar het adres van het account.
+                TXT,
+            'fr' => <<<TXT
+                Vous pouvez choisir vous-même un nouveau mot de passe ici :
+                {$forgot}
+
+                Indiquez l'adresse e-mail de votre compte et vous recevrez un lien (valable 60 minutes).
+                Pour votre sécurité, nous n'envoyons jamais de mot de passe par e-mail, et le lien est envoyé uniquement à l'adresse du compte.
+                TXT,
+            default => <<<TXT
+                You can choose a new password yourself here:
+                {$forgot}
+
+                Fill in the e-mail address of your account and you will get a link (valid for 60 minutes).
+                For your safety we never send passwords by mail, and the link only goes to the address on the account.
+                TXT,
+        };
     }
 
-    private function access(?Customer $customer): string
+    private function access(?Customer $customer, string $lang): string
     {
         $login = route('login');
         $forgot = route('password.request');
         if ($customer === null) {
-            return <<<'TXT'
-                Thanks for your order. We could not find an order for the address you wrote from.
-                Could you reply with the invoice number, or the e-mail address you used to order? Then we check it right away.
-                TXT;
+            return match ($lang) {
+                'nl' => <<<'TXT'
+                    Bedankt voor je bestelling. We vonden geen bestelling voor het adres waarvan je schrijft.
+                    Kun je antwoorden met het factuurnummer, of het e-mailadres waarmee je bestelde? Dan kijken we het meteen na.
+                    TXT,
+                'fr' => <<<'TXT'
+                    Merci pour votre commande. Nous n'avons pas trouvé de commande pour l'adresse depuis laquelle vous écrivez.
+                    Pouvez-vous répondre avec le numéro de facture, ou l'adresse e-mail utilisée pour la commande ? Nous vérifions tout de suite.
+                    TXT,
+                default => <<<'TXT'
+                    Thanks for your order. We could not find an order for the address you wrote from.
+                    Could you reply with the invoice number, or the e-mail address you used to order? Then we check it right away.
+                    TXT,
+            };
         }
 
         $paid = self::recentPaidOrder($customer);
         if ($paid !== null && $paid->paid_at !== null) {
-            return <<<TXT
-                Good news: your payment arrived on {$paid->paid_at->format('d/m/Y')} and your access is active.
-                Log in here: {$login}
-                Never set a password, or forgot it? Choose one here: {$forgot}
-                TXT;
+            $date = $paid->paid_at->format('d/m/Y');
+
+            return match ($lang) {
+                'nl' => <<<TXT
+                    Goed nieuws: je betaling kwam binnen op {$date} en je toegang is actief.
+                    Log hier in: {$login}
+                    Nog nooit een wachtwoord gekozen, of vergeten? Kies er hier een: {$forgot}
+                    TXT,
+                'fr' => <<<TXT
+                    Bonne nouvelle : votre paiement est arrivé le {$date} et votre accès est actif.
+                    Connectez-vous ici : {$login}
+                    Vous n'avez jamais choisi de mot de passe, ou vous l'avez oublié ? Choisissez-en un ici : {$forgot}
+                    TXT,
+                default => <<<TXT
+                    Good news: your payment arrived on {$date} and your access is active.
+                    Log in here: {$login}
+                    Never set a password, or forgot it? Choose one here: {$forgot}
+                    TXT,
+            };
         }
 
         $open = Invoice::where('customer_id', $customer->id)->where('status', InvoiceStatus::Open)->latest('issued_on')->first();
@@ -112,20 +172,48 @@ final class DraftWriter
             $amount = number_format($open->total_cents / 100, 2, ',', '.');
             $reference = $open->payment_reference ?? $open->number;
 
-            return <<<TXT
-                We have not received the payment for invoice {$open->number} (€ {$amount}) yet.
-                A bank transfer can take 1 to 2 working days. Please use this payment reference, so it is matched automatically:
-                {$reference}
+            return match ($lang) {
+                'nl' => <<<TXT
+                    We hebben de betaling voor factuur {$open->number} (€ {$amount}) nog niet ontvangen.
+                    Een overschrijving kan 1 tot 2 werkdagen duren. Gebruik deze betaalreferentie, dan wordt ze automatisch gekoppeld:
+                    {$reference}
 
-                As soon as the payment arrives your access starts and you get a mail with your login. No need to write again.
-                TXT;
+                    Zodra de betaling binnen is, start je toegang en krijg je een mail met je login. Je hoeft niet opnieuw te schrijven.
+                    TXT,
+                'fr' => <<<TXT
+                    Nous n'avons pas encore reçu le paiement de la facture {$open->number} (€ {$amount}).
+                    Un virement peut prendre 1 à 2 jours ouvrables. Utilisez cette référence de paiement pour qu'il soit rapproché automatiquement :
+                    {$reference}
+
+                    Dès que le paiement arrive, votre accès commence et vous recevez un e-mail avec votre connexion. Inutile de nous réécrire.
+                    TXT,
+                default => <<<TXT
+                    We have not received the payment for invoice {$open->number} (€ {$amount}) yet.
+                    A bank transfer can take 1 to 2 working days. Please use this payment reference, so it is matched automatically:
+                    {$reference}
+
+                    As soon as the payment arrives your access starts and you get a mail with your login. No need to write again.
+                    TXT,
+            };
         }
 
-        return <<<TXT
-            We checked your account: there is no unpaid invoice. Try logging in here: {$login}
-            If that does not work, choose a new password here: {$forgot}
-            Still no access? Reply to this mail and we look at it personally.
-            TXT;
+        return match ($lang) {
+            'nl' => <<<TXT
+                We hebben je account nagekeken: er is geen onbetaalde factuur. Probeer hier in te loggen: {$login}
+                Lukt dat niet, kies dan hier een nieuw wachtwoord: {$forgot}
+                Nog steeds geen toegang? Antwoord op deze mail en we bekijken het persoonlijk.
+                TXT,
+            'fr' => <<<TXT
+                Nous avons vérifié votre compte : il n'y a pas de facture impayée. Essayez de vous connecter ici : {$login}
+                Si cela ne marche pas, choisissez un nouveau mot de passe ici : {$forgot}
+                Toujours pas d'accès ? Répondez à cet e-mail et nous regardons personnellement.
+                TXT,
+            default => <<<TXT
+                We checked your account: there is no unpaid invoice. Try logging in here: {$login}
+                If that does not work, choose a new password here: {$forgot}
+                Still no access? Reply to this mail and we look at it personally.
+                TXT,
+        };
     }
 
     /** The customer's latest order paid in the last 30 days: "paid, where is my login?" is then answered with "your access works". */
@@ -155,18 +243,36 @@ final class DraftWriter
             TXT;
     }
 
-    private function playback(): string
+    private function playback(string $lang): string
     {
         $host = (string) parse_url((string) config('loopcast.video_public_endpoint'), PHP_URL_HOST);
 
-        return <<<TXT
-            Sorry about that. When the player stays grey, black or keeps loading, it is almost always one of these:
-            1. A company firewall or proxy: ask your IT team to allow {$host}.
-            2. An ad blocker or privacy extension: turn it off for our site.
-            3. An old browser tab: reload the page, or try another browser.
+        return match ($lang) {
+            'nl' => <<<TXT
+                Sorry daarvoor. Blijft de speler grijs of zwart, of blijft hij laden, dan is het bijna altijd een van deze:
+                1. Een bedrijfsfirewall of proxy: vraag je IT-team om {$host} toe te laten.
+                2. Een adblocker of privacy-extensie: zet die uit voor onze site.
+                3. Een oud tabblad: herlaad de pagina of probeer een andere browser.
 
-            Works at home but not at work? Then it is the firewall (1). Still stuck? Reply with your browser and a screenshot.
-            TXT;
+                Werkt het thuis wel, maar op het werk niet? Dan is het de firewall (1). Lukt het nog steeds niet? Antwoord dan met je browser en een screenshot.
+                TXT,
+            'fr' => <<<TXT
+                Désolés pour ce souci. Quand le lecteur reste gris ou noir, ou charge sans fin, c'est presque toujours l'une de ces causes :
+                1. Un pare-feu ou proxy d'entreprise : demandez à votre service IT d'autoriser {$host}.
+                2. Un bloqueur de publicités ou une extension de confidentialité : désactivez-le pour notre site.
+                3. Un ancien onglet : rechargez la page ou essayez un autre navigateur.
+
+                Ça marche à la maison mais pas au bureau ? C'est le pare-feu (1). Toujours bloqué ? Répondez avec votre navigateur et une capture d'écran.
+                TXT,
+            default => <<<TXT
+                Sorry about that. When the player stays grey, black or keeps loading, it is almost always one of these:
+                1. A company firewall or proxy: ask your IT team to allow {$host}.
+                2. An ad blocker or privacy extension: turn it off for our site.
+                3. An old browser tab: reload the page, or try another browser.
+
+                Works at home but not at work? Then it is the firewall (1). Still stuck? Reply with your browser and a screenshot.
+                TXT,
+        };
     }
 
     private function findVideo(string $question): string

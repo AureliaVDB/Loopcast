@@ -153,7 +153,7 @@ final class AiDraftWriter
             return null;
         }
 
-        $body = Str::of($draft)->after("\n\n")->beforeLast("\n\n".DraftWriter::SIGN_OFF)->trim()->toString();
+        $body = Str::of($draft)->after("\n\n")->beforeLast("\n\n")->trim()->toString();   // without greeting and sign-off, in any language
 
         return $body === '' ? null : $body;
     }

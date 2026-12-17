@@ -79,6 +79,8 @@ class TicketResource extends Resource
                         'ai' => 'sorted by AI', 'staff' => 'set by staff', default => 'sorted by rules',
                     }),
                 TextEntry::make('team')->badge()->color('gray'),
+                TextEntry::make('language')->label('Language of the mail')->badge()->color('gray')
+                    ->formatStateUsing(fn (?string $state) => ['en' => 'English', 'nl' => 'Dutch', 'fr' => 'French'][$state] ?? 'English'),
                 TextEntry::make('requester_email')->label('From')->copyable(),
                 TextEntry::make('customer.name')->label('Customer')->placeholder('not a known customer')
                     ->url(fn (Ticket $record) => $record->customer && CustomerResource::canView($record->customer)

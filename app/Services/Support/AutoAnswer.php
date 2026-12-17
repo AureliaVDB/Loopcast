@@ -22,6 +22,12 @@ final class AutoAnswer
 
     public const FOOTER = 'This is an automatic answer. Did it not solve your question? Just reply to this mail and a person will help you.';
 
+    public const FOOTERS = [
+        'en' => self::FOOTER,
+        'nl' => 'Dit is een automatisch antwoord. Heeft het je vraag niet opgelost? Antwoord gewoon op deze mail en iemand helpt je verder.',
+        'fr' => 'Ceci est une réponse automatique. Elle n\'a pas résolu votre question ? Répondez simplement à cet e-mail et une personne vous aidera.',
+    ];
+
     public function __construct(private readonly RuleClassifier $rules) {}
 
     public static function enabled(): bool
@@ -52,8 +58,8 @@ final class AutoAnswer
         return true;
     }
 
-    public static function text(string $draft): string
+    public static function text(string $draft, string $lang = 'en'): string
     {
-        return rtrim($draft)."\n\n-- \n".self::FOOTER;
+        return rtrim($draft)."\n\n-- \n".(self::FOOTERS[$lang] ?? self::FOOTER);
     }
 }
