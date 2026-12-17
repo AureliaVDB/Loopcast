@@ -34,6 +34,9 @@ class TicketMessage extends Model
 
     public const KIND_ANSWER = 'answer';
 
+    /** A fixed-text answer the platform sent by itself (App\Services\Support\AutoAnswer). */
+    public const KIND_AUTO_ANSWER = 'auto_answer';
+
     protected function casts(): array
     {
         return [

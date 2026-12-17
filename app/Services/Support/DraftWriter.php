@@ -89,8 +89,8 @@ final class DraftWriter
                 TXT;
         }
 
-        $paid = Order::where('customer_id', $customer->id)->where('status', OrderStatus::Paid)->latest('paid_at')->first();
-        if ($paid !== null && $paid->paid_at !== null && $paid->paid_at->greaterThan(now()->subDays(30))) {
+        $paid = self::recentPaidOrder($customer);
+        if ($paid !== null && $paid->paid_at !== null) {
             return <<<TXT
                 Good news: your payment arrived on {$paid->paid_at->format('d/m/Y')} and your access is active.
                 Log in here: {$login}
@@ -117,6 +117,17 @@ final class DraftWriter
             If that does not work, choose a new password here: {$forgot}
             Still no access? Reply to this mail and we look at it personally.
             TXT;
+    }
+
+    /** The customer's latest order paid in the last 30 days: "paid, where is my login?" is then answered with "your access works". */
+    public static function recentPaidOrder(?Customer $customer): ?Order
+    {
+        if ($customer === null) {
+            return null;
+        }
+
+        return Order::where('customer_id', $customer->id)->where('status', OrderStatus::Paid)
+            ->where('paid_at', '>', now()->subDays(30))->latest('paid_at')->first();
     }
 
     private function invoice(?Customer $customer): string

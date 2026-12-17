@@ -103,7 +103,11 @@ class TicketResource extends Resource
                     TextEntry::make('direction')->hiddenLabel()->badge()
                         ->formatStateUsing(fn (TicketMessage $record) => match ($record->direction) {
                             MessageDirection::In => 'Customer',
-                            MessageDirection::Out => $record->kind === TicketMessage::KIND_RECEIPT ? 'Receipt (automatic)' : 'Answer',
+                            MessageDirection::Out => match ($record->kind) {
+                                TicketMessage::KIND_RECEIPT => 'Receipt (automatic)',
+                                TicketMessage::KIND_AUTO_ANSWER => 'Answer (automatic)',
+                                default => 'Answer',
+                            },
                             MessageDirection::Note => 'Internal note',
                         })
                         ->color(fn (TicketMessage $record) => match ($record->direction) {

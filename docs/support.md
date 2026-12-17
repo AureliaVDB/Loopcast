@@ -10,7 +10,7 @@ Now every mail to `support@` becomes a ticket in `/admin` > Support > Tickets, w
 - an owner;
 - a suggested answer.
 
-Nothing reaches a customer until a person presses "Send answer".
+Three simple questions get their fixed answer at once (see [Automatic answers](#automatic-answers)). Everything else reaches a customer only when a person presses "Send answer".
 
 ```
  customer mails support@ ──► mailbox (Mailpit in DDEV)
@@ -26,7 +26,8 @@ Nothing reaches a customer until a person presses "Send answer".
    3. risk check (rules)        → suspicious: no receipt, no draft, never to the AI
    4. category (rules; AI later) → team: support / finance (invoices) / admin (refunds)
    5. draft answer from the customer's own data (orders, invoices, lessons)
-   6. fixed receipt: "ticket T-000123, answer within 1 working day"
+   6. forgot password / video won't play / paid and access works → the fixed answer at once
+      anything else → fixed receipt: "ticket T-000123, answer within 1 working day"
                                 │
  staff in /admin ──► read, edit the draft, "Send answer"  ──► mail with Reply-To support@
                                                               (the answer to that is a ticket again)
@@ -38,7 +39,7 @@ Nothing reaches a customer until a person presses "Send answer".
 | integrations | the mailbox API (Mailpit; IMAP in production) and the Laravel API |
 | error handling | 3 retries per step; workflow 8 alerts the admin; a mail stays unread until Laravel accepted it, so it is tried again next minute; the same mail twice is a "duplicate", never a second ticket |
 | no secrets in workflows | the JSON only names the credential `LoopCasts API (support)` |
-| human in the loop | drafts are suggestions; only "Send answer" (a staff member, logged in, with 2FA for admin/finance) sends |
+| human in the loop | drafts are suggestions; only "Send answer" (a staff member, logged in, with 2FA for admin/finance) sends. The exception: three fixed texts that never change (automatic answers) |
 | AI component | `SUPPORT_CLASSIFIER=ai` lets Claude Haiku pick the category (see below) |
 
 ## Try it (DDEV)
@@ -112,6 +113,34 @@ Staff can change the category.
 - Those corrections are the test set for the AI.
 
 Lesson suggestions are only as good as the lesson titles, which are thin today ("Course — 02"). They get useful once transcripts are searchable (Phase 2, the video pipeline). **Decision:** until then, a weak match gives no suggestion. **Why:** no suggestion is better than a wrong one.
+
+## Automatic answers
+
+Some questions always get the same answer. Those are answered within a minute, without a person, instead of the receipt:
+
+| Question | Answered automatically when | The answer |
+|---|---|---|
+| forgot password | always | the "Forgot password" link; the reset link only goes to the address on the account |
+| video won't play | always | the firewall / ad-blocker / browser checklist |
+| paid, where is my login | the customer has an order paid in the last 30 days | "your payment arrived, your access is active", with the login link |
+
+Every automatic answer ends with "This is an automatic answer. Did it not solve your question? Just reply to this mail and a person will help you." The ticket then waits for the customer. A reply opens it again for a person; it is never answered automatically twice.
+
+Never answered automatically:
+- a flagged mail (the risk check comes first);
+- a reply in an existing ticket;
+- money and decisions: invoices, refunds and cancelling, team seats, course requests;
+- "which video explains X": the search can pick the wrong lesson, so a person checks the draft;
+- "paid, no login" without a payment we can find: a person looks at it;
+- the old mail during the import.
+
+**Decision:** the answer is the fixed template (`DraftWriter`), never text written by AI. **Why:** the same question always gets the same, checked answer, and the AI never writes to a customer.
+
+**Decision:** when the AI sorts the mail (`SUPPORT_CLASSIFIER=ai`), the keyword rules must reach the same category before anything is sent. **Why:** a sorting mistake by the AI alone then never turns into a mail to a customer.
+
+Switch it off with `SUPPORT_AUTO_ANSWER=false`: every mail then gets the receipt and a draft for a person. In the panel the message shows as "Answer (automatic)".
+
+On the old mailbox the keyword rules sort 114 mails as "forgot password" and 39 as "video won't play": 153 of 497 (31%) would be answered at once. The 67 "paid, no login" mails (13%) are answered only when the payment really arrived, so between 31% and 44% of support mail needs no person.
 
 ## The AI component
 
@@ -198,3 +227,4 @@ It sorts the old mails twice, with the rules and with the AI, and prints how oft
 | typing the answer | from `support answers.docx`, which mails plain-text passwords | a filled-in draft; passwords are never mailed |
 | phishing and manipulation | read by whoever opens it, and pasted into ChatGPT | flagged before anyone reads it, never to an AI |
 | the customer knows it arrived | no | a receipt with a ticket number within a minute |
+| answered without a person | 0 | 31% to 44% (forgot password, video won't play, paid and access works), within a minute |

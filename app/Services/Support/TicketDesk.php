@@ -16,13 +16,27 @@ use Illuminate\Support\Facades\Mail;
 use InvalidArgumentException;
 
 /**
- * What staff do with a ticket in the panel. Sending is the human approval step: a draft
- * (from a template now, from Claude later) only reaches a customer through answer(), and
- * answer() is only called from a button a logged-in staff member presses.
+ * What staff do with a ticket in the panel. Sending is the human approval step: a draft only
+ * reaches a customer through answer(), called from a button a logged-in staff member presses.
+ * The one exception is answerAutomatically(): fixed texts for a few simple questions (AutoAnswer).
  */
 final class TicketDesk
 {
     public function answer(Ticket $ticket, User $staff, string $text): TicketMessage
+    {
+        return $this->send($ticket, $text, TicketMessage::KIND_ANSWER, $staff);
+    }
+
+    /**
+     * The automatic answer (AutoAnswer): the template text, sent by the platform instead of the
+     * receipt. Only SupportTriage calls it, for a new ticket that AutoAnswer allows.
+     */
+    public function answerAutomatically(Ticket $ticket, string $text): TicketMessage
+    {
+        return $this->send($ticket, AutoAnswer::text($text), TicketMessage::KIND_AUTO_ANSWER, null);
+    }
+
+    private function send(Ticket $ticket, string $text, string $kind, ?User $staff): TicketMessage
     {
         $text = trim($text);
         if ($text === '') {
@@ -36,22 +50,22 @@ final class TicketDesk
         $mail = new TicketAnswer($ticket, $messageId, $ticket->lastInbound()?->message_id, $text);
         Mail::to($ticket->requester_email)->send($mail);   // first send: if it fails, nothing is recorded as answered
 
-        return DB::transaction(function () use ($ticket, $staff, $mail, $messageId, $text) {
+        return DB::transaction(function () use ($ticket, $staff, $mail, $messageId, $text, $kind) {
             $message = $ticket->messages()->create([
                 'direction' => MessageDirection::Out,
-                'kind' => TicketMessage::KIND_ANSWER,
+                'kind' => $kind,
                 'message_id' => $messageId,
                 'from_email' => (string) config('mail.from.address'),
                 'to_email' => $ticket->requester_email,
                 'subject' => $mail->subjectLine(),
                 'body' => $text,
-                'author_id' => $staff->id,
+                'author_id' => $staff?->id,
                 'sent_at' => now(),
             ]);
             $ticket->update([
                 'status' => TicketStatus::Waiting,
                 'first_responded_at' => $ticket->first_responded_at ?? now(),
-                'assigned_to' => $ticket->assigned_to ?? $staff->id,
+                'assigned_to' => $ticket->assigned_to ?? $staff?->id,
                 'draft' => null,
                 'draft_source' => null,
             ]);
