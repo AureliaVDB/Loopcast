@@ -25,6 +25,9 @@ return [
         // Writing (the larger model) takes longer and nobody waits for it: n8n calls it in the background.
         'timeout_large' => (float) env('AI_TIMEOUT_LARGE', 90),
         'retries' => (int) env('AI_RETRIES', 1),
+        // At most this many AI calls a day, all steps together. Above it every step uses its
+        // fallback (rules, fixed texts) until midnight: the API budget cannot run away.
+        'daily_limit' => (int) env('AI_DAILY_LIMIT', 150),
     ],
 
     // "Ask LoopCasts", the help assistant on the website (docs/ask-loopcasts.md)
@@ -79,6 +82,9 @@ return [
         // Answer forgot-password, video-won't-play and paid-no-login mails at once with the fixed
         // text, instead of only a receipt (App\Services\Support\AutoAnswer). false: every answer waits for a person.
         'auto_answer' => (bool) env('SUPPORT_AUTO_ANSWER', true),
+        // A ticket that waits for a person gets a draft Claude wrote in the customer's language
+        // (App\Services\Support\AiDraftWriter); the fixed draft stays when that fails. Only with AI_DRIVER=claude.
+        'ai_drafts' => (bool) env('SUPPORT_AI_DRAFTS', true),
         // extra domains that are really ours (besides the support, sender and app domains)
         'own_domains' => array_filter(explode(',', (string) env('SUPPORT_OWN_DOMAINS', ''))),
         'legacy_inbox' => 'Mail exports/support-inbox.json',   // under legacy.path (import:support-mails)

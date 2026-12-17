@@ -105,6 +105,7 @@ ddev artisan demo:simulate                         # 20 minutes, an event about 
 ddev artisan demo:simulate --minutes=10 --every=30
 ddev artisan demo:simulate --events=10 --every=0   # a quick burst of 10 events
 ddev artisan demo:simulate --only=support          # one kind: order, support, ask, newsletter, bank or seat
+ddev artisan demo:simulate --minutes=30 --real-ai  # with the real Claude API (AI_DRIVER=claude in .env)
 ```
 
 Each event picks a random imported customer (or a new one) and goes through the normal code, so the automations run as for a real customer:
@@ -122,7 +123,13 @@ The terminal shows one line per event. Meanwhile the work appears in `/admin`, t
 
 **Decision:** a command that runs in the terminal and stops, not a background job. **Why:** nothing should place orders or send mail by surprise; the person giving the demo starts it and sees every event.
 
-**Decision:** it refuses outside a local copy, and refuses when `AI_DRIVER` is not `fake`. **Why:** it places orders and sends mail in customers' names, and with the AI on every simulated mail and question would cost money.
+**Decision:** it refuses outside a local copy, and uses the AI only with `--real-ai`. **Why:** it places orders and sends mail in customers' names, and with the AI on every simulated mail and question costs money: that must be a choice, never an accident.
+
+**With `--real-ai`** (needs `AI_DRIVER=claude` in `.env`):
+- the platform's AI steps run for real: Claude sorts the support mail, writes the drafts, and answers Ask LoopCasts;
+- Claude (Haiku) also writes each simulated customer's mail and question, in English, Dutch or French, so every run tests new text instead of the fixed list (the fixed list stays as the fallback);
+- the daily AI limit (`AI_DAILY_LIMIT`, 150 calls) caps the spending; the terminal shows the calls used. A 30-minute run makes about 50 calls, a few cents.
+- Switch back to `AI_DRIVER=fake` afterwards.
 
 **Decision:** simulated orders get the source "simulation", simulated support mail a Message-ID on `simulator.loopcasts.internal`. **Why:** `report:evaluation` counts them on their own lines, so a demo does not change the before and after figures. Other effects (renewal invoices it pays, seats, sign-ups) are not tagged; for clean figures, measure on a fresh import, or use `report:evaluation --since=` with a date after the last simulation.
 

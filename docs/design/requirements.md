@@ -59,6 +59,7 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 | FR-33 | Nothing reaches a customer until a staff member presses "Send answer", except the fixed automatic answers of FR-62. | M | human-in-the-loop | `Support/TicketPanelTest` | ✅ |
 | FR-62 | Forgot password, video won't play, and "paid, no login" with a real recent payment get their fixed answer at once instead of the receipt. Never for flagged mail, replies, or when only the AI sees the category; one per ticket; can be switched off. See [support.md](../support.md#automatic-answers). | S | OPP-15, OPP-07 | `Support/AutoAnswerTest`; on the old mailbox: 31–44% of mail | ✅ |
 | FR-61 | Flagged tickets are together under "Spam"; support empties it with one button, after a confirmation. Answered ones are kept, and the audit log records who deleted how many. See [support.md](../support.md#the-spam-folder). | S | the inboxes hold phishing | `Support/SpamFolderTest` | ✅ |
+| FR-63 | With the Claude driver, a ticket that waits for a person gets a draft written by Claude in the customer's language, from the masked mail and our own facts only; a foreign link, an error or the daily limit keeps the fixed draft; never for flagged mail, imported mail or automatic answers. See [support.md](../support.md#drafts-written-by-ai). | S | OPP-15, the AI component | `Support/AiDraftTest`; live: ⏳ the next real-AI run | ⏳ |
 | FR-34 | Claude Haiku picks the category: one of 9, from masked text, without tools; on any error the rules decide. | M | the AI component | `Support/TriageTest`, `Ai/ClaudeAiClientTest` (fake API), live: `support:compare-ai` on 494 old mails (0 errors, 96% the same as the rules), see [support.md](../support.md#the-ai-component) | ✅ |
 
 ### Newsletter (workflow 6)
@@ -92,7 +93,7 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 
 | ID | Requirement | Prio | Source | Checked by | Status |
 |---|---|---|---|---|---|
-| FR-60 | A local-only command simulates customers (orders, support mail, bank payments, seat changes, sign-ups, questions) through the normal code, without AI, kept apart in the evaluation figures. See [operations.md](../operations.md#simulated-customers-demo). | C | demo, course | `Operations/CustomerSimulatorTest`, live: 8 events, 2 mails became tickets with drafts through n8n, the order ran workflow 1 | ✅ |
+| FR-60 | A local-only command simulates customers (orders, support mail, bank payments, seat changes, sign-ups, questions) through the normal code, without AI unless asked for (`--real-ai`: real AI steps and AI-written customer mail, capped by the daily AI limit), kept apart in the evaluation figures. See [operations.md](../operations.md#simulated-customers-demo). | C | demo, course | `Operations/CustomerSimulatorTest`, live: 8 events, 2 mails became tickets with drafts through n8n, the order ran workflow 1 | ✅ |
 | FR-40 | The old orders, invoices, users and bank export can be imported; every import can run twice and prints what it skipped or fixed. | S | data migration | `Imports/LegacyImportTest` | ✅ |
 | FR-41 | A revenue overview and a quarterly export for the accountant. | C | OPP-09 | `Reports/AccountantExportTest` | ✅ |
 | FR-52 | Every Friday the admin gets the week's figures (money, orders, subscriptions, support, newsletter, automation) by mail, compared with the week before, without customer data. | C | OPP-09 | `Reports/WeeklyReportTest`, live, see [automation.md](../automation.md#workflow-9-weekly-kpi-report) | ✅ |
@@ -151,4 +152,5 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 | NFR-32 | Code quality is checked on every change: tests (Pest), style (Pint) and static analysis (Larastan) in `ddev composer ci`. | S | `ddev composer ci` | ✅ |
 | NFR-33 | A support mail is a ticket within a minute; a bank export is imported within a minute of the upload. | S | live, see [support.md](../support.md) and [payments.md](../payments.md) | ✅ |
 | NFR-34 | Staff can see the state of the automation in the panel: automation runs, bank statements, billing mails. | S | `Panel/PagesRenderTest` | ✅ |
+| NFR-36 | The AI spending is capped: at most `AI_DAILY_LIMIT` calls a day for all AI steps together; above it every step uses its fallback, nothing stops. | S | `Support/AiDraftTest` | ✅ |
 | NFR-35 | One read-only page shows every n8n workflow (trigger, last seen, last report, today's counts, late or failed) and every scheduled job (last and next run). | S | `Operations/AutomationOverviewTest` | ✅ |

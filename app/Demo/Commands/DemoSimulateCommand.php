@@ -3,6 +3,7 @@
 namespace App\Demo\Commands;
 
 use App\Demo\CustomerSimulator;
+use App\Services\Ai\LimitedAiClient;
 use DomainException;
 use Illuminate\Console\Command;
 use Illuminate\Support\Sleep;
@@ -11,7 +12,7 @@ use Throwable;
 /**
  * Simulated customers for a demo: orders, support mail, bank payments, seat changes, newsletter sign-ups and
  * questions, at random, through the normal code. Runs in the terminal with a line per event, then stops.
- * Local only, never with the AI on. See docs/operations.md, "Simulated customers".
+ * Local only. No AI unless --real-ai (then AI_DAILY_LIMIT caps it). See docs/operations.md, "Simulated customers".
  */
 class DemoSimulateCommand extends Command
 {
@@ -19,14 +20,17 @@ class DemoSimulateCommand extends Command
         {--minutes=20 : how long to run}
         {--every=45 : about this many seconds between events (it varies a little)}
         {--events= : stop after this many events instead (with --every=0 for a quick burst)}
-        {--only= : only this kind of event: order, support, ask, newsletter, bank or seat}';
+        {--only= : only this kind of event: order, support, ask, newsletter, bank or seat}
+        {--real-ai : use the real Claude API (needs AI_DRIVER=claude): the platform\'s AI steps, and AI-written customer mails and questions}';
 
     protected $description = 'Simulate customers for a demo: random orders, support mail, payments and more (local only)';
 
     public function handle(CustomerSimulator $simulator): int
     {
+        $realAi = (bool) $this->option('real-ai');
+
         try {
-            CustomerSimulator::assertSafe();
+            CustomerSimulator::assertSafe($realAi);
         } catch (DomainException $e) {
             $this->error($e->getMessage());
 
@@ -48,6 +52,11 @@ class DemoSimulateCommand extends Command
             ? "Simulating {$limit} customer events."
             : "Simulating customers until {$until->format('H:i')}, an event about every {$every} s. Ctrl+C stops.");
         $this->line('Watch: /admin (tickets, payments, orders), Mailpit, and Settings > Automation overview.');
+        if ($realAi) {
+            $simulator->withRealAi();
+            $aiLimit = (int) config('loopcast.ai.daily_limit');
+            $this->warn('Real AI: this run uses the Claude API. At most '.$aiLimit.' AI calls today (AI_DAILY_LIMIT), '.LimitedAiClient::usedToday().' used so far.');
+        }
         $this->newLine();
 
         $counts = [];
@@ -70,6 +79,9 @@ class DemoSimulateCommand extends Command
 
         $this->newLine();
         $this->info("Done: {$done} events (".collect($counts)->map(fn (int $n, string $e) => "{$e} {$n}")->join(', ').').');
+        if ($realAi) {
+            $this->line('AI calls today: '.LimitedAiClient::usedToday().' of '.config('loopcast.ai.daily_limit').' (the web requests count too). Costs: see the Anthropic console.');
+        }
 
         return self::SUCCESS;
     }

@@ -39,6 +39,7 @@ final class SupportTriage
         private DraftWriter $drafts,
         private AutoAnswer $autoAnswer,
         private TicketDesk $desk,
+        private AiDraftWriter $aiDrafts,
     ) {}
 
     public function ingest(InboundMail $mail, bool $sendReceipt = true): TriageResult
@@ -151,6 +152,10 @@ final class SupportTriage
 
         if ($sendReceipt && $flags === []) {
             $this->sendReceipt($ticket, $mail->messageId);
+
+            // The ticket waits for a person: Claude writes the draft in the customer's language
+            // (the fixed draft stays when it cannot). After the receipt, so the customer does not wait.
+            $this->aiDrafts->improve($ticket, $question);
         }
 
         return TriageResult::created($ticket->refresh());

@@ -24,6 +24,8 @@ use Illuminate\Support\Str;
  */
 final class DraftWriter
 {
+    public const SIGN_OFF = "Kind regards,\nThe LoopCasts team";
+
     private const STOPWORDS = ['about', 'after', 'again', 'also', 'because', 'before', 'could', 'does', 'explain', 'explains',
         'find', 'from', 'have', 'hello', 'here', 'help', 'lesson', 'lessons', 'like', 'marieke', 'part', 'please', 'remember',
         'should', 'some', 'something', 'that', 'thanks', 'there', 'thing', 'think', 'this', 'video', 'videos', 'want', 'what',
@@ -52,17 +54,24 @@ final class DraftWriter
         }
 
         return [
-            'text' => $this->greeting($ticket)."\n\n".trim($body)."\n\nKind regards,\nThe LoopCasts team",
+            'text' => self::greeting($ticket)."\n\n".trim($body)."\n\n".self::SIGN_OFF,
             'source' => 'template:'.$ticket->category->value,
         ];
     }
 
-    private function greeting(Ticket $ticket): string
+    public static function greeting(Ticket $ticket): string
+    {
+        $first = self::firstName($ticket);
+
+        return $first !== null ? "Hi {$first}," : 'Hi,';
+    }
+
+    public static function firstName(Ticket $ticket): ?string
     {
         $name = $ticket->customer->name ?? $ticket->requester_name;
         $first = Str::of((string) $name)->trim()->before(' ')->toString();
 
-        return $first !== '' && ! str_contains($first, '@') ? "Hi {$first}," : 'Hi,';
+        return $first !== '' && ! str_contains($first, '@') ? $first : null;
     }
 
     private function password(): string

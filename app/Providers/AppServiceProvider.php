@@ -11,6 +11,7 @@ use App\Policies\ActivityPolicy;
 use App\Services\Ai\AiClient;
 use App\Services\Ai\ClaudeAiClient;
 use App\Services\Ai\FakeAiClient;
+use App\Services\Ai\LimitedAiClient;
 use App\Services\Payments\FakePaymentGateway;
 use App\Services\Payments\OrderAmount;
 use App\Services\Payments\PaymentGateway;
@@ -67,7 +68,7 @@ class AppServiceProvider extends ServiceProvider
         // AI_DRIVER=fake (default, tests, CI) or claude (the Anthropic API, needs ANTHROPIC_API_KEY).
         $this->app->singleton(AiClient::class, fn () => match (config('loopcast.ai_driver')) {
             'fake' => new FakeAiClient,
-            'claude' => ClaudeAiClient::fromConfig(),
+            'claude' => new LimitedAiClient(ClaudeAiClient::fromConfig(), (int) config('loopcast.ai.daily_limit')),
             default => throw new InvalidArgumentException('AI_DRIVER must be fake or claude.'),
         });
 

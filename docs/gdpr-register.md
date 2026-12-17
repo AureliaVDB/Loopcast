@@ -73,7 +73,7 @@ How the rights of the customer work in practice (download my data, delete my acc
 | Data | sender name and e-mail, the mail text, staff notes and answers, the category |
 | Legal basis | contract for customers (art. 6(1)(b)); legitimate interest for others (art. 6(1)(f): answering a question someone asked) |
 | Source | the sender |
-| Recipients | the mail provider; **Anthropic (AI), only when it is switched on** (`SUPPORT_CLASSIFIER=ai`): the mail text with e-mail addresses, IBANs, VAT and phone numbers masked, never a mail flagged as an attack, never anything from the customer record. See [support.md](support.md#the-ai-component). |
+| Recipients | the mail provider; **Anthropic (AI), only when it is switched on**: for sorting (`SUPPORT_CLASSIFIER=ai`) the mail text with e-mail addresses, IBANs, VAT and phone numbers masked; for a draft (`SUPPORT_AI_DRAFTS`) the same masked text plus the fixed draft (invoice numbers and amounts, or lessons), never the name or e-mail address. Never a mail flagged as an attack. See [support.md](support.md#drafts-written-by-ai). |
 | Kept | 2 years after the ticket is closed; at once on an erasure request; spam (flagged, never answered) when staff empty the spam folder |
 
 **Decision:** the AI only sorts the mail into a category; a person reads and sends every answer. **Why:** art. 22 (no decision with an effect on a person by a machine alone), and data minimisation: a category needs no name or address.
@@ -197,7 +197,7 @@ See [ask-loopcasts.md](ask-loopcasts.md#privacy).
 
 Only to Anthropic (United States), in three cases:
 
-- Support sorting, only when the AI is switched on (`AI_DRIVER=claude`). With the fake driver nothing leaves the server. The data is masked first, so it holds no e-mail address, IBAN, VAT or phone number. A name the sender typed in the mail text can still be in it.
+- Support sorting and drafts, only when the AI is switched on (`AI_DRIVER=claude`). With the fake driver nothing leaves the server. The mail is masked first, so it holds no e-mail address, IBAN, VAT or phone number. A name the sender typed in the mail text can still be in it. A draft request also holds the customer's invoice numbers and amounts, never their name or address.
 - Ask LoopCasts (activity 13), only with the Claude driver: the customer's question, masked the same way, and the course catalogue. Never the name, e-mail address or account data.
 - The staff AI assistant (activity 11), only when a staff member connects Claude to it. The tool results hold customer names and payment status, with masked e-mail.
 

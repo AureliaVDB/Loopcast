@@ -9,6 +9,7 @@ use App\Services\Ai\AiModel;
 use App\Services\Ai\AiPrompt;
 use App\Services\Ai\ClaudeAiClient;
 use App\Services\Ai\FakeAiClient;
+use App\Services\Ai\LimitedAiClient;
 use App\Services\Support\AiTicketClassifier;
 use GuzzleHttp\Client as GuzzleClient;
 use GuzzleHttp\Handler\MockHandler;
@@ -106,7 +107,7 @@ it('refuses to start without a key, and is chosen by AI_DRIVER=claude', function
 
     config(['loopcast.ai_driver' => 'claude', 'services.anthropic.key' => 'test-key-not-real']);
     app()->forgetInstance(AiClient::class);
-    expect(app(AiClient::class))->toBeInstanceOf(ClaudeAiClient::class);
+    expect(app(AiClient::class))->toBeInstanceOf(LimitedAiClient::class);   // the real client, behind the daily limit
 });
 
 it('compares the rules with the AI on the old mailbox, skipping attacks, with counts only', function () {
