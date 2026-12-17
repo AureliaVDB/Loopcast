@@ -184,14 +184,14 @@ See [ask-loopcasts.md](ask-loopcasts.md#privacy).
 
 | Who | What for | Data | Where | Agreement |
 |---|---|---|---|---|
-| Server host | runs the platform | everything | to choose: an EU host | processing agreement needed |
-| Mail provider | sends and receives mail (Mailpit locally) | e-mail addresses and mail content | to choose: an EU provider | processing agreement needed |
-| Backup storage | the off-site copy | everything, encrypted | to choose: another EU provider | processing agreement needed |
-| Anthropic | sorts support mail (AI), only when switched on; answers Ask LoopCasts questions when the Claude driver is on; the staff AI assistant, when a staff member uses Claude as their client | masked mail text; masked customer questions (activity 13); the assistant's tool results (activity 11) | United States | processing agreement needed, with the standard contractual clauses for the transfer; staff use a business account, never a private one |
+| Server host | runs the platform | everything | to choose: an EU host | the host's standard processing agreement, accepted with the account |
+| Mail provider | sends and receives mail (Mailpit locally) | e-mail addresses and mail content | to choose: an EU provider | the provider's standard processing agreement, accepted with the account |
+| Backup storage | the off-site copy | everything, encrypted | to choose: another EU provider | the provider's standard processing agreement, accepted with the account |
+| Anthropic | sorts support mail (AI), only when switched on; answers Ask LoopCasts questions when the Claude driver is on; the staff AI assistant, when a staff member uses Claude as their client | masked mail text; masked customer questions (activity 13); the assistant's tool results (activity 11) | United States | Anthropic's standard data processing agreement (with the standard contractual clauses for the transfer), part of its commercial terms for API use; staff use a business account, never a private one |
 | Accountant | the accounts and the VAT return | invoices, payer names and amounts | Belgium | check whether the engagement letter covers processing; otherwise a processing agreement |
 | EU VIES service | checks VAT numbers | the VAT number only | EU | none: a public service |
 | KBC | the bank account | payments | Belgium | none: the bank is a controller itself |
-| Stripe | online payments, only with `PAYMENT_DRIVER=stripe` (test mode in this project) | e-mail address, product name, amount, order id; the card details the buyer types on Stripe's page | Ireland (Stripe Payments Europe); Stripe may transfer data to the United States under its own data processing terms | Stripe's data processing agreement, accepted with the account; check it before going live |
+| Stripe | online payments, only with `PAYMENT_DRIVER=stripe` (test mode in this project) | e-mail address, product name, amount, order id; the card details the buyer types on Stripe's page | Ireland (Stripe Payments Europe); Stripe may transfer data to the United States under its own data processing terms | Stripe's data processing agreement, accepted with the account |
 
 ## Transfers outside the EU
 
@@ -218,13 +218,17 @@ In short; the details are in [security.md](security.md) and [operations.md](oper
 - uptime monitoring, with a mail to the admin
 - retention enforced every night by `privacy:prune`, not by memory
 
+## Decided
+
+**Decision:** processors are bound by their own standard processing agreement, accepted when the account is made (host, mail provider, backup storage, Anthropic, Stripe). **Why:** these providers offer one standard agreement to every customer; a small company does not negotiate its own.
+
+**Decision:** invoices and the payments that settle them are kept 7 years, as the company's handbook says. **Why:** it is the company's rule and the accountant works with it. The period is one constant in `app/Services/Privacy/RetentionPruner.php`, so a longer legal period (Belgium moved some accounting and VAT documents to 10 years) is a one-line change.
+
 ## Open before going live
 
 | What | Why |
 |---|---|
-| Processing agreements with the host, the mail provider, the backup storage and Anthropic; record how long Anthropic keeps API data under the agreement | art. 28 |
 | A privacy notice on the website (what is collected, why, how long, the rights, the contact) | art. 13: the site has none yet |
-| Ask the accountant whether invoices must be kept 7 or 10 years | Belgian law raised the period for accounting and VAT documents to 10 years. If that applies, change the period in `app/Services/Privacy/RetentionPruner.php` and in this register. |
 | The old Dropbox files (below): delete them once the import is checked | they hold the same personal data without any of the protection above |
 | Stop using ChatGPT with customer data on private accounts | a transfer without an agreement; the support AI replaces it |
 | Send the confirm mail to the old list (Marketing > Newsletters > "Confirm mail to the old list"), or decide to delete those addresses without asking | about 5,050 addresses of non-customers are imported as "pending": they wait, unused, until then. Customers and unsubscribes are already handled (activity 12) |
