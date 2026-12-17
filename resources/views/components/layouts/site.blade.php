@@ -26,6 +26,7 @@
         @auth
             <a href="{{ route('ask') }}" class="rounded-md px-3 py-1.5 text-sm font-medium hover:bg-slate-100 hover:text-indigo-700 {{ request()->routeIs('ask') ? 'text-indigo-700' : '' }}">Ask</a>
             <a href="{{ route('account') }}" class="rounded-md px-3 py-1.5 text-sm font-medium hover:bg-slate-100 hover:text-indigo-700 {{ request()->routeIs('account') ? 'text-indigo-700' : '' }}">My account</a>
+            <span class="hidden text-sm text-slate-500 md:inline" title="Logged in as {{ auth()->user()->email }}">{{ auth()->user()->name }}</span>
             <form action="{{ route('logout') }}" method="post">
                 @csrf
                 <button class="rounded-md px-3 py-1.5 text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-800">Log out</button>

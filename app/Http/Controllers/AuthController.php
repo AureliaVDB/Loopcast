@@ -65,7 +65,8 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('home');
+        // Logging out from the login page ("log in with another account") goes back to it.
+        return redirect()->route($request->input('then') === 'login' ? 'login' : 'home');
     }
 
     public function showForgot(): View

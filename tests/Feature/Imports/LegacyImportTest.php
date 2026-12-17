@@ -19,6 +19,7 @@ use App\Models\SubscriptionSeat;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Models\Video;
+use App\Services\Payments\PaymentMatcher;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -149,7 +150,8 @@ it('imports bank lines, skips costs and matches payments to invoices', function 
     expect($byNumber->match_status)->toBe(PaymentMatchStatus::Matched)
         ->and($byNumber->invoice->number)->toBe('2026-0002')
         ->and($byNumber->invoice->status)->toBe(InvoiceStatus::Paid)
-        ->and($byName->match_status)->toBe(PaymentMatchStatus::Suggested)     // a name is not proof: a person confirms
+        ->and($byName->match_status)->toBe(PaymentMatchStatus::Matched)       // the register already says paid, the bank agrees
+        ->and($byName->match_method)->toBe(PaymentMatcher::METHOD_REGISTER_PAID)
         ->and($byName->invoice->number)->toBe('M26-01-001')
         ->and(Payment::where('counterparty_name', 'Nobody')->value('match_status'))->toBe(PaymentMatchStatus::Unmatched);
 });

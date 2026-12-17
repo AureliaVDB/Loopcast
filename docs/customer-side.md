@@ -138,6 +138,7 @@ The end date is checked on every request, not only by a nightly job. A subscript
 ## Login and password
 
 - Customers log in at `/login`, staff at `/admin`. Both use the same logins table and the same MD5-to-bcrypt upgrade (see [invoicing.md](invoicing.md)).
+- Someone already logged in who opens `/login` sees who they are logged in as, with a "log out" button. The header and the checkout show the name too. **Why:** staff and customers can share one browser; before, `/login` sent a logged-in staff member on without a word, and a test purchase ended up on the staff account.
 - E-mail addresses are compared in lower case. The old data had upper-case addresses, and Postgres compares text case-sensitively.
 - Five wrong passwords per e-mail address and IP address cause a one-minute pause. A wrong password, an unknown address and a disabled login all get the same answer.
 - "Forgot password" answers the same whether the address exists or not. It mails a reset link (valid for 60 minutes, once) to the address on file. New passwords need at least 10 characters.
