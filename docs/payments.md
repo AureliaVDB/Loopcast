@@ -24,6 +24,7 @@ Now finance uploads the KBC export in the panel. A few seconds later the payment
                 │               2. outgoing lines → costs, counted, not stored
                 │               3. match: structured reference or invoice number + right amount → paid
                 │                         amount + name only → a suggestion for a person
+                │                         (amount + name of an old invoice already paid in the register → linked)
                 │               4. a fully paid order is completed: access + confirmation mail
                 │               5. the file is deleted; the counts are kept
                 │
@@ -47,6 +48,8 @@ Now finance uploads the KBC export in the panel. A few seconds later the payment
 - **Decision:** Laravel reads and matches, n8n starts it and reports. **Why:** matching changes invoices and access, so it must be exact and tested. n8n is the trigger, the mail and the alarm.
 - **Decision:** no AI for matching. **Why:** a reference or an invoice number is a fixed rule. A model could guess a match, but a wrong guess marks the wrong invoice paid. The rules are cheaper, testable and explainable.
 - **Decision:** amount + name is only a suggestion. **Why:** two people can pay the same amount, and names are written in many ways. A person confirms.
+- **Decision:** one exception: amount + name of an old invoice that the old register already marked paid (green) is linked automatically. **Why:** two separate sources agree (the register and the bank), and the invoice is paid either way, so nothing changes for the customer. Without it, finance would have to click through about a thousand old payments. Open invoices still wait for a person.
+- **Decision:** amount + name picks the latest invoice before the payment date. **Why:** a monthly customer pays the same amount every month; oldest-first linked the February transfer to January's invoice and shifted every month by one.
 - **Decision:** the file is checked before anything is kept. **Why:** another account's export, or a personal one, should never sit on the server.
 - **Decision:** the file is deleted after the import. **Why:** the payments hold what is needed (date, amount, name, account, message). The file adds nothing but risk.
 - **Decision:** the mail to finance has counts only. **Why:** mail is easy to forward; names and account numbers stay in the panel, behind a login.

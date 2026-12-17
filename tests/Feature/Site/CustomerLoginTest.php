@@ -16,6 +16,24 @@ it('logs a customer in and out', function () {
     $this->assertGuest();
 });
 
+it('says who is logged in on the login page, instead of sending them on without a word', function () {
+    $staff = User::factory()->create(['name' => 'Staff Fixture', 'email' => 'staff@fixture.test']);
+
+    $this->actingAs($staff)->get('/login')
+        ->assertOk()
+        ->assertSee('You are logged in as')
+        ->assertSee('staff@fixture.test')
+        ->assertSee('Log out to use another account')
+        ->assertDontSee('Keep me logged in');
+
+    $this->post('/logout', ['then' => 'login'])->assertRedirect('/login');
+    $this->assertGuest();
+});
+
+it('sends a logout only to the login page or home', function () {
+    $this->actingAs(User::factory()->create())->post('/logout', ['then' => 'https://evil.example'])->assertRedirect('/');
+});
+
 it('logs an imported login in with the old MD5 password and moves it to bcrypt', function () {
     $user = User::factory()->create(['password' => null, 'legacy_password_md5' => md5('jan2019')]);
 

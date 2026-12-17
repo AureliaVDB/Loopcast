@@ -55,9 +55,10 @@ class CourseResource extends Resource
                         }
                     }),
                 TextInput::make('slug')->required()->unique(ignoreRecord: true)->alphaDash()
-                    ->helperText('Part of the web address. Changing it breaks old links.'),
+                    ->helperText('Part of the web address, filled in from the title. Changing it breaks old links.'),
                 Select::make('level')->options(CourseLevel::class)->placeholder('not set yet'),
-                Select::make('status')->options(CourseStatus::class)->required()->default(CourseStatus::Draft->value),
+                Select::make('status')->options(CourseStatus::class)->required()->default(CourseStatus::Draft->value)
+                    ->helperText('Customers only see published courses. A draft is visible to admin and content staff only.'),
                 DatePicker::make('published_on')->label('Published on'),
                 TextInput::make('single_price_cents')->label('Price as a single course (excl. VAT)')
                     ->numeric()->prefix('€')->minValue(0)->step('0.01')->required()->default(39)

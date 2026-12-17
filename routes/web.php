@@ -40,9 +40,10 @@ Route::middleware('signed')->group(function () {
 // PAYMENT_DRIVER=stripe: Stripe reports paid Checkout Sessions here (signed, no CSRF token: bootstrap/app.php)
 Route::post('/stripe/webhook', StripeWebhookController::class)->middleware('throttle:120,1')->name('stripe.webhook');
 
-// Customer login
+// Customer login. The login page itself also opens when someone is logged in: it then says who,
+// with a log-out button, instead of silently sending them on (staff and customers share one browser).
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::middleware('guest')->group(function () {
-    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
     Route::get('/forgot-password', [AuthController::class, 'showForgot'])->name('password.request');
     Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('password.email');

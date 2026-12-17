@@ -63,6 +63,46 @@ it('suggests on amount and name when the bank writes the name in capitals', func
         ->and($invoice->fresh()->status)->toBe(InvoiceStatus::Open);   // a suggestion does not mark anything paid
 });
 
+it('links amount and name on its own when the old register already marked the invoice paid', function () {
+    $invoice = openInvoice(['is_legacy' => true, 'status' => InvoiceStatus::Paid, 'paid_at' => '2026-07-05']);
+    $payment = app(PaymentMatcher::class)->match(payment(['counterparty_name' => 'ZOE FIXTURE', 'message' => 'loopcasts']));
+
+    expect($payment->match_status)->toBe(PaymentMatchStatus::Matched)
+        ->and($payment->match_method)->toBe(PaymentMatcher::METHOD_REGISTER_PAID)
+        ->and($payment->invoice_id)->toBe($invoice->id)
+        ->and($invoice->fresh()->status)->toBe(InvoiceStatus::Paid)
+        ->and($invoice->fresh()->paid_at->toDateString())->toBe('2026-07-05');   // the register's date stays
+});
+
+it('still only suggests amount and name for an old invoice that is open', function () {
+    openInvoice(['is_legacy' => true]);
+    $payment = app(PaymentMatcher::class)->match(payment(['counterparty_name' => 'Zoë Fixture']));
+
+    expect($payment->match_status)->toBe(PaymentMatchStatus::Suggested)
+        ->and($payment->match_method)->toBe(PaymentMatcher::METHOD_AMOUNT_NAME);
+});
+
+it('picks the latest invoice before the payment when a customer pays the same amount every month', function () {
+    openInvoice(['number' => 'M26-01-001', 'series' => 'M26-01', 'sequence' => 1, 'issued_on' => '2026-01-05']);
+    $february = openInvoice(['number' => 'M26-02-001', 'series' => 'M26-02', 'sequence' => 1, 'issued_on' => '2026-02-05']);
+    openInvoice(['number' => 'M26-03-001', 'series' => 'M26-03', 'sequence' => 1, 'issued_on' => '2026-03-05']);
+
+    $payment = app(PaymentMatcher::class)->match(payment(['counterparty_name' => 'Zoë Fixture', 'booked_on' => '2026-02-12']));
+
+    expect($payment->invoice_id)->toBe($february->id);
+});
+
+it('upgrades an earlier suggestion when it is checked again', function () {
+    $invoice = openInvoice(['is_legacy' => true, 'status' => InvoiceStatus::Paid]);
+    $payment = payment(['counterparty_name' => 'Zoë Fixture', 'invoice_id' => $invoice->id,
+        'match_status' => PaymentMatchStatus::Suggested, 'match_method' => PaymentMatcher::METHOD_AMOUNT_NAME]);
+
+    $payment = app(PaymentMatcher::class)->match($payment);
+
+    expect($payment->match_status)->toBe(PaymentMatchStatus::Matched)
+        ->and($payment->invoice_id)->toBe($invoice->id);
+});
+
 it('settles the invoice only when a person confirms a suggestion', function () {
     $invoice = openInvoice();
     $staff = User::factory()->create();

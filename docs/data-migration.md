@@ -78,8 +78,10 @@ Source: `ADMIN (new)/bank/KBC export 2026-01-01 to 2026-06-30.csv` (`--file=` fo
 - **Matching rules**, strongest first:
   1. Belgian structured reference `+++123/4567/89012+++` with the right amount → **matched**, invoice paid
   2. invoice number in the message (`factuur 2026-0149`, `2026 0032`, `20260262`, `Inv. 0190`, `M26-03-017`) with the right amount → **matched**; with a different amount → **suggested**
-  3. same amount and the same name as an invoice (case and accents ignored) → **suggested** only
-- **Decision:** suggestions are confirmed by a person (human-in-the-loop). **Why:** a name and an amount are not proof.
+  3. same amount and the same name as an invoice (case and accents ignored) → **suggested** only; the latest invoice before the payment date is picked
+  4. the same, for an invoice the old register already marked paid (green) → **matched** (method `register_paid`): the register and the bank agree, and the invoice was paid anyway
+- **Decision:** suggestions are confirmed by a person (human-in-the-loop). **Why:** a name and an amount are not proof. Rule 4 is the exception, because the register is a second source.
+- **Suggestions are checked again** on every run, so a rule change also reaches old suggestions.
 - **A person's decision wins:** a confirmed or ignored payment is never changed by a later run.
 - **"Paid according to the bank, but not green in the register"** is listed. These are the colour mistakes.
 
@@ -98,7 +100,7 @@ Counts only. The per-row lists stay in the git-ignored report files.
 | Team seats | 315 | 5 licences have more active seats than they paid for |
 | Invoices | 282 + 1,272 monthly | gaps 0023, 0088, 0241; 0029 and 0071 used twice; 3 totals recomputed; 3 Belgian invoices without VAT |
 | Monthly subscribers | 212 | 9 stopped paying unnoticed → expired |
-| Bank lines | 1,450 payments + 36 costs | 309 matched automatically, 1,136 suggested for confirmation, 5 not linked |
+| Bank lines | 1,450 payments + 36 costs | 1,330 matched automatically (309 by invoice number, 1,021 already paid in the register), 115 suggested for confirmation, 5 not linked |
 | Conflicted copy | not imported | 2 orders only in the copy, 1 different invoice number, 10 different seat lists: listed for Lotte |
 
 A full run takes about 4 minutes. A second run takes about 40 seconds and changes nothing.

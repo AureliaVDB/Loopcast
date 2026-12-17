@@ -2,6 +2,7 @@
 
 use App\Enums\MessageDirection;
 use App\Enums\Role;
+use App\Enums\TicketStatus;
 use App\Filament\Resources\Tickets\Pages\ListTickets;
 use App\Models\Ticket;
 use App\Models\TicketMessage;
@@ -52,6 +53,15 @@ it('shows only flagged tickets under Spam', function () {
         ->set('activeTab', 'spam')
         ->assertCanSeeTableRecords([$this->attack, $this->phishing, $this->answered])
         ->assertCanNotSeeTableRecords([$this->normal]);
+});
+
+it('shows closed spam under Spam too, so the folder matches its count', function () {
+    $this->actingAs($this->support);
+    $this->attack->update(['status' => TicketStatus::Closed]);
+
+    Livewire::test(ListTickets::class)
+        ->set('activeTab', 'spam')
+        ->assertCanSeeTableRecords([$this->attack]);
 });
 
 it('empties the spam folder in one go, keeps answered ones, and logs who did it', function () {

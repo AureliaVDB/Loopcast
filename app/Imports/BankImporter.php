@@ -64,8 +64,8 @@ final class BankImporter
 
             $this->report->count($payment->wasRecentlyCreated ? 'payments created' : 'payments unchanged');
 
-            if ($payment->match_status !== PaymentMatchStatus::Unmatched) {
-                continue;   // already matched, suggested, confirmed or ignored in an earlier run
+            if (! in_array($payment->match_status, [PaymentMatchStatus::Unmatched, PaymentMatchStatus::Suggested], true)) {
+                continue;   // already matched, confirmed or ignored in an earlier run; suggestions are checked again
             }
 
             $this->matchOne($payment, $ref);
@@ -107,6 +107,7 @@ final class BankImporter
 
         $this->report->count('payments matched by invoice number', Payment::where('source', PaymentSource::KbcCsv)->where('match_method', PaymentMatcher::METHOD_INVOICE_NUMBER)->count());
         $this->report->count('payments suggested by amount + name', Payment::where('source', PaymentSource::KbcCsv)->where('match_method', PaymentMatcher::METHOD_AMOUNT_NAME)->count());
+        $this->report->count('payments matched to an invoice already paid in the register', Payment::where('source', PaymentSource::KbcCsv)->where('match_method', PaymentMatcher::METHOD_REGISTER_PAID)->count());
         $this->report->count('legacy invoices still open', Invoice::where('is_legacy', true)->where('status', InvoiceStatus::Open)->count());
     }
 }

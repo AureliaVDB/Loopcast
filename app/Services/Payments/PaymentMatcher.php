@@ -19,6 +19,9 @@ use Throwable;
  *  2. an invoice number in the free message ("factuur 2026-0149", "Inv. 0190", "M26-03-017")
  *     -> matched when the amount is right, otherwise suggested
  *  3. same amount + same name as an open invoice -> suggested only
+ *  4. same amount + same name as an old invoice the old register already marked paid (green)
+ *     -> matched: two separate sources (the register and the bank) agree, so nobody has to
+ *     click through a thousand old payments. Only for invoices from the old register.
  *
  * "matched" is automatic and marks the invoice paid. "suggested" waits for a person to confirm
  * (human-in-the-loop): a name and an amount are not proof. Nothing here changes a payment
@@ -39,6 +42,8 @@ final class PaymentMatcher
     public const METHOD_INVOICE_NUMBER = 'invoice_number';
 
     public const METHOD_AMOUNT_NAME = 'amount_name';
+
+    public const METHOD_REGISTER_PAID = 'register_paid';
 
     public function match(Payment $payment): Payment
     {
@@ -70,6 +75,7 @@ final class PaymentMatcher
             'match_confidence' => match (true) {
                 $method === self::METHOD_REFERENCE && $exact => 100,
                 $method === self::METHOD_INVOICE_NUMBER && $exact => 95,
+                $method === self::METHOD_REGISTER_PAID => 90,
                 $method === self::METHOD_AMOUNT_NAME => 70,
                 default => 50,
             },
@@ -193,12 +199,21 @@ final class PaymentMatcher
             ->where('issued_on', '<=', $payment->booked_on)
             ->whereIn('status', [InvoiceStatus::Open, InvoiceStatus::Paid, InvoiceStatus::PartiallyPaid])
             ->where(fn ($q) => $q->where('billing_name', 'ilike', $like)->orWhere('billing_company', 'ilike', $like))
-            ->whereDoesntHave('payments', fn ($q) => $q->whereIn('match_status', [PaymentMatchStatus::Matched, PaymentMatchStatus::Confirmed, PaymentMatchStatus::Suggested]))
-            ->orderBy('issued_on')->orderBy('id')
+            ->whereDoesntHave('payments', fn ($q) => $q->whereIn('match_status', [PaymentMatchStatus::Matched, PaymentMatchStatus::Confirmed, PaymentMatchStatus::Suggested])
+                ->when($payment->exists, fn ($q) => $q->whereKeyNot($payment->id)))   // a re-run may find its own earlier suggestion
+            // The latest invoice before the payment: a monthly customer's February transfer pays the
+            // February invoice, not January's (oldest-first shifted every month by one).
+            ->orderByDesc('issued_on')->orderBy('id')
             ->get()
             ->first(fn (Invoice $i) => in_array($name, [Normalise::name($i->billing_name), Normalise::name($i->billing_company)], true));
 
-        return $invoice === null ? null : [$invoice, self::METHOD_AMOUNT_NAME, true];
+        if ($invoice === null) {
+            return null;
+        }
+
+        $registerPaid = $invoice->is_legacy && $invoice->status === InvoiceStatus::Paid;
+
+        return [$invoice, $registerPaid ? self::METHOD_REGISTER_PAID : self::METHOD_AMOUNT_NAME, true];
     }
 
     /**

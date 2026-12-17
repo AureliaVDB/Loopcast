@@ -146,14 +146,14 @@ class TicketResource extends Resource
                 TextColumn::make('received_at')->label('Received')->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                // Default "New & Open": the work to do. The "Answered automatically" tab shows those
-                // tickets whatever their status (they wait for the customer), so the filter steps aside there.
+                // Default "New & Open": the work to do. The "Answered automatically" and "Spam" tabs show
+                // their tickets whatever the status (the tab count includes closed ones), so the filter steps aside there.
                 SelectFilter::make('status')->multiple()->options(TicketStatus::class)
                     ->default([TicketStatus::New->value, TicketStatus::Open->value])
-                    ->query(fn (Builder $query, array $data, $livewire) => ($livewire->activeTab ?? null) === 'auto' || empty($data['values'])
+                    ->query(fn (Builder $query, array $data, $livewire) => in_array($livewire->activeTab ?? null, ['auto', 'spam'], true) || empty($data['values'])
                         ? $query
                         : $query->whereIn('status', $data['values']))
-                    ->indicateUsing(fn (array $data, $livewire) => ($livewire->activeTab ?? null) === 'auto' || empty($data['values'])
+                    ->indicateUsing(fn (array $data, $livewire) => in_array($livewire->activeTab ?? null, ['auto', 'spam'], true) || empty($data['values'])
                         ? null
                         : 'Status: '.collect($data['values'])->map(fn (string $value) => TicketStatus::from($value)->getLabel())->join(' & ')),
                 SelectFilter::make('team')->options(SupportTeam::class),

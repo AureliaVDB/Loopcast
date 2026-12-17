@@ -83,7 +83,7 @@ On the 497 old mails, exactly the three attacks are flagged. None of the ordinar
 
 ### The spam folder
 
-Support > Tickets has a **Spam** tab with every flagged ticket, and a count. The "All" tab still shows them too, with the red shield, so a wrongly flagged customer mail is never hidden.
+Support > Tickets has a **Spam** tab with every flagged ticket, whatever its status, and a count. The "All" tab still shows them too, with the red shield, so a wrongly flagged customer mail is never hidden.
 
 "Delete all spam" on that tab deletes the flagged tickets and their mails, after a confirmation:
 - **Kept:** a flagged ticket that staff already answered. **Why:** an answer means a person decided it was a real conversation.
