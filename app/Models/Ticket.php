@@ -39,12 +39,13 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property ?Carbon $first_responded_at
  * @property ?Carbon $closed_at
  * @property ?string $legacy_ref
+ * @property string $language en, nl or fr: the language of the first mail (MailLanguage)
  * @property ?list<string> $legacy_answered_by
  * @property-read ?Customer $customer
  * @property-read ?User $assignee
  */
 #[Fillable([
-    'customer_id', 'requester_email', 'requester_name', 'subject', 'status', 'category', 'category_source', 'team',
+    'customer_id', 'requester_email', 'requester_name', 'subject', 'language', 'status', 'category', 'category_source', 'team',
     'risk_flags', 'assigned_to', 'draft', 'draft_source', 'received_at', 'first_response_due_at', 'first_responded_at',
     'closed_at', 'legacy_ref', 'legacy_answered_by',
 ])]

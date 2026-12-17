@@ -14,7 +14,44 @@ class TicketReceipt extends TicketMail
         return true;
     }
 
+    /** In the language of the customer's mail (en, nl or fr, App\Services\Support\MailLanguage). */
     public function bodyText(): string
+    {
+        $ref = $this->ticket->reference;
+        $forgot = $this->forgotUrl();
+
+        return match ($this->ticket->language ?? 'en') {
+            'nl' => <<<TXT
+                Hallo,
+
+                Bedankt voor je mail. We hebben hem ontvangen als ticket {$ref}.
+                Je krijgt een antwoord binnen 1 werkdag (maandag tot vrijdag).
+
+                Wachtwoord vergeten? Je kunt meteen zelf een nieuw kiezen:
+                {$forgot}
+
+                Wil je iets toevoegen? Antwoord gewoon op deze mail en laat {$ref} in het onderwerp staan.
+
+                Het LoopCasts-team
+                TXT,
+            'fr' => <<<TXT
+                Bonjour,
+
+                Merci pour votre e-mail. Nous l'avons bien reçu sous le ticket {$ref}.
+                Vous recevrez une réponse dans un délai d'un jour ouvrable (du lundi au vendredi).
+
+                Mot de passe oublié ? Vous pouvez en choisir un nouveau vous-même, tout de suite :
+                {$forgot}
+
+                Vous voulez ajouter quelque chose ? Répondez simplement à cet e-mail en gardant {$ref} dans l'objet.
+
+                L'équipe LoopCasts
+                TXT,
+            default => $this->english(),
+        };
+    }
+
+    private function english(): string
     {
         return <<<TXT
             Hello,

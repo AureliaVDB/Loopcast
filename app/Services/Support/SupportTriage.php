@@ -119,6 +119,7 @@ final class SupportTriage
                 'requester_email' => $mail->fromEmail,
                 'requester_name' => $mail->fromName !== null ? Str::limit(trim($mail->fromName), 120, '') : null,
                 'subject' => Str::limit(trim($mail->subject) !== '' ? trim($mail->subject) : '(no subject)', 250),
+                'language' => MailLanguage::detect($mail->subject, $question),
                 'status' => TicketStatus::New,
                 'category' => $classification->category,
                 'category_source' => $classification->source,

@@ -19,6 +19,8 @@ final class RuleClassifier implements TicketClassifier
         'access_after_payment' => [
             '/\b(paid|payment|transferred|betaald|overgeschreven|overschrijving)\b.{0,120}\b(log ?in|access|start|heard nothing|nothing happened|toegang|niets gehoord)\b/is',
             '/\b(log ?in|access|toegang)\b.{0,80}\b(paid|payment|betaald)\b/is',
+            // French (the automatic answers exist in French too)
+            '/(payé|paiement|virement)\b.{0,120}\b(accès|connexion|identifiant|rien reçu)/isu',
         ],
         'cancel_refund' => [
             '/\b(refund|money back|terugbetal\w*|geld terug)\b/i',
@@ -31,12 +33,14 @@ final class RuleClassifier implements TicketClassifier
         'password' => [
             '/\b(password|passwd|wachtwoord|paswoord)\b/i',
             '/\b(can\'?t|cannot|unable to|kan niet)\b.{0,20}\b(log ?in|sign ?in|inloggen|aanmelden)\b/i',
+            '/\bmot de passe\b|\b(ne peux pas|n\'arrive pas à)\b.{0,10}\b(me )?connecter\b/iu',
         ],
         'invoice' => [
-            '/\b(invoice|factuur|facturen|receipt|vat number|btw|po[ -]?number|purchase order|bestelbon)\b/i',
+            '/\b(invoice|factuur|facturen|receipt|vat number|btw|po[ -]?number|purchase order|bestelbon|facture|factures|numéro de tva)\b/iu',
         ],
         'playback' => [
-            '/\b(player|won\'?t play|don\'?t play|doesn\'?t play|not playing|keeps loading|buffer\w*|grey box|gray box|black screen|stays black|speelt niet|laadt niet)\b/i',
+            '/\b(player|won\'?t play|don\'?t play|doesn\'?t play|not playing|keeps loading|buffer\w*|grey box|gray box|black screen|stays? (black|grey|gray)|speelt niet|laadt niet)\b/i',
+            '/\b(vidéo|video|lecteur)\b.{0,40}\b(ne (marche|fonctionne|se lance|démarre|charge) pas|reste noire?|reste grise?|charge sans fin)/iu',
         ],
         'find_video' => [
             '/\b(which|what) (video|lesson|one|course)\b/i',

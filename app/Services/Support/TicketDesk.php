@@ -33,7 +33,7 @@ final class TicketDesk
      */
     public function answerAutomatically(Ticket $ticket, string $text): TicketMessage
     {
-        return $this->send($ticket, AutoAnswer::text($text), TicketMessage::KIND_AUTO_ANSWER, null);
+        return $this->send($ticket, AutoAnswer::text($text, DraftWriter::language($ticket)), TicketMessage::KIND_AUTO_ANSWER, null);
     }
 
     private function send(Ticket $ticket, string $text, string $kind, ?User $staff): TicketMessage
