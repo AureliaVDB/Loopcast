@@ -23,7 +23,7 @@ How the to-be process ([design](design/README.md)) scores on time, cost, reliabi
 | Revenue for a quarter | summed by hand from the green rows; two people got different totals | one page, the same figure every time; the accountant's ZIP is ready on the first day of the quarter |
 | Running cost of the AI component | – | measured: about 1.3 cents for the 497 old support mails, so about 1 cent a month at 60–80 mails a week; social drafts about half a cent per lesson |
 
-Of the 54 functional requirements, 53 are met and 1 is not built (direct debit, which was a "won't"). All 29 non-functional requirements are met. See [requirements.md](design/requirements.md).
+Of the 55 functional requirements, 53 are met, 1 waits for its live run (AI drafts) and 1 is not built (direct debit, which was a "won't"). All 30 non-functional requirements are met. See [requirements.md](design/requirements.md).
 
 ## Time saved
 

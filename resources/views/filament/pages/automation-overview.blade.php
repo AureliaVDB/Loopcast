@@ -33,7 +33,7 @@
             <div class="figures">
                 <div><div class="figure">{{ collect($workflows)->where('state', O::OK)->count() }} / {{ count($workflows) }}</div><div class="muted">workflows on time</div></div>
                 <div><div class="figure">{{ collect($workflows)->sum('failures_today') }}</div><div class="muted">failures today (<a href="{{ $runsUrl }}">runs</a>)</div></div>
-                <div><div class="figure">{{ $outbox['pending'] }}</div><div class="muted">events waiting for n8n</div></div>
+                <div><div class="figure">{{ $outbox['pending'] }}</div><div class="muted">events waiting for n8n (<a href="{{ $eventsUrl }}">see</a>; sent within a minute)</div></div>
                 <div><div class="figure">{{ $outbox['failed'] }}</div><div class="muted">events that gave up (<a href="{{ $eventsUrl }}">send again</a>)</div></div>
                 <div><div class="figure">{{ $outbox['n8n_up'] ? 'up' : 'DOWN' }}</div><div class="muted">n8n (<a href="{{ $n8nUrl }}" target="_blank" rel="noopener">editor</a>)</div></div>
             </div>

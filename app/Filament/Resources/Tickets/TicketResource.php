@@ -11,6 +11,7 @@ use App\Filament\Resources\Tickets\Pages\ListTickets;
 use App\Filament\Resources\Tickets\Pages\ViewTicket;
 use App\Models\Ticket;
 use App\Models\TicketMessage;
+use App\Services\Support\AiDraftWriter;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\RepeatableEntry;
@@ -92,7 +93,10 @@ class TicketResource extends Resource
                     ->visible(fn (Ticket $record) => $record->legacy_ref !== null),
             ]),
             Section::make('Suggested answer')
-                ->description('Not sent. Use "Send answer" to check, edit and send it.')
+                ->description(fn (Ticket $record) => (str_starts_with((string) $record->draft_source, AiDraftWriter::SOURCE_PREFIX)
+                    ? 'Written by AI (Claude) from the mail and our own data: check the facts. '
+                    : 'Fixed text with the customer\'s data. ')
+                    .'Not sent. Use "Send answer" to check, edit and send it.')
                 ->visible(fn (Ticket $record) => $record->draft !== null)
                 ->collapsible()
                 ->schema([

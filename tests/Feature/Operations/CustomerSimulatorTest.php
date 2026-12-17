@@ -16,6 +16,8 @@ use App\Models\Subscription;
 use App\Models\SubscriptionSeat;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\Ai\AiClient;
+use App\Services\Ai\FakeAiClient;
 use App\Services\Reports\EvaluationReport;
 use Database\Seeders\ProductSeeder;
 use Database\Seeders\RoleSeeder;
@@ -112,6 +114,32 @@ it('runs a burst from the command, and refuses with the AI on or outside a local
     app()->detectEnvironment(fn () => 'production');
     $this->artisan('demo:simulate', ['--events' => 1])->assertFailed();
     expect(Order::count())->toBe(4);
+});
+
+it('lets Claude write the customers\' mails and questions with --real-ai, and falls back to the fixed texts', function () {
+    /** @var FakeAiClient $ai */
+    $ai = app(AiClient::class);
+    $ai->respondWith(...array_fill(0, 3, "Subject: Facture avec numéro de TVA\n\nBonjour, pouvez-vous ajouter notre numéro de TVA ? Merci, Lien"));
+
+    $sim = simulator()->withRealAi();
+    foreach (range(1, 3) as $i) {
+        $sim->tick('support');
+    }
+
+    expect(collect(supportMails())->map(fn ($m) => $m->getSubject())->all())->toContain('Facture avec numéro de TVA')
+        ->and(collect($ai->prompts)->pluck('purpose')->unique()->all())->toBe(['sim-customer-mail']);
+
+    [, $line] = simulator()->withRealAi()->tick('support');   // the fake has no answers left: fixed text
+    expect($line)->not->toContain('written by AI');
+});
+
+it('runs --real-ai only with the Claude driver, and plain runs only with the fake one', function () {
+    $this->artisan('demo:simulate', ['--events' => 1, '--real-ai' => true])
+        ->expectsOutputToContain('--real-ai needs AI_DRIVER=claude')->assertFailed();
+
+    config(['loopcast.ai_driver' => 'claude']);
+    $this->artisan('demo:simulate', ['--events' => 1])->expectsOutputToContain('add --real-ai')->assertFailed();
+    expect(Order::count() + Ticket::count())->toBe(0);
 });
 
 it('keeps simulated orders and tickets out of the evaluation figures', function () {

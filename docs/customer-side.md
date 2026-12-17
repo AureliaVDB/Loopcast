@@ -18,6 +18,7 @@ The website customers use: http://loopcast.ddev.site. It replaces the static HTM
 
 - Every page is built from the one catalogue in the database. There are no copy-pasted course pages, so the site and the catalogue can no longer disagree.
 - Only **published** courses are shown. Admin and content staff also see drafts, marked "only staff can see this page".
+- A new course starts as a draft. Admin and content staff publish it with **Publish** on the course page in `/admin` (or Edit > Status), and take it back with **Back to draft**.
 - Search uses Postgres full-text search: a `tsvector` column with a GIN index on courses (title, then description) and on videos (title), ranked with `ts_rank`.
 - Search uses English word forms, so "retries" finds "Retrying".
 - The input goes through `websearch_to_tsquery`, so any text a visitor types is safe and never causes an error.

@@ -43,7 +43,11 @@ use Symfony\Component\Mime\Email;
  * they always do, and the work that needs a person lands in the panel.
  *
  * Simulated orders get the source "simulation", simulated support mail a Message-ID on SIMULATED_MAIL_DOMAIN:
- * the evaluation report keeps both apart. It never uses AI (the command refuses unless AI_DRIVER=fake).
+ * the evaluation report keeps both apart.
+ *
+ * AI: by default none (the command refuses unless AI_DRIVER=fake), so a run costs nothing. With --real-ai
+ * (and AI_DRIVER=claude) the platform's own AI steps run for real, and Claude writes the customers' mails and
+ * questions (SimulatedCustomerText); the daily AI limit (AI_DAILY_LIMIT) caps the spending.
  */
 final class CustomerSimulator
 {
@@ -122,7 +126,18 @@ final class CustomerSimulator
         private readonly SubscriberList $subscribers,
         private readonly SeatManager $seats,
         private readonly BankStatementUpload $bank,
+        private readonly SimulatedCustomerText $text,
     ) {}
+
+    private bool $realAi = false;
+
+    /** Claude writes the customers' mails and questions (--real-ai). */
+    public function withRealAi(): self
+    {
+        $this->realAi = true;
+
+        return $this;
+    }
 
     /**
      * One random event. Returns [event, what happened]; an event that has nothing to work on
@@ -198,23 +213,24 @@ final class CustomerSimulator
 
         $customer = $this->anyCustomer();
         $category = $this->pick(array_map(fn (array $c) => $c[0], self::SUPPORT_MAIL));
-        [$subject, $body] = $this->any(self::SUPPORT_MAIL[$category][1]);
         $first = $this->any(self::FIRST_NAMES);
         $name = $customer === null ? $first : ($customer->name ?? $customer->user?->name);
+        $written = $this->realAi ? $this->text->mail($category, Str::before((string) $name, ' ') ?: $first) : null;
+        [$subject, $body] = $written ?? $this->any(self::SUPPORT_MAIL[$category][1]);
         $from = $customer === null ? Str::lower($first).'.'.mt_rand(100, 999).'@example.test' : $customer->email;
         $this->mail($from, $name, $subject, $body);
 
-        return ($name ?? 'A customer')." mailed support: \"{$subject}\" ({$category}) → ticket with a draft to approve (workflow 3)";
+        return ($name ?? 'A customer')." mailed support: \"{$subject}\" ({$category}".($written !== null ? ', written by AI' : '').') → ticket, answered or drafted (workflow 3)';
     }
 
-    /** A customer asks Ask LoopCasts (the keyword rules answer: the simulator never uses AI). */
+    /** A customer asks Ask LoopCasts (with AI_DRIVER=claude, Claude answers; otherwise the keyword rules). */
     private function ask(): ?string
     {
         $user = $this->anyCustomer()?->user;
         if ($user === null) {
             return null;
         }
-        $question = $this->any(self::QUESTIONS);
+        $question = ($this->realAi ? $this->text->question() : null) ?? $this->any(self::QUESTIONS);
         $answer = $this->help->ask($user, $question);
         $answer->update(['helpful' => mt_rand(1, 100) <= 70]);
 
@@ -357,14 +373,17 @@ final class CustomerSimulator
         return number_format($cents / 100, 2, ',', '');
     }
 
-    /** For the command's guard. */
-    public static function assertSafe(): void
+    /** For the command's guard: AI only when asked for (--real-ai), never by accident. */
+    public static function assertSafe(bool $realAi = false): void
     {
         if (! app()->environment(['local', 'testing'])) {
             throw new DomainException('Only on a local copy: the simulator places orders and sends mail in customers\' names.');
         }
-        if (config('loopcast.ai_driver') !== 'fake') {
-            throw new DomainException('Set AI_DRIVER=fake first: the simulator must never spend money on the AI.');
+        if (! $realAi && config('loopcast.ai_driver') !== 'fake') {
+            throw new DomainException('AI_DRIVER is not fake: add --real-ai to run with the real AI (capped by AI_DAILY_LIMIT), or set AI_DRIVER=fake.');
+        }
+        if ($realAi && config('loopcast.ai_driver') !== 'claude') {
+            throw new DomainException('--real-ai needs AI_DRIVER=claude (and ANTHROPIC_API_KEY) in .env.');
         }
     }
 }

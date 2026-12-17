@@ -112,6 +112,16 @@ Staff can change the category.
 - The team follows, and the source becomes "staff".
 - Those corrections are the test set for the AI.
 
+### Drafts written by AI
+
+With the Claude driver on, a ticket that waits for a person gets a draft written by Claude (Sonnet) instead of the fixed one (`AiDraftWriter`, switch `SUPPORT_AI_DRAFTS`). The panel says "Written by AI" above it.
+
+- **Why:** the fixed drafts only fit the common questions, in English. A mail in Dutch or French, a question with two parts, or anything in "other" (no fixed draft at all) meant writing the answer from scratch.
+- **What it gets:** the masked mail and our own facts: the prices, fixed rules (courses are in English, lessons go live on Tuesday and Friday, invoices are never changed), our links, and the fixed draft with the customer's invoices or lessons. Never the customer's name or e-mail address: Claude writes the greeting with `{name}`, and the first name is filled in afterwards.
+- **What it may not do:** add facts, links or promises. A link that is not one of ours, an empty or very long answer, an error or the daily AI limit: the fixed draft stays.
+- **When:** only for live mail, after the receipt has gone (the customer does not wait). Never for flagged mail, never for the old mail import, and never for the automatic answers: those stay fixed texts, because nobody checks them before they go.
+- **Decision:** the larger model for drafts. **Why:** a person reads every draft, so the text must be good enough to send with small edits; it costs about $0.004 a ticket, and nobody waits for it.
+
 Lesson suggestions are only as good as the lesson titles, which are thin today ("Course — 02"). They get useful once transcripts are searchable (Phase 2, the video pipeline). **Decision:** until then, a weak match gives no suggestion. **Why:** no suggestion is better than a wrong one.
 
 ## Automatic answers
@@ -156,7 +166,8 @@ On the old mailbox the keyword rules sort 114 mails as "forgot password" and 39 
 | risky mail never goes there | flagged mail is sorted by the rules only |
 | it can fail | an error, a refusal or a timeout (10 seconds, one retry) → the rules answer; the ticket is never lost |
 | instructions and data stay apart | the instructions go in the system prompt; the masked mail only as the user message |
-| a person approves | the category only routes the ticket; answers are still sent by staff |
+| a person approves | the category only routes the ticket; answers, also AI-written drafts, are still sent by staff |
+| the budget cannot run away | at most `AI_DAILY_LIMIT` AI calls a day (150), all steps together; above it every step uses its fallback until midnight |
 
 **The driver** (`App\Services\Ai\ClaudeAiClient`) calls the Anthropic API through the official PHP SDK, with the model from `AI_MODEL_SMALL` (Claude Haiku). It asks for one word and turns thinking off, because a label needs no reasoning. Every call is logged with its purpose, model and token counts, so the cost can be followed. The mail text is never logged.
 
@@ -192,7 +203,7 @@ It sorts the old mails twice, with the rules and with the AI, and prints how oft
 
 - The AI never moved a mail out of a category the rules had found. It only sorted mails the rules could not place, which is where it was meant to help.
 - The comparison does not say which label is right. Whether the 18 are right is checked against the corrections staff make in the panel.
-- **Decision:** the demo runs with `AI_DRIVER=fake`, and the AI is switched on only for the live part. **Why:** workflow 3 checks the mailbox every minute, and the API key has a small spending cap.
+- **Decision:** the demo runs with `AI_DRIVER=fake`, and the AI is switched on only for the live part, or for a simulator run with `--real-ai`. **Why:** workflow 3 checks the mailbox every minute, and the API key has a small spending cap; the daily AI limit is the second barrier.
 
 ## What breaks first
 
@@ -214,7 +225,7 @@ It sorts the old mails twice, with the rules and with the AI, and prints how oft
 - **The audit log:** records status, category, team and assignee changes, never the mail text.
 - **Retention:** tickets are deleted 2 years after closing (`privacy:prune`).
 - **GDPR:** an erasure deletes all tickets of that customer. "Download my data" includes them.
-- **The AI (Anthropic, only when switched on):** gets the masked text only, and no data about the customer. It never gets a flagged mail.
+- **The AI (Anthropic, only when switched on):** gets the masked text only. For sorting, no data about the customer; for a draft, also the fixed draft (the customer's invoice numbers and amounts, or lessons), never the name or e-mail address. It never gets a flagged mail.
 
 ## Before and after (for the evaluation)
 
