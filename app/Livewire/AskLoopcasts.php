@@ -7,6 +7,7 @@ use App\Models\HelpQuestion;
 use App\Models\User;
 use App\Services\Help\HelpAssistant;
 use App\Services\Help\HelpTopics;
+use App\Services\Support\SupportConfig;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -65,6 +66,13 @@ class AskLoopcasts extends Component
             return;
         }
 
+        // Support ignores mail from our own addresses (no loops with our own mails), so a staff login gets no ticket.
+        if (SupportConfig::isOwnAddress($this->user()->email)) {
+            $this->notice = 'You are logged in with a LoopCasts address ('.$this->user()->email.'). Support ignores mail from our own addresses, so no ticket is made. Log in as a customer to try this.';
+
+            return;
+        }
+
         $ticket = $assistant->toSupport($this->user(), $current, $this->asked);
         $this->notice = $ticket !== null
             ? "Sent to support as ticket {$ticket->reference}. You get a confirmation mail now, and an answer within one working day."
@@ -83,7 +91,7 @@ class AskLoopcasts extends Component
         return view('livewire.ask-loopcasts', [
             'answer' => $answer,
             'courses' => $courses,
-            'card' => $answer !== null ? HelpTopics::card($answer->topic) : null,
+            'card' => $answer !== null ? HelpTopics::card($answer->topic, $answer->language) : null,
         ]);
     }
 

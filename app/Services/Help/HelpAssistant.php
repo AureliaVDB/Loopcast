@@ -52,7 +52,7 @@ final class HelpAssistant
      * "I'm passing your request to support", "they will get back to you": not true, nothing is sent until the customer
      * presses the button. Seen in the live run, so such an answer is dropped (English and Dutch).
      */
-    private const CLAIMS_AN_ACTION = '/\b(i\'?m passing|i am passing|i(\'ve| have)? (passed|forwarded|sent)|i(\'ll| will) (pass|forward|send)|(they|we)(\'ll| will) get back to you|doorgestuurd|stuur ik (het|je vraag)? ?door|nemen contact met je op)\b/i';
+    private const CLAIMS_AN_ACTION = '/\b(i\'?m passing|i am passing|i(\'ve| have)? (passed|forwarded|sent)|i(\'ll| will) (pass|forward|send)|(they|we)(\'ll| will) get back to you|doorgestuurd|stuur ik (het|je vraag)? ?door|nemen contact met je op|j\'ai transmis|je transmets|nous vous recontacterons)\b/i';
 
     private const SYSTEM = <<<'TXT'
         You are the help assistant on the website of LoopCasts, a Belgian company that sells video courses about automation
@@ -64,15 +64,17 @@ final class HelpAssistant
            course_request (wants a course that is not in the catalogue), other.
         2. For find_video and course_request: pick at most 3 courses from the catalogue below that really teach it, best first.
            Use only slugs from the catalogue. If nothing fits, pick none: never guess.
-        3. Write a short answer: at most 3 sentences, plain text, in the language of the question (English or Dutch).
+        3. Write a short answer: at most 3 sentences, plain text, in the language of the question (English, Dutch or French).
            Never write a link or URL: links are added afterwards. You cannot see the customer's account: never say anything
            about their payments, invoices or access, and never promise refunds, discounts, prices or dates. Never invent courses.
-           Name courses exactly as in the catalogue, also in a Dutch answer. You cannot send, forward or pass on anything:
+           Name courses exactly as in the catalogue, also in a Dutch or French answer. You cannot send, forward or pass on anything:
            when a person is needed, say the customer can press the button "Send this question to support" below.
         4. send_to_support: true when a person has to help: anything about their own account, payments, refunds or cancelling,
            a complaint, or when you are not sure.
 
-        Answer with only a JSON object: {"topic": "...", "courses": ["slug"], "answer": "...", "send_to_support": false}
+        5. language: the language of the question: en, nl or fr.
+
+        Answer with only a JSON object: {"topic": "...", "courses": ["slug"], "answer": "...", "send_to_support": false, "language": "en"}
 
         Catalogue (slug | title | level | lessons):
         TXT;
@@ -98,6 +100,7 @@ final class HelpAssistant
             'question' => $masked,
             'topic' => $result['topic'],
             'answer' => $result['answer'],
+            'language' => $result['language'],
             'course_slugs' => $result['courses'],
             'source' => $result['source'],
             'suggest_support' => $result['support'] || in_array($result['topic'], HelpTopics::NEEDS_A_PERSON, true),
@@ -141,7 +144,7 @@ final class HelpAssistant
 
     /**
      * @param  Collection<string, Course>  $catalogue
-     * @return array{topic: TicketCategory, answer: ?string, courses: list<string>, support: bool, source: string}|null
+     * @return array{topic: TicketCategory, answer: ?string, language: ?string, courses: list<string>, support: bool, source: string}|null
      */
     private function fromAi(string $question, Collection $catalogue): ?array
     {
@@ -178,13 +181,15 @@ final class HelpAssistant
             ->filter(fn ($slug) => is_string($slug) && $catalogue->has($slug))
             ->unique()->take(3)->values()->all();
 
-        return ['topic' => $topic, 'answer' => $answer, 'courses' => $courses, 'support' => ($json['send_to_support'] ?? false) === true, 'source' => HelpQuestion::FROM_AI];
+        $language = in_array($json['language'] ?? null, HelpTopics::LANGUAGES, true) ? $json['language'] : null;
+
+        return ['topic' => $topic, 'answer' => $answer, 'language' => $language, 'courses' => $courses, 'support' => ($json['send_to_support'] ?? false) === true, 'source' => HelpQuestion::FROM_AI];
     }
 
     /**
      * Offline answer: the support mail rules pick the topic, full-text search the courses.
      *
-     * @return array{topic: TicketCategory, answer: null, courses: list<string>, support: bool, source: string}
+     * @return array{topic: TicketCategory, answer: null, language: null, courses: list<string>, support: bool, source: string}
      */
     private function fromRules(string $question): array
     {
@@ -197,7 +202,7 @@ final class HelpAssistant
             }
         }
 
-        return ['topic' => $topic, 'answer' => null, 'courses' => $courses, 'support' => false, 'source' => HelpQuestion::FROM_RULES];
+        return ['topic' => $topic, 'answer' => null, 'language' => null, 'courses' => $courses, 'support' => false, 'source' => HelpQuestion::FROM_RULES];
     }
 
     /** At most HELP_AI_DAILY_LIMIT AI answers a day for all customers together: the cost has a ceiling. */

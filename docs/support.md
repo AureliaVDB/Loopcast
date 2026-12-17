@@ -118,7 +118,7 @@ With the Claude driver on, a ticket that waits for a person gets a draft written
 
 - **Why:** the fixed drafts only fit the common questions, in English. A mail in Dutch or French, a question with two parts, or anything in "other" (no fixed draft at all) meant writing the answer from scratch.
 - **What it gets:** the masked mail and our own facts: the prices, fixed rules (courses are in English, lessons go live on Tuesday and Friday, invoices are never changed), our links, and the fixed draft with the customer's invoices or lessons. Never the customer's name or e-mail address: Claude writes the greeting with `{name}`, and the first name is filled in afterwards.
-- **What it may not do:** add facts, links or promises. A link that is not one of ours, an empty or very long answer, an error or the daily AI limit: the fixed draft stays.
+- **What it may not do:** add facts, links or promises, or say it passed something on (it cannot: the ticket already sits with the right team, and nothing goes out before "Send answer"). A link that is not one of ours, an empty or very long answer, an error or the daily AI limit: the fixed draft stays.
 - **When:** only for live mail, after the receipt has gone (the customer does not wait). Never for flagged mail, never for the old mail import, and never for the automatic answers: those stay fixed texts, because nobody checks them before they go.
 - **Decision:** the larger model for drafts. **Why:** a person reads every draft, so the text must be good enough to send with small edits; it costs about $0.004 a ticket, and nobody waits for it.
 
