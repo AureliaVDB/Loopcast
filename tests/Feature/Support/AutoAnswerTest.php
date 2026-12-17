@@ -1,22 +1,27 @@
 <?php
 
 use App\Enums\OrderStatus;
+use App\Enums\Role;
 use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
+use App\Filament\Resources\Tickets\Pages\ListTickets;
 use App\Mail\TicketAnswer;
 use App\Mail\TicketReceipt;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Ticket;
 use App\Models\TicketMessage;
+use App\Models\User;
 use App\Services\Support\AutoAnswer;
 use App\Services\Support\Classification;
 use App\Services\Support\InboundMail;
 use App\Services\Support\SupportTriage;
 use App\Services\Support\TicketClassifier;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
 
 beforeEach(function () {
     Mail::fake();
@@ -129,6 +134,23 @@ it('hands a reply to a person, and never answers automatically twice', function 
     expect($reply->id)->toBe($ticket->id)
         ->and($reply->status)->toBe(TicketStatus::Open)
         ->and($reply->messages()->where('kind', TicketMessage::KIND_AUTO_ANSWER)->count())->toBe(1);
+});
+
+it('shows the automatically answered tickets in their own tab, whatever their status', function () {
+    $this->seed([RoleSeeder::class]);
+    $auto = autoMail('nora@customer.test', 'I forgot my password.', 'Login');
+    $open = autoMail('kim@customer.test', 'Can you send me a copy of my invoice?', 'Invoice');
+    expect($auto->status)->toBe(TicketStatus::Waiting);
+
+    $this->actingAs(User::factory()->create()->assignRole(Role::Support->value));
+
+    // "All" keeps the default "New & Open": the answered one needs no work, so it is not there.
+    Livewire::test(ListTickets::class)
+        ->assertCanSeeTableRecords([$open])
+        ->assertCanNotSeeTableRecords([$auto])
+        ->set('activeTab', 'auto')
+        ->assertCanSeeTableRecords([$auto])
+        ->assertCanNotSeeTableRecords([$open]);
 });
 
 it('can be switched off, and never answers the old mail during the import', function () {

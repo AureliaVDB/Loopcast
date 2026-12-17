@@ -146,8 +146,16 @@ class TicketResource extends Resource
                 TextColumn::make('received_at')->label('Received')->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                // Default "New & Open": the work to do. The "Answered automatically" tab shows those
+                // tickets whatever their status (they wait for the customer), so the filter steps aside there.
                 SelectFilter::make('status')->multiple()->options(TicketStatus::class)
-                    ->default([TicketStatus::New->value, TicketStatus::Open->value]),
+                    ->default([TicketStatus::New->value, TicketStatus::Open->value])
+                    ->query(fn (Builder $query, array $data, $livewire) => ($livewire->activeTab ?? null) === 'auto' || empty($data['values'])
+                        ? $query
+                        : $query->whereIn('status', $data['values']))
+                    ->indicateUsing(fn (array $data, $livewire) => ($livewire->activeTab ?? null) === 'auto' || empty($data['values'])
+                        ? null
+                        : 'Status: '.collect($data['values'])->map(fn (string $value) => TicketStatus::from($value)->getLabel())->join(' & ')),
                 SelectFilter::make('team')->options(SupportTeam::class),
                 SelectFilter::make('category')->options(TicketCategory::class),
                 TernaryFilter::make('suspicious')->label('Suspicious')
