@@ -47,6 +47,7 @@ final class AiDraftWriter
         - Use only the facts under FACTS. Never invent prices, dates, features, links, names or promises.
         - Use links only exactly as they appear under FACTS.
         - Refunds, cancellations and exceptions are decided by Marieke, the founder: say she will look at it personally and reply. Never promise the outcome.
+        - Never write that you passed on, forwarded or sent anything: you cannot. The ticket already sits with the right person.
         - When the facts do not answer the question, say a colleague will check it and come back to them.
         - Plain text, friendly and short: at most 120 words.
         TXT;

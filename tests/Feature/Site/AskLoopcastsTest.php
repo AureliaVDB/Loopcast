@@ -113,6 +113,34 @@ it('takes facts and links from our own texts, and sends account and money questi
     expect(HelpQuestion::sole()->suggest_support)->toBeTrue();
 });
 
+it('shows our fixed text in the language of the question', function (string $language, string $fixed) {
+    helpAi()->respondWith(helpReply(['topic' => 'invoice', 'courses' => [], 'answer' => 'Antwoord van de assistent.', 'language' => $language]));
+
+    Livewire::actingAs($this->user)->test(AskLoopcasts::class)
+        ->set('question', 'Waar vind ik mijn factuur?')
+        ->call('ask')
+        ->assertSee($fixed);
+
+    expect(HelpQuestion::sole()->language)->toBe($language === 'xx' ? null : $language);
+})->with([
+    'Dutch' => ['nl', 'Elke factuur staat als pdf op je accountpagina'],
+    'French' => ['fr', 'Chaque facture se trouve en PDF'],
+    'unknown: English' => ['xx', 'Every invoice is on your account page'],
+]);
+
+it('tells staff why Ask cannot make a ticket from a LoopCasts address', function () {
+    helpAi()->respondWith(helpReply());
+    $staff = User::factory()->create(['email' => 'marieke@loopcasts.test'])->assignRole(Role::Admin->value);
+
+    Livewire::actingAs($staff)->test(AskLoopcasts::class)
+        ->set('question', 'Which course explains uptime alerts?')
+        ->call('ask')
+        ->call('toSupport')
+        ->assertSee('Log in as a customer to try this');
+
+    expect(Ticket::count())->toBe(0);
+});
+
 it('sends the question to support as a normal ticket, with the unmasked text, once', function () {
     helpAi()->respondWith(helpReply());
 

@@ -13,7 +13,7 @@ customer question (at most 500 characters)
       │
       ├─ AI step (Claude, through AiClient, no tools)
       │     in:  the masked question + our published catalogue (slug, title, level, lessons)
-      │     out: JSON {topic, courses, answer, send_to_support}
+      │     out: JSON {topic, courses, answer, send_to_support, language}
       │     checked: topic is one of the support categories; courses exist in the catalogue (max 3);
       │              answer is present, at most 600 characters, without a link
       │
@@ -29,6 +29,8 @@ customer question (at most 500 characters)
 
 **Decision:** the AI picks a topic and courses and writes at most three sentences; every fact and link the customer acts on comes from our own texts (`HelpTopics`) and the database. **Why:** this answer reaches the customer without a person reading it first, unlike support drafts. So the model only gets the part a wrong answer cannot hurt much: a course suggestion and a friendly sentence. A link in its answer drops the whole answer; the rules answer instead.
 
+**Decision:** our fixed texts exist in English, Dutch and French, and follow the language the model recognised (English when unknown, as with the offline rules). **Why:** the AI already answers in the customer's language; an English box under a Dutch answer looked broken. The texts stay written by us, so the facts a customer acts on are still checked.
+
 **Decision:** the model never sees the customer's account and has no tools. Questions about their own payments, access, refunds or cancelling get "send to support", whatever the model says. **Why:** the question is customer-written text. With tools, a question could try to make the model look up or change things. Without them, an attack can at most change the wording of one answer, on the attacker's own screen.
 
 **Decision:** the small model (Claude Haiku), not Sonnet as first planned. **Why:** the customer is waiting. Haiku is fast and has the short timeout (10 s, one retry); the Sonnet client allows 90 s, meant for background writing. Choosing a topic and up to three courses from a list is a small task. `HELP_AI_MODEL=large` switches to Sonnet.
@@ -38,6 +40,8 @@ customer question (at most 500 characters)
 ## Send to support
 
 The button makes a ticket through the same intake as a mail (`SupportTriage`): the attack check, the category, the team, the draft answer and the receipt mail all work as for mail. The ticket holds what the customer typed (unmasked: it is their own support question), plus which courses the assistant showed. Pressing the button twice gives one ticket.
+
+A staff login (an address on our own domain) gets no ticket: support ignores mail from our own addresses, so our own mails can never loop. The page says so, and to log in as a customer to try it.
 
 ## Limits and cost
 
