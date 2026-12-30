@@ -201,9 +201,9 @@ Only to Anthropic (United States), in three cases:
 - Ask LoopCasts (activity 13), only with the Claude driver: the customer's question, masked the same way, and the course catalogue. Never the name, e-mail address or account data.
 - The staff AI assistant (activity 11), only when a staff member connects Claude to it. The tool results hold customer names and payment status, with masked e-mail.
 
-The social post drafts (workflow 4) also go to Anthropic, but they hold no personal data: only a lesson's title, course and summary, written by staff.
+The social post drafts (workflow 4) and the lesson writer also go to Anthropic, but they hold no personal data: only a lesson's title, course and summary, or the lesson script, written by staff.
 
-Stripe (online payments, only with ) contracts from Ireland, inside the EU. Stripe can pass payment data on to Stripe in the United States; its data processing terms cover that transfer.
+Stripe (online payments, only with `PAYMENT_DRIVER=stripe`) contracts from Ireland, inside the EU. Stripe can pass payment data on to Stripe in the United States; its data processing terms cover that transfer.
 
 ## Security measures (art. 32)
 

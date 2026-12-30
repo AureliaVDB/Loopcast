@@ -28,6 +28,27 @@
                     <a href="{{ route('watch', [$course, $next->position]) }}" class="text-sm hover:underline">{{ $next->title }} &rarr;</a>
                 @endif
             </div>
+
+            @if ($video->description || $video->chapters || $video->tools_shown)
+                <section class="mt-6 space-y-4 rounded-lg border border-slate-200 p-4">
+                    @if ($video->description)
+                        <p class="text-slate-700">{{ $video->description }}</p>
+                    @endif
+                    @if ($video->chapters)
+                        <div>
+                            <h2 class="text-sm font-semibold">In this lesson</h2>
+                            <ol class="mt-1 list-decimal space-y-0.5 pl-5 text-sm text-slate-700">
+                                @foreach ($video->chapters as $chapter)
+                                    <li>{{ $chapter }}</li>
+                                @endforeach
+                            </ol>
+                        </div>
+                    @endif
+                    @if ($video->tools_shown)
+                        <p class="text-xs text-slate-500">Tools shown: {{ $video->tools_shown }}</p>
+                    @endif
+                </section>
+            @endif
         </div>
 
         <ol class="max-h-[32rem] divide-y divide-slate-200 overflow-y-auto rounded-lg border border-slate-200 text-sm">

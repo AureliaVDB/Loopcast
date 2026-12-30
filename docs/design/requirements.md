@@ -80,6 +80,13 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 | FR-54 | Claude writes the drafts from the lesson's title, course and summary only, without tools; a missing, too long or link-holding post gets the standard text. | S | OPP-22 | `Social/SocialDraftsTest` (fake driver), live: one lesson, 4 of 4 drafts by Claude, see [automation.md](../automation.md#workflow-4-new-lesson--social-post-drafts) | ✅ |
 | FR-55 | Nothing is posted by the platform: marketing edits, copies and marks each post as posted; edited and posted posts are never replaced. | M | human in the loop | `Social/SocialDraftsTest` | ✅ |
 
+### Lesson pages (lesson writer)
+
+| ID | Requirement | Prio | Source | Checked by | Status |
+|---|---|---|---|---|---|
+| FR-64 | Content staff upload or paste a lesson script and get a draft summary, description, chapters and tools shown, written by Claude from the script only (no customer data, no tools, never a guessed version); nothing is saved until they check it and press Save. Without usable AI output the draft is filled from the script's SAY and DO lines. See [lesson-pages.md](../lesson-pages.md). | C | OPP-18 (video checklist), no record of tool versions | `Content/LessonWriterTest`; live: the real lesson 4 script (.docx) gave a full page from Sonnet in 4 s, 8 chapters in script order, no links, no guessed version, see [lesson-pages.md](../lesson-pages.md#tested-live) | ✅ |
+| FR-65 | The lesson page shows the description, the chapters and the tools shown; the website search also finds lessons by their summary and description. | C | "which video explains X" (10% of support mail) | `Content/LessonWriterTest` | ✅ |
+
 ### Ask LoopCasts (help assistant)
 
 | ID | Requirement | Prio | Source | Checked by | Status |

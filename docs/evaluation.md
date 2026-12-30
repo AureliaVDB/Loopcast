@@ -23,7 +23,7 @@ How the to-be process ([design](design/README.md)) scores on time, cost, reliabi
 | Revenue for a quarter | summed by hand from the green rows; two people got different totals | one page, the same figure every time; the accountant's ZIP is ready on the first day of the quarter |
 | Running cost of the AI component | – | measured: about 1.3 cents for the 497 old support mails, so about 1 cent a month at 60–80 mails a week; social drafts about half a cent per lesson |
 
-Of the 55 functional requirements, 54 are met and 1 is not built (direct debit, which was a "won't"). All 30 non-functional requirements are met. See [requirements.md](design/requirements.md).
+Of the 57 functional requirements, 56 are met and 1 is not built (direct debit, which was a "won't"). All 30 non-functional requirements are met. See [requirements.md](design/requirements.md).
 
 ## Time saved
 
@@ -54,6 +54,8 @@ The "before" hours come from the analysis ([scope.md §5](analysis/scope.md#5-ex
 **Weekly KPI report** (workflow 9) saves no hours the analysis counted: nobody made a weekly report before. What it adds is the same figures every Friday, from the same queries as the panel, instead of a total summed by hand once in a while. See [automation.md](automation.md#workflow-9-weekly-kpi-report).
 
 **Social posts** (OPP-22, workflow 4) are outside the chain's total too. Before: about 1.5 h per lesson to write the same news four times, two lessons a week. After: reading, editing and copying four drafts, about 15 minutes per lesson. That is about **2.5 h a week** saved **[A]**. In the live run Claude wrote all four drafts for a lesson in one call. See [automation.md](automation.md#workflow-4-new-lesson--social-post-drafts).
+
+**Lesson pages** (part of the video checklist, OPP-18) are outside the chain's total too. Before: about 20–25 minutes per new lesson for the description and the chapters, twice a week. After: checking the writer's draft, about 5 minutes. That is about **0.7 h a week** saved **[A]**, and each lesson now records the tool versions it shows. See [lesson-pages.md](lesson-pages.md).
 
 **Ask LoopCasts** answers on the website what half of the support mail asks (password, playback, which video, team seats, part of invoices), with links. No time saving is counted yet: it depends on how many customers use it instead of mailing. The staff list shows it (questions, thumbs up or down, how many went on to support), so after a month the drop in support mail can be measured. See [ask-loopcasts.md](ask-loopcasts.md).
 
@@ -136,6 +138,7 @@ Where the customer's data goes:
 | mails to finance | counts and amounts only, no names | – |
 | the AI (Anthropic) | the mail text with e-mail addresses, IBANs, VAT and phone numbers masked; nothing about the customer; never a flagged mail | per Anthropic's API terms |
 | the AI for social drafts (Anthropic) | a lesson's title, course and summary, written by staff; no personal data | per Anthropic's API terms |
+| the AI for lesson pages (Anthropic) | the lesson script, written by staff; no personal data | per Anthropic's API terms |
 | the staff AI assistant (the staff member's AI client) | what one answer needs: names, masked e-mail, invoice and payment status, counts; never addresses, VAT numbers, IBANs or mail texts | per the AI provider's terms; each tool call is in the audit log |
 | newsletter list | e-mail, first name, the basis for each address; one mail per person, no tracking | while subscribed; unconfirmed 7 or 30 days; unsubscribed: only a hash |
 | bank files | names and account numbers | deleted after the import |
