@@ -79,7 +79,7 @@ class CatalogueController extends Controller
         return view('site.pricing', ['products' => $this->plans()]);
     }
 
-    /** Full-text search over course titles, descriptions and video titles (Postgres, ranked). */
+    /** Full-text search over course titles and descriptions, and lesson titles, summaries and descriptions (Postgres, ranked). */
     public function search(Request $request): View
     {
         $q = trim((string) $request->query('q', ''));

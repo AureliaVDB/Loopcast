@@ -19,6 +19,10 @@ use Illuminate\Support\Carbon;
  * @property int $position
  * @property string $title
  * @property ?string $summary what the lesson shows, for the social post drafts
+ * @property ?string $description for customers, on the lesson page
+ * @property ?list<string> $chapters what happens in the lesson, in order
+ * @property ?string $tools_shown the tools and versions shown, e.g. "n8n 1.82, Slack"
+ * @property ?string $page_source ai | template: how the lesson writer filled the page; null when typed by hand
  * @property ?int $duration_seconds
  * @property ?string $storage_path
  * @property ?string $legacy_vimeo_id
@@ -26,7 +30,7 @@ use Illuminate\Support\Carbon;
  * @property ?Carbon $published_at
  * @property-read Course $course
  */
-#[Fillable(['course_id', 'position', 'title', 'summary', 'duration_seconds', 'storage_path', 'legacy_vimeo_id', 'has_captions', 'published_at'])]
+#[Fillable(['course_id', 'position', 'title', 'summary', 'description', 'chapters', 'tools_shown', 'page_source', 'duration_seconds', 'storage_path', 'legacy_vimeo_id', 'has_captions', 'published_at'])]
 class Video extends Model
 {
     /** @use HasFactory<VideoFactory> */
@@ -36,6 +40,7 @@ class Video extends Model
     {
         return [
             'position' => 'integer',
+            'chapters' => 'array',
             'duration_seconds' => 'integer',
             'has_captions' => 'boolean',
             'published_at' => 'datetime',
