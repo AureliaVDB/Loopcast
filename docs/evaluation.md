@@ -71,6 +71,9 @@ Running costs per month:
 |---|---|---|
 | Ask LoopCasts (Claude Haiku) | < €0.05 a day | measured: about 1,950 input and 125 output tokens per answer ($0.00026), at most 200 AI answers a day (`HELP_AI_DAILY_LIMIT`); after that the free keyword rules answer |
 | AI classification (Claude Haiku) | < €0.10 | about 300 mails a month × about 1,000 input and 300 output tokens, at $0.10 / $0.50 per million tokens. Even ten times more mail stays under €1 |
+| Support drafts (Claude Sonnet) | < €1 | about $0.004 a ticket, only for tickets that wait for a person: about 200 a month once the automatic answers are taken out |
+| Lesson pages and social drafts (Claude Sonnet) | < €0.10 | about half a cent each per lesson, two lessons a week |
+| Staff AI assistant | €0 on the platform | the staff member's own AI client does the reasoning; the platform only runs the tools |
 | n8n | €0 | self-hosted, on the same server |
 | Server for Laravel, Postgres, n8n and MinIO | about €10–25 **[A]** | one small VPS; today's static host costs €10.89 |
 | Mail sending | €0–10 **[A]** | an SMTP service; today's mail host limits batches to 100 recipients |
@@ -87,7 +90,7 @@ What it saves, apart from hours:
 
 **What makes it reliable:**
 - Everything that must be exact runs in Laravel, inside database transactions: invoice numbers, VAT, payments, access.
-- 407 automated tests run on every change (`ddev composer ci`). They include parallel invoice numbering, running every import and round twice, and the failure paths.
+- More than 550 automated tests run on every change (`ddev composer ci`). They include parallel invoice numbering, running every import and round twice, and the failure paths.
 - Every step can run twice without harm: an invoice per order, a ticket per mail (Message-ID), a bank line once, a reminder once.
 - Events to n8n are stored first and retried for about 5 hours (the outbox). Each n8n step retries 3 times, then workflow 8 alerts the admin and logs the run in the panel.
 
