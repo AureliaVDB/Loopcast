@@ -6,6 +6,7 @@ use App\Enums\DataRequestStatus;
 use App\Enums\DataRequestType;
 use App\Enums\SubscriptionStatus;
 use App\Mail\DataRequestHandled;
+use App\Models\AssistantAction;
 use App\Models\Customer;
 use App\Models\DataRequest;
 use App\Models\HelpQuestion;
@@ -155,6 +156,10 @@ final class Anonymiser
             Subscriber::where('customer_id', $customer->id)->get()->each(fn (Subscriber $s) => $newsletter->unsubscribe($s, 'erasure'));
         }
 
+        // Requests from the staff AI assistant: the reason the AI wrote may name the customer.
+        $assistantActions = $customer !== null ? AssistantAction::where('customer_id', $customer->id)->pluck('id') : collect();
+        AssistantAction::whereIn('id', $assistantActions)->delete();
+
         $progress = 0;
         DB::table('password_reset_tokens')->whereIn('email', $emails)->delete();
         if ($user !== null) {
@@ -176,6 +181,7 @@ final class Anonymiser
             Customer::class => $customer ? [$customer->id] : [],
             SubscriptionSeat::class => $seats->pluck('id')->all(),
             Order::class => $orderIds->all(),
+            AssistantAction::class => $assistantActions->all(),
         ];
         $logged = Activity::query()
             ->where(function ($query) use ($subjects) {

@@ -23,7 +23,7 @@ How the to-be process ([design](design/README.md)) scores on time, cost, reliabi
 | Revenue for a quarter | summed by hand from the green rows; two people got different totals | one page, the same figure every time; the accountant's ZIP is ready on the first day of the quarter |
 | Running cost of the AI component | – | measured: about 1.3 cents for the 497 old support mails, so about 1 cent a month at 60–80 mails a week; social drafts about half a cent per lesson |
 
-Of the 57 functional requirements, 56 are met and 1 is not built (direct debit, which was a "won't"). All 30 non-functional requirements are met. See [requirements.md](design/requirements.md).
+Of the 59 functional requirements, 58 are met and 1 is not built (direct debit, which was a "won't"). All 30 non-functional requirements are met. See [requirements.md](design/requirements.md).
 
 ## Time saved
 
@@ -56,6 +56,8 @@ The "before" hours come from the analysis ([scope.md §5](analysis/scope.md#5-ex
 **Social posts** (OPP-22, workflow 4) are outside the chain's total too. Before: about 1.5 h per lesson to write the same news four times, two lessons a week. After: reading, editing and copying four drafts, about 15 minutes per lesson. That is about **2.5 h a week** saved **[A]**. In the live run Claude wrote all four drafts for a lesson in one call. See [automation.md](automation.md#workflow-4-new-lesson--social-post-drafts).
 
 **Lesson pages** (part of the video checklist, OPP-18) are outside the chain's total too. Before: about 20–25 minutes per new lesson for the description and the chapters, twice a week. After: checking the writer's draft, about 5 minutes. That is about **0.7 h a week** saved **[A]**, and each lesson now records the tool versions it shows. See [lesson-pages.md](lesson-pages.md).
+
+**Assistant requests** (resend an invoice, send a password link, a few extra days) save no hours that were counted: invoice copies are already self-service on the account page, and most password mails get the automatic answer. They save the switch between screens for the cases that are left: the staff member asks in the chat, then approves with one click. See [mcp.md](mcp.md#actions-with-approval).
 
 **Ask LoopCasts** answers on the website what half of the support mail asks (password, playback, which video, team seats, part of invoices), with links. No time saving is counted yet: it depends on how many customers use it instead of mailing. The staff list shows it (questions, thumbs up or down, how many went on to support), so after a month the drop in support mail can be measured. See [ask-loopcasts.md](ask-loopcasts.md).
 
@@ -120,7 +122,7 @@ The old setup's main problems, and what replaced them. Details in [security.md](
 | backups to a USB drive about 2 Fridays in 3, never restored | nightly encrypted backups; a weekly automatic restore check |
 | phishing read and pasted into ChatGPT | attack mails flagged before anyone reads them; the AI only sees masked text and has no tools |
 | no record of who changed what | audit log on every staff change |
-| customer data pasted into ChatGPT on private accounts to answer questions | the staff AI assistant: read-only, per-role tools, own token, masked e-mail, every call logged ([mcp.md](mcp.md)) |
+| customer data pasted into ChatGPT on private accounts to answer questions | the staff AI assistant: per-role tools, own token, masked e-mail, every call logged; it changes nothing by itself, actions wait for a person's approval in the panel ([mcp.md](mcp.md)) |
 
 What is still open:
 - No outside uptime check yet: the monitoring runs on the same server (see above).

@@ -8,7 +8,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Tool;
 
 /**
- * A read-only tool of the staff AI assistant. Each tool says which staff role may use it: a tool the
+ * A tool of the staff AI assistant: it reads data, or (ActionTool) asks for an action a person approves. Each tool says which staff role may use it: a tool the
  * person may not use is not even listed, so the AI never sees it. The same check runs again on every call.
  */
 abstract class StaffTool extends Tool

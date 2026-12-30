@@ -15,7 +15,8 @@ use UnitEnum;
 
 /**
  * Each staff member makes their own token for the AI assistant (/mcp/staff). The token only opens the
- * read-only assistant, ends after 90 days, and is shown once. Nobody can make a token for someone else.
+ * assistant (it reads, or asks for actions a person approves), ends after 90 days, and is shown once.
+ * Nobody can make a token for someone else.
  */
 class AssistantToken extends Page
 {
@@ -83,7 +84,7 @@ class AssistantToken extends Page
             Action::make('create')->label('Make a new token')
                 ->icon(Heroicon::OutlinedKey)
                 ->requiresConfirmation()
-                ->modalDescription('The token opens the read-only assistant with your role\'s rights, for '.self::VALID_DAYS.' days. It is shown once: keep it in your AI client only, never in a mail, chat or file.')
+                ->modalDescription('The token opens the assistant with your role\'s rights, for '.self::VALID_DAYS.' days. It is shown once: keep it in your AI client only, never in a mail, chat or file.')
                 ->modalSubmitActionLabel('Make token')
                 ->action(function (): void {
                     $token = $this->user()->createToken(self::TOKEN_NAME, [StaffAssistantGuard::ABILITY], now()->addDays(self::VALID_DAYS));

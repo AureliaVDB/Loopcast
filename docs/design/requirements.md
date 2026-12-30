@@ -109,6 +109,8 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 | FR-43 | Workshop quotes and refund decisions stay with a person; a refund request is only routed to the admin. | W (automation) | OPP-25, OPP-26 | `Support/TriageTest` | ✅ |
 | FR-45 | Staff can ask questions about customers, payments, invoices, revenue, tickets and lessons in their own AI client, through an MCP server. See [mcp.md](../mcp.md). | S | course | `Mcp/StaffAssistantTest` | ✅ |
 | FR-46 | Each staff member makes and revokes their own assistant token (90 days, shown once). | S | course | `Mcp/StaffAssistantTest` | ✅ |
+| FR-66 | From the same AI client, staff can ask for three small actions: resend an invoice, send a password link, 1 to 14 extra days of access. The assistant only writes a request; nothing happens until a staff member approves it in the panel, which checks everything again and does it once. See [mcp.md](../mcp.md#actions-with-approval). | C | invoice copies (15%) and forgot password (25%) of the support mix, course | `Mcp/AssistantActionsTest`; live over HTTP: a support token got the 3 action tools, `resend_invoice` made a request and sent nothing, approving sent one mail with the PDF, a second approve did nothing | ✅ |
+| FR-67 | Assistant requests have fixed limits: mail only to the address on file, customer logins only, extra days at most once a month per plan, 20 requests per person a day, valid for 24 hours. | C | prompt injection, phishing ("send it to this other address") | `Mcp/AssistantActionsTest` | ✅ |
 
 ## Non-functional requirements
 
@@ -136,7 +138,7 @@ Requirements for the to-be process in [README.md](README.md). Each one says wher
 | NFR-15 | Every staff change is in the audit log. | M | `DataModel/AuditLogTest`, `Panel/UsersAndAuditTest` | ✅ |
 | NFR-16 | Customer-written text never drives an action: the AI gets no tools and only returns a label. | M | `Support/TriageTest` | ✅ |
 | NFR-17 | Video links are signed and short-lived; drafts are closed to customers. | S | `Site/WatchAccessTest` | ✅ |
-| NFR-18 | The staff AI assistant is read-only, shows each person only the tools their role allows, accepts only a personal assistant token of active staff, and logs every tool call. | M | `Mcp/StaffAssistantTest` | ✅ |
+| NFR-18 | The staff AI assistant changes nothing by itself (action tools only make a request a person approves in the panel), shows each person only the tools their role allows, accepts only a personal assistant token of active staff, and logs every tool call. | M | `Mcp/StaffAssistantTest`, `Mcp/AssistantActionsTest` | ✅ |
 
 ### Privacy (GDPR)
 

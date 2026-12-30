@@ -4,6 +4,7 @@ namespace App\Services\Privacy;
 
 use App\Enums\Role;
 use App\Mail\InactiveAccountWarning;
+use App\Models\AssistantAction;
 use App\Models\AutomationEvent;
 use App\Models\AutomationRun;
 use App\Models\BankStatement;
@@ -67,6 +68,7 @@ final class RetentionPruner
             'bank_statements_deleted' => $this->deleteOldBankStatements($now, $dryRun),
             'tickets_deleted' => $this->deleteOldTickets($now, $dryRun),
             'assistant_questions_deleted' => $this->deleteOldHelpQuestions($now, $dryRun),
+            'assistant_requests_deleted' => $this->deleteOldAssistantActions($now, $dryRun),
             'newsletter_addresses_expired' => $this->expireUnconfirmedSubscribers($now, $dryRun),
             'newsletter_deliveries_deleted' => $this->deleteOldNewsletterDeliveries($now, $dryRun),
         ];
@@ -173,6 +175,14 @@ final class RetentionPruner
         }
 
         return (int) $runs->delete() + (int) $events->delete();
+    }
+
+    /** Requests from the staff AI assistant: a year, like the other logs. The audit log keeps who approved what. */
+    private function deleteOldAssistantActions(Carbon $now, bool $dryRun): int
+    {
+        $query = AssistantAction::where('created_at', '<', $now->copy()->subYear());
+
+        return $dryRun ? $query->count() : (int) $query->delete();
     }
 
     /** Support tickets: 2 years after they were closed (long enough for "you told me last year..."). */

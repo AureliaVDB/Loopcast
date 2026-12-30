@@ -41,6 +41,7 @@ class CustomerOverview extends StaffTool
                 'country' => $customer->country_code,
             ],
             'plans' => $customer->subscriptions->sortByDesc('starts_on')->values()->map(fn ($s) => [
+                'plan_id' => $s->id,
                 'product' => $s->product->name,
                 'status' => $s->status->value,
                 'starts_on' => $s->starts_on->toDateString(),
