@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * For the staff AI assistant (/mcp/staff): only an active staff member with an assistant token gets in.
  * The n8n tokens and customer logins are refused. Every tool call goes to the audit log: who, which tool,
- * and which customer id it looked at; never the question or the answer.
+ * and which customer, plan or invoice it was about; never the question or the answer.
  */
 class StaffAssistantGuard
 {
@@ -33,6 +33,8 @@ class StaffAssistantGuard
                 ->withProperties(array_filter([
                     'tool' => (string) $request->json('params.name'),
                     'customer_id' => isset($arguments['customer_id']) && is_numeric($arguments['customer_id']) ? (int) $arguments['customer_id'] : null,
+                    'plan_id' => isset($arguments['plan_id']) && is_numeric($arguments['plan_id']) ? (int) $arguments['plan_id'] : null,
+                    'invoice' => isset($arguments['invoice_number']) && is_string($arguments['invoice_number']) ? mb_substr($arguments['invoice_number'], 0, 20) : null,
                 ]))
                 ->log('AI assistant used a tool');
         }

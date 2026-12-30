@@ -144,9 +144,11 @@ Uptime monitoring (workflow 7) processes no personal data: it only checks counts
 | Legal basis | legitimate interest (art. 6(1)(f): running the business; the same data staff already see in the panel) |
 | Source | the platform |
 | Recipients | the staff member's AI client and its provider (for Claude: Anthropic). See [mcp.md](mcp.md#privacy). |
-| Kept | the platform stores no questions or answers; the audit log keeps who called which tool for which customer id (2 years); the provider per its API terms |
+| Kept | the platform stores no questions or answers; the audit log keeps who called which tool for which customer id (2 years); a request for an action (with the reason the AI wrote) 1 year, or until the customer is erased; the provider per its API terms |
 
-**Decision:** read-only, the same rights as the panel, masked e-mail, no addresses, VAT numbers, IBANs or mail texts. **Why:** data minimisation (art. 5(1)(c)): an answer about a payment needs a status, not a postal address.
+**Decision:** the same rights as the panel, masked e-mail, no addresses, VAT numbers, IBANs or mail texts. **Why:** data minimisation (art. 5(1)(c)): an answer about a payment needs a status, not a postal address.
+
+**Decision:** the three action tools (resend an invoice, send a password link, extra days) only make a request; a person approves it in the panel, and mail only goes to the address on file. **Why:** no decision about a customer is made by the AI alone (art. 22), and the AI cannot send personal data to an address it was given.
 
 ### 12. Newsletter
 

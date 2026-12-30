@@ -1,0 +1,33 @@
+meta {
+  name: Ask to resend an invoice
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/mcp/staff
+  body: json
+  auth: inherit
+}
+
+headers {
+  Accept: application/json, text/event-stream
+}
+
+body:json {
+  {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "resend_invoice", "arguments": {"invoice_number": "{{invoiceNumber}}", "reason": "Test from Bruno: the customer asked for a copy."}}}
+}
+
+tests {
+  test("only a request is made: nothing is sent yet", function () {
+    const body = res.getBody();
+    expect(res.getStatus()).to.equal(200);
+    if (body.result && !body.result.isError) {
+      expect(body.result.content[0].text).to.contain("waiting for approval");
+    }
+  });
+}
+
+docs {
+  An action tool. It sends nothing: it makes a request under Customers > Assistant requests, and the answer has the link to approve it. Set invoiceNumber in the environment to an invoice made on the platform (an old Word invoice is refused). Calling it twice gives the same request. No mail reaches Mailpit until someone presses Approve in the panel.
+}

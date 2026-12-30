@@ -12,7 +12,7 @@
 
     <div class="lc-ai">
         <x-filament::section heading="What the assistant does">
-            <p>Ask questions in your own AI client, such as "did Jos pay his last invoice?" or "which video explains webhooks?". The assistant only reads; it never changes, sends or deletes anything.</p>
+            <p>Ask questions in your own AI client, such as "did Jos pay his last invoice?" or "which video explains webhooks?". It can also ask to resend an invoice, send a password link or give a few extra days: nothing happens until someone approves the request under Customers &gt; Assistant requests.</p>
             <ul style="margin-top: .5rem;">
                 <li>It sees what your role sees: support gets customers and tickets, finance gets invoices and revenue, content gets courses.</li>
                 <li>E-mail addresses are masked. Every tool call is written to the audit log.</li>
