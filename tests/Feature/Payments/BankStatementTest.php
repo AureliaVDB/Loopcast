@@ -222,8 +222,9 @@ it('writes a demo statement that covers every kind of match', function () {
         app(InvoiceIssuer::class)->forOrder(Order::factory()->create(['customer_id' => $customer->id, 'product_id' => Product::where('code', 'yearly')->value('id')]));
     }
 
+    $before = glob(storage_path('app/demo/kbc-demo-*.csv')) ?: [];   // a demo file made by hand stays
     $this->artisan('bank:demo-statement', ['--paid' => 3])->assertSuccessful();
-    $file = collect(glob(storage_path('app/demo/kbc-demo-*.csv')))->last();
+    $file = collect(glob(storage_path('app/demo/kbc-demo-*.csv')) ?: [])->diff($before)->last();
     Storage::disk('local')->put('bank-statements/incoming/demo.csv', file_get_contents($file));
     unlink($file);
 

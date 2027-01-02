@@ -39,9 +39,15 @@ class WorkQueueWidget extends StatsOverviewWidget
         }
 
         if ($user?->can('invoices.view')) {
+            // Only the invoices the platform chases (the reminders skip old ones). The old invoices
+            // from the Excel register that are still open are counted apart; the Revenue page has the full total.
             $overdue = Invoice::whereIn('status', [InvoiceStatus::Open, InvoiceStatus::PartiallyPaid])->where('due_on', '<', today());
-            $stats[] = Stat::make('Overdue invoices', (clone $overdue)->count())
-                ->description('€ '.number_format((clone $overdue)->sum('total_cents') / 100, 2, ',', '.').' outstanding')
+            $platform = (clone $overdue)->where('is_legacy', false);
+            $old = (clone $overdue)->where('is_legacy', true);
+            $oldCount = (clone $old)->count();
+            $stats[] = Stat::make('Overdue invoices', (clone $platform)->count())
+                ->description(self::eur((clone $platform)->sum('total_cents')).' outstanding'
+                    .($oldCount > 0 ? " · plus {$oldCount} old from the Excel register (".self::eur((clone $old)->sum('total_cents')).'), not chased' : ''))
                 ->color('danger')
                 ->url(InvoiceResource::getUrl());
         }
@@ -54,5 +60,10 @@ class WorkQueueWidget extends StatsOverviewWidget
         }
 
         return $stats;
+    }
+
+    private static function eur(int|float $cents): string
+    {
+        return '€ '.number_format($cents / 100, 2, ',', '.');
     }
 }
