@@ -5,6 +5,7 @@ use App\Enums\PaymentMatchStatus;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\Payments\InvoiceAlreadyPaid;
 use App\Services\Payments\PaymentMatcher;
 
 function openInvoice(array $attributes = []): Invoice
@@ -122,4 +123,72 @@ it('never changes a payment that a person already confirmed or ignored', functio
 
     expect(app(PaymentMatcher::class)->match($ignored)->match_status)->toBe(PaymentMatchStatus::Ignored)
         ->and($ignored->fresh()->invoice_id)->toBeNull();
+});
+
+it('refuses to confirm a payment for a platform invoice that was already paid online', function () {
+    $invoice = openInvoice(['status' => InvoiceStatus::Paid, 'paid_at' => '2026-07-02']);   // Stripe: no bank line
+    $payment = payment(['counterparty_name' => 'Zoë Fixture', 'invoice_id' => $invoice->id,
+        'match_status' => PaymentMatchStatus::Suggested, 'match_method' => PaymentMatcher::METHOD_AMOUNT_NAME]);
+
+    expect(fn () => app(PaymentMatcher::class)->confirm($payment, $invoice, User::factory()->create()->id))
+        ->toThrow(InvoiceAlreadyPaid::class);
+
+    expect($payment->fresh()->match_status)->toBe(PaymentMatchStatus::Suggested)
+        ->and($payment->fresh()->matched_by)->toBeNull();
+});
+
+it('refuses to confirm a second payment when another bank payment already paid the invoice, old or new', function (bool $legacy) {
+    $invoice = openInvoice(['is_legacy' => $legacy, 'payment_reference' => '+++090/9337/55493+++']);
+    $matcher = app(PaymentMatcher::class);
+    $first = $matcher->match(payment(['message' => '+++090/9337/55493+++']));
+    $second = payment(['counterparty_name' => 'Zoë Fixture', 'booked_on' => '2026-07-12']);
+
+    expect($first->match_status)->toBe(PaymentMatchStatus::Matched)
+        ->and(fn () => $matcher->confirm($second, $invoice, User::factory()->create()->id))->toThrow(InvoiceAlreadyPaid::class)
+        ->and($invoice->payments()->whereIn('match_status', [PaymentMatchStatus::Matched, PaymentMatchStatus::Confirmed])->count())->toBe(1);
+})->with(['platform invoice' => false, 'old invoice' => true]);
+
+it('still lets a person confirm the bank payment behind an old invoice the register marked paid', function () {
+    $invoice = openInvoice(['is_legacy' => true, 'status' => InvoiceStatus::Paid]);
+    $payment = payment(['counterparty_name' => 'Someone Else']);
+
+    app(PaymentMatcher::class)->confirm($payment, $invoice, User::factory()->create()->id);
+
+    expect($payment->fresh()->match_status)->toBe(PaymentMatchStatus::Confirmed);
+});
+
+it('only suggests a reference payment for a platform invoice that is already paid', function () {
+    $invoice = openInvoice(['status' => InvoiceStatus::Paid, 'paid_at' => '2026-07-02', 'payment_reference' => '+++090/9337/55493+++']);
+    $payment = app(PaymentMatcher::class)->match(payment(['message' => '+++090/9337/55493+++']));
+
+    expect($payment->match_status)->toBe(PaymentMatchStatus::Suggested)
+        ->and($payment->invoice_id)->toBe($invoice->id);
+});
+
+it('never suggests amount and name for a platform invoice that is already paid', function () {
+    openInvoice(['status' => InvoiceStatus::Paid, 'paid_at' => '2026-07-02']);
+    $payment = app(PaymentMatcher::class)->match(payment(['counterparty_name' => 'Zoë Fixture']));
+
+    expect($payment->match_status)->toBe(PaymentMatchStatus::Unmatched)
+        ->and($payment->invoice_id)->toBeNull();
+});
+
+it('checks the other suggestions again when a platform invoice gets paid', function () {
+    $older = openInvoice(['number' => '2026-0299', 'sequence' => 299, 'issued_on' => '2026-06-01']);
+    $invoice = openInvoice(['payment_reference' => '+++090/9337/55493+++']);
+    $matcher = app(PaymentMatcher::class);
+    $suggested = $matcher->match(payment(['counterparty_name' => 'Zoë Fixture', 'booked_on' => '2026-07-05']));
+    $alone = payment(['counterparty_name' => 'Zoë Fixture', 'booked_on' => '2026-07-06', 'invoice_id' => $invoice->id,
+        'match_status' => PaymentMatchStatus::Suggested, 'match_method' => PaymentMatcher::METHOD_AMOUNT_NAME]);
+
+    expect($suggested->invoice_id)->toBe($invoice->id);   // the latest invoice first
+
+    $matcher->match(payment(['message' => '+++090/9337/55493+++']));
+
+    expect($invoice->fresh()->status)->toBe(InvoiceStatus::Paid)
+        ->and($suggested->fresh()->invoice_id)->toBe($older->id)        // moved on to the open invoice
+        ->and($suggested->fresh()->match_status)->toBe(PaymentMatchStatus::Suggested)
+        ->and($alone->fresh()->invoice_id)->toBeNull()                  // nothing else fits: a person looks
+        ->and($alone->fresh()->match_status)->toBe(PaymentMatchStatus::Unmatched)
+        ->and($older->fresh()->status)->toBe(InvoiceStatus::Open);      // a suggestion marks nothing paid
 });

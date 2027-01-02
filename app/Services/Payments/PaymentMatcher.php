@@ -27,6 +27,13 @@ use Throwable;
  * (human-in-the-loop): a name and an amount are not proof. Nothing here changes a payment
  * that a person already confirmed or ignored.
  *
+ * Paid twice: a customer sometimes pays an invoice that is already paid (by another bank
+ * transfer, or online with Stripe). Such a payment is never linked without a person, and
+ * confirm() refuses it: finance refunds it, links it to another invoice or ignores it. When a
+ * platform invoice gets paid, the other suggestions for it are checked again, so none of them
+ * waits to be confirmed as a second payment. Old invoices from the register keep the import's
+ * rules, so the history figures stay the same.
+ *
  * An invoice that becomes fully paid completes its order (FulfilOrder): access starts, or a
  * renewal extends the plan, and the customer gets the confirmation. Before, customers waited
  * up to a week for the Friday payment check. Orders from the old Excel sheet are left alone,
@@ -66,7 +73,8 @@ final class PaymentMatcher
             return $payment;
         }
 
-        $auto = $exact && $method !== self::METHOD_AMOUNT_NAME;
+        $auto = $exact && $method !== self::METHOD_AMOUNT_NAME
+            && ($invoice->is_legacy || ! $this->isPaidWithout($invoice, $payment));   // paid twice: a person decides
 
         $payment->fill([
             'invoice_id' => $invoice->id,
@@ -89,9 +97,19 @@ final class PaymentMatcher
         return $payment;
     }
 
-    /** A person confirms a suggestion (or picks another invoice). */
+    /**
+     * A person confirms a suggestion (or picks another invoice).
+     *
+     * @throws InvoiceAlreadyPaid when the invoice is already paid without this payment
+     */
     public function confirm(Payment $payment, Invoice $invoice, int $userId): Payment
     {
+        $invoice->refresh();   // the status as it is now: another payment may have paid it since the page was opened
+
+        if ($this->isPaidWithout($invoice, $payment)) {
+            throw new InvoiceAlreadyPaid($invoice);
+        }
+
         $payment->fill([
             'invoice_id' => $invoice->id,
             'match_status' => PaymentMatchStatus::Confirmed,
@@ -103,6 +121,27 @@ final class PaymentMatcher
         $this->settle($invoice, $payment);
 
         return $payment;
+    }
+
+    /**
+     * True when the invoice is already paid without this payment: other bank payments cover it,
+     * or it is a platform invoice that is paid (online payments have no bank line). An old
+     * invoice the register marked paid (green) without a bank payment is not paid twice: this
+     * payment may be the one the register recorded.
+     */
+    public function isPaidWithout(Invoice $invoice, Payment $payment): bool
+    {
+        if ($invoice->status !== InvoiceStatus::Paid) {
+            return false;
+        }
+
+        $covering = $invoice->payments()->whereIn('match_status', [PaymentMatchStatus::Matched, PaymentMatchStatus::Confirmed]);
+
+        if ($payment->exists && (clone $covering)->whereKey($payment->id)->exists()) {
+            return false;   // this payment is one of the payments that paid it
+        }
+
+        return ! $invoice->is_legacy || $covering->sum('amount_cents') >= $invoice->total_cents;
     }
 
     /** A person decides a bank line is not a customer payment (a refund, a transfer between own accounts, ...). */
@@ -133,6 +172,10 @@ final class PaymentMatcher
         $invoice->paid_at ??= $payment->booked_on;
         $invoice->save();
 
+        if ($invoice->status === InvoiceStatus::Paid && ! $invoice->is_legacy) {
+            $this->recheckSuggestionsFor($invoice, $payment);
+        }
+
         $order = $invoice->order;
         if ($invoice->status === InvoiceStatus::Paid && $this->fulfil !== null && $order !== null
             && $order->legacy_ref === null && in_array($order->status, [OrderStatus::Pending, OrderStatus::AwaitingPayment], true)) {
@@ -142,6 +185,21 @@ final class PaymentMatcher
                 report($e);   // the payment stays matched; finance can complete the order from its page
             }
         }
+    }
+
+    /**
+     * Other payments that were only suggested for an invoice that is now paid are matched again:
+     * amount + name then moves on to another open invoice or leaves the payment unlinked. One that
+     * names this invoice (reference or number) stays a suggestion, and confirm() refuses it.
+     */
+    private function recheckSuggestionsFor(Invoice $invoice, Payment $paidBy): void
+    {
+        Payment::where('invoice_id', $invoice->id)
+            ->where('match_status', PaymentMatchStatus::Suggested)
+            ->whereKeyNot($paidBy->id)
+            ->orderBy('id')
+            ->get()
+            ->each(fn (Payment $other) => $this->match($other));
     }
 
     /** @return array{0: Invoice, 1: string, 2: bool}|null */
@@ -197,7 +255,9 @@ final class PaymentMatcher
         $invoice = Invoice::query()
             ->where('total_cents', $payment->amount_cents)
             ->where('issued_on', '<=', $payment->booked_on)
-            ->whereIn('status', [InvoiceStatus::Open, InvoiceStatus::Paid, InvoiceStatus::PartiallyPaid])
+            // Paid only for old register invoices (rule 4); a paid platform invoice is never suggested again.
+            ->where(fn ($q) => $q->whereIn('status', [InvoiceStatus::Open, InvoiceStatus::PartiallyPaid])
+                ->orWhere(fn ($q) => $q->where('status', InvoiceStatus::Paid)->where('is_legacy', true)))
             ->where(fn ($q) => $q->where('billing_name', 'ilike', $like)->orWhere('billing_company', 'ilike', $like))
             ->whereDoesntHave('payments', fn ($q) => $q->whereIn('match_status', [PaymentMatchStatus::Matched, PaymentMatchStatus::Confirmed, PaymentMatchStatus::Suggested])
                 ->when($payment->exists, fn ($q) => $q->whereKeyNot($payment->id)))   // a re-run may find its own earlier suggestion

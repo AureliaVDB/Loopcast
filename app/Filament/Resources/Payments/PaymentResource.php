@@ -10,6 +10,7 @@ use App\Filament\Resources\Payments\Pages\ListPayments;
 use App\Filament\Resources\Payments\Pages\ViewPayment;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Services\Payments\InvoiceAlreadyPaid;
 use App\Services\Payments\PaymentMatcher;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -36,6 +37,8 @@ use UnitEnum;
  *  - Confirm: the suggested invoice is right -> invoice paid
  *  - Link to invoice: pick the right invoice yourself -> invoice paid
  *  - Ignore: not a customer payment
+ * A payment for an invoice that is already paid (the customer paid twice) shows a warning and
+ * has no Confirm: finance refunds it and ignores it, or links it to another invoice.
  * Every decision records who made it and when, and is in the audit log.
  */
 class PaymentResource extends Resource
@@ -80,7 +83,8 @@ class PaymentResource extends Resource
             Section::make('Match')->columns(3)->schema([
                 TextEntry::make('match_status')->label('Status')->badge(),
                 TextEntry::make('invoice.number')->label('Invoice')->placeholder('-')
-                    ->url(fn (Payment $record) => $record->invoice_id ? InvoiceResource::getUrl('view', ['record' => $record->invoice_id]) : null),
+                    ->url(fn (Payment $record) => $record->invoice_id ? InvoiceResource::getUrl('view', ['record' => $record->invoice_id]) : null)
+                    ->helperText(fn (Payment $record) => self::paidTwice($record) ? self::PAID_TWICE : null)->color(fn (Payment $record) => self::paidTwice($record) ? 'danger' : null),
                 TextEntry::make('invoice.total_cents')->label('Invoice total')->money('EUR', divideBy: 100)->placeholder('-'),
                 TextEntry::make('match_method')->label('How')->placeholder('-'),
                 TextEntry::make('match_confidence')->label('Confidence')->suffix('%')->placeholder('-'),
@@ -99,7 +103,9 @@ class PaymentResource extends Resource
                 TextColumn::make('amount_cents')->label('Amount')->money('EUR', divideBy: 100)->sortable(),
                 TextColumn::make('message')->searchable()->placeholder('(empty)')->limit(30),
                 TextColumn::make('match_status')->label('Match')->badge(),
-                TextColumn::make('invoice.number')->label('Invoice')->placeholder('-'),
+                TextColumn::make('invoice.number')->label('Invoice')->placeholder('-')
+                    ->description(fn (Payment $record) => self::paidTwice($record) ? 'already paid: paid twice?' : null)
+                    ->color(fn (Payment $record) => self::paidTwice($record) ? 'danger' : null),
                 TextColumn::make('invoice.billing_name')->label('Invoice name')->placeholder('-')->toggleable(),
                 TextColumn::make('match_method')->label('How')->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('match_confidence')->label('Conf.')->suffix('%')->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
@@ -119,20 +125,25 @@ class PaymentResource extends Resource
                 BulkAction::make('confirmSelected')->label('Confirm selected suggestions')
                     ->icon(Heroicon::OutlinedCheck)->color('success')
                     ->requiresConfirmation()
-                    ->modalDescription('Only payments with status "suggested" are confirmed; the others are left alone.')
+                    ->modalDescription('Only payments with status "suggested" are confirmed; the others are left alone, and so is a payment for an invoice that is already paid.')
                     ->authorize(fn () => auth()->user()?->can('payments.manage'))
                     ->action(function (Collection $records) {
                         $matcher = app(PaymentMatcher::class);
-                        $confirmed = 0;
+                        [$confirmed, $paidTwice] = [0, 0];
 
                         foreach ($records as $payment) {
                             if ($payment instanceof Payment && $payment->match_status === PaymentMatchStatus::Suggested && $payment->invoice !== null) {
-                                $matcher->confirm($payment, $payment->invoice, (int) auth()->id());
-                                $confirmed++;
+                                try {
+                                    $matcher->confirm($payment, $payment->invoice, (int) auth()->id());
+                                    $confirmed++;
+                                } catch (InvoiceAlreadyPaid) {
+                                    $paidTwice++;
+                                }
                             }
                         }
 
-                        Notification::make()->success()->title("{$confirmed} payments confirmed")->send();
+                        Notification::make()->success()->title("{$confirmed} payments confirmed")
+                            ->body($paidTwice > 0 ? "{$paidTwice} left alone: the invoice is already paid (paid twice?)." : null)->send();
                     })
                     ->deselectRecordsAfterCompletion(),
             ]);
@@ -141,7 +152,7 @@ class PaymentResource extends Resource
     public static function confirmAction(): Action
     {
         return Action::make('confirm')->label('Confirm')->icon(Heroicon::OutlinedCheck)->color('success')
-            ->visible(fn (Payment $record) => $record->match_status === PaymentMatchStatus::Suggested && $record->invoice_id !== null)
+            ->visible(fn (Payment $record) => $record->match_status === PaymentMatchStatus::Suggested && $record->invoice_id !== null && ! self::paidTwice($record))
             ->authorize(fn (Payment $record) => auth()->user()?->can('review', $record))
             ->requiresConfirmation()
             ->modalDescription(fn (Payment $record) => sprintf(
@@ -152,7 +163,14 @@ class PaymentResource extends Resource
                 number_format((int) $record->invoice?->total_cents / 100, 2, ',', '.'),
             ))
             ->action(function (Payment $record) {
-                app(PaymentMatcher::class)->confirm($record, $record->invoice, (int) auth()->id());
+                try {
+                    app(PaymentMatcher::class)->confirm($record, $record->invoice, (int) auth()->id());
+                } catch (InvoiceAlreadyPaid) {   // paid by another payment since the page was opened
+                    Notification::make()->danger()->title("Invoice {$record->invoice?->number} is already paid")->body(self::PAID_TWICE)->send();
+
+                    return;
+                }
+
                 Notification::make()->success()->title("Invoice {$record->invoice?->number} marked paid")->send();
             });
     }
@@ -176,7 +194,14 @@ class PaymentResource extends Resource
             ])
             ->action(function (Payment $record, array $data) {
                 $invoice = Invoice::findOrFail($data['invoice_id']);
-                app(PaymentMatcher::class)->confirm($record, $invoice, (int) auth()->id());
+
+                try {
+                    app(PaymentMatcher::class)->confirm($record, $invoice, (int) auth()->id());
+                } catch (InvoiceAlreadyPaid) {
+                    Notification::make()->danger()->title("Invoice {$invoice->number} is already paid")->body(self::PAID_TWICE)->send();
+
+                    return;
+                }
 
                 if ($invoice->total_cents !== $record->amount_cents) {
                     Notification::make()->warning()->title("Linked to {$invoice->number}, but the amount differs")
@@ -200,6 +225,16 @@ class PaymentResource extends Resource
                 app(PaymentMatcher::class)->ignore($record, (int) auth()->id());
                 Notification::make()->success()->title('Payment ignored')->send();
             });
+    }
+
+    private const PAID_TWICE = 'This invoice is already paid, so this looks like a second payment. Refund it and press Ignore, or link it to another invoice.';
+
+    /** The payment points at an invoice that is already paid without it. */
+    private static function paidTwice(Payment $record): bool
+    {
+        return $record->invoice !== null
+            && in_array($record->match_status, [PaymentMatchStatus::Suggested, PaymentMatchStatus::Unmatched], true)
+            && app(PaymentMatcher::class)->isPaidWithout($record->invoice, $record);
     }
 
     private static function invoiceLabel(Invoice $invoice): string
